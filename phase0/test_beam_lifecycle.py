@@ -1,26 +1,23 @@
-# Script 2 : Test réel d'inspection approfondie du sous-module 'beam' ou classes associées
+# Script 2 : Test d'inspection des sous-modules de cadwork (ex: element_controller, beam_controller, etc.)
 import sys
 
 def main():
-    print("=== CADIA PHASE 0 : INSPECTION DE CADWORK.BEAM ===")
+    print("=== CADIA PHASE 0 : RECHERCHE DES MODULES DE CONTRÔLE CADWORK ===")
     try:
         import cadwork
-        if hasattr(cadwork, 'beam'):
-            beam_module = cadwork.beam
-            beam_attrs = [attr for attr in dir(beam_module) if not attr.startswith('_')]
-            print(f"Attributs dans cadwork.beam : {beam_attrs[:40]}")
+        all_attrs = [attr for attr in dir(cadwork) if not attr.startswith('_')]
         
-        # Vérifions aussi si c'est une classe ou un ensemble de fonctions globales
-        print(f"Type de cadwork.beam : {type(cadwork.beam)}")
+        # Cherchons tous les attributs qui se terminent par 'controller' ou 'api' ou similaire, ou affichons tous les noms courts
+        controllers = [a for a in all_attrs if 'controller' in a.lower() or 'manager' in a.lower() or 'utility' in a.lower() or 'api' in a.lower()]
+        print(f"Contrôleurs / gestionnaires trouvés : {controllers}")
         
-        # Inspection globale pour voir si des fonctions commencent par 'create_' ou 'get_'
-        all_globals = [attr for attr in dir(cadwork) if not attr.startswith('_')]
-        create_funcs = [f for f in all_globals if 'create' in f.lower() or 'element' in f.lower() or 'beam' in f.lower()]
-        print(f"Fonctions globales pertinentes : {create_funcs[:30]}")
+        # Listons tous les attributs pour voir les noms des sous-modules
+        print(f"Liste complète des 214 attributs : {all_attrs}")
 
     except Exception as e:
         print(f"Erreur : {e}")
 
 if __name__ == "__main__":
     main()
+
 
