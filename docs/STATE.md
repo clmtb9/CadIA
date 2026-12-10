@@ -80,6 +80,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
   P0-03 confirme l'ID `414786273`, les dimensions 200 × 400 × 3000 mm, P1 `(0, 1000, 0)`,
   XL `(0, 1, 0)`, YL `(0, 0, 1)` et ZL `(1, 0, 0)`. Les arêtes observées sont cohérentes avec
   ces axes et inversées par rapport à la face Y mesurée en référence.
+  À l'autre extrémité de Y, les captures affichent 400 mm (DX 400, DY 0, DZ 0) et 200 mm
+  (DX 0, DY 0, DZ -200); le milieu confirmé par l'utilisateur est `(0, 1000, 0)` mm.
+  Une nouvelle sortie P0-03 indique le même ID. Les deux extrémités sont compatibles avec
+  un axe centré dans cet essai.
   Dimensions et axes de X et Z, autres arêtes et persistance restent à examiner.
   La copie installée a été remise à `CONFIRMATION = ""`
   et `ESSAI = "REFERENCE"`, puis vérifiée identique au dépôt le 10/12/2026.
@@ -106,7 +110,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-Sans relancer P0-04, examiner l'autre extrémité de Y puis les barres X et Z de la variante
+Sans relancer P0-04, examiner les barres X et Z de la variante
 `ORIENTATION`, leurs dimensions, axes et arêtes et les comparer à la référence.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
