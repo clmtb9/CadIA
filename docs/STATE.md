@@ -34,7 +34,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
   de dépréciation tierce. Ruff, mypy et l'analyse de secrets passent.
 - Ces vérifications locales ne constituent pas une validation dans Cadwork réel.
 - P0-01 : environnement confirmé. P0-02 : lancement et rechargement confirmés, autres cas
-  en attente. P0-03 : lectures observées sur la pièce P0-05 et sur les barres X et Y de P0-04.
+  en attente. P0-03 : lectures observées sur la pièce P0-05 et sur les trois barres de P0-04.
 - P0-04 : trois appels ont retourné les IDs X `414780019`, Y `414780018` et Z `414780017`,
   retrouvés parmi les éléments identifiables; `CADIA_TEST` a été relu immédiatement dans
   l'attribut 2 pour chacun. Trois captures de propriétés affichent 200 × 400 × 3000 mm et
@@ -42,8 +42,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   aux axes. Des vues supplémentaires montrent les trois barres sélectionnées, apparemment
   parallèles aux axes globaux X, Y et Z. La lecture P0-03 confirme l'ID `414780018` et l'axe
   de longueur `(0, 1, 0)` pour la première barre, correspondant au cas Y; elle confirme l'ID
-  `414780019` et l'axe `(1, 0, 0)` pour la deuxième, correspondant au cas X. Les fiches indiquent
-  `Verre` : le script ne définit pas de matériau et l'origine de cette valeur reste inconnue.
+  `414780019` et l'axe `(1, 0, 0)` pour la deuxième, correspondant au cas X; elle confirme l'ID
+  `414780017` et l'axe `(0, 0, 1)` pour la barre verticale, correspondant au cas Z. Les fiches
+  indiquent `Verre` : le script ne définit pas de matériau et l'origine de cette valeur reste inconnue.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
@@ -68,7 +69,6 @@ et leurs résultats consignés dans `phase0/rapports/`.
 ## Prochaine action
 
 Remettre `CONFIRMATION = ""` dans la copie P0-04 installée si ce n'est pas déjà fait. Sans
-relancer P0-04, lire la barre verticale avec P0-03 afin de relier son ID et ses axes locaux à
-la vue. Les positions des arêtes et la référence de section restent à mesurer dans Cadwork.
+relancer P0-04, mesurer les positions des arêtes et la référence de section dans Cadwork.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
