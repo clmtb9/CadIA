@@ -66,8 +66,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
   DZ 0) et 400 mm pour l'arête verticale (DX 0, DY 0, DZ -400). Celles de la face X affichent
   200 mm (DX 0, DY 200, DZ 0) et 400 mm (DX 0, DY 0, DZ -400). Sur le dessus de la barre Z,
   les mesures affichent 400 mm (DX 400, DY 0, DZ 0) et 200 mm (DX 0, DY 200, DZ 0).
-  Après enregistrement, fermeture et réouverture confirmés par l'utilisateur, une capture montre
-  `CADIA_TEST` dans l'attribut 2 d'une barre, sans ID ni axe visible. Les deux autres restent à vérifier.
+  Après enregistrement, fermeture et réouverture confirmés par l'utilisateur, trois captures montrent
+  `CADIA_TEST` dans l'attribut 2; l'utilisateur confirme avoir contrôlé les trois barres différentes
+  une par une. Les IDs ne sont pas visibles; les deux premières captures ne montrent pas clairement
+  la barre sélectionnée.
   La copie P0-04 installée a `CONFIRMATION = ""` lors de la vérification du 10/12/2026.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
@@ -86,13 +88,12 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 - Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs, conventions et
   `PluginTransport`, et décision go/no-go.
-- La persistance du marquage `CADIA_TEST` de deux pièces P0-04 reste à vérifier; la couleur
-  temporaire des autres scripts n'est pas un substitut persistant.
+- La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
+  la couleur temporaire des autres scripts n'est pas un substitut persistant.
 - Enregistrements réels pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
 
 ## Prochaine action
 
-Vérifier individuellement les marqueurs des deux autres barres après réouverture de P0-04.
-Sans relancer P0-04, examiner les autres orientations de section nécessaires au protocole.
+Sans relancer P0-04, préparer l'examen des autres orientations de section nécessaires au protocole.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
