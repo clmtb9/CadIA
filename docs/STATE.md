@@ -113,8 +113,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
 - P0-08 : hors Cadwork, un test avec Python de développement 3.12.3 a vérifié l'échange local
   et un fichier temporaire; latence affichée `11,704 ms` pour un seul essai. Cela ne teste ni
   le Python embarqué ni une communication entre processus. L'installation a échoué sur le lecteur
-  E:; Windows signale `Warning` et `Full Repair Needed`. Le dossier P0-08 est absent; aucune
-  réparation ni nouvelle tentative d'écriture n'a été effectuée.
+  E:; Windows signale `Warning` et `Full Repair Needed`. Le dossier P0-08 est absent; une deuxième
+  tentative demandée par l'utilisateur a échoué avec la même erreur. Aucune réparation n'a été effectuée.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
