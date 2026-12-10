@@ -1,29 +1,23 @@
-# Script 2 : Recherche globale de fonctions utilitaires ou de modules de création (element_controller / element_util / etc.)
+# Script 2 : Recherche des modules d'import/export ou de l'API de commande (souvent sous un nom comme element_controller ou element_func ou similaire)
 import sys
 
 def main():
-    print("=== CADIA PHASE 0 : RECHERCHE GLOBALE DES MODULES ET FONCTIONS ===")
+    print("=== CADIA PHASE 0 : RECHERCHE DES MODULES D'ACTION ===")
     import cadwork
     
-    # Listons tous les noms à la racine de cadwork
-    all_attrs = dir(cadwork)
-    print(f"Total attributs racine cadwork : {len(all_attrs)}")
-    
-    # Cherchons des objets qui ne sont pas des énumérations (pas de 'value', pas de 'name' uniquement)
-    for name in all_attrs:
+    # Affichons tous les attributs qui ne sont pas des classes d'options/énumérations
+    for name in dir(cadwork):
         if name.startswith('_'):
             continue
         obj = getattr(cadwork, name)
-        t_str = str(type(obj))
-        # Si c'est un module, ou une classe avec des méthodes d'action
-        methods = [m for m in dir(obj) if not m.startswith('_')]
-        # Filtrer ceux qui ont des méthodes de création ou de manipulation (create, element, attribute, etc.)
-        action_methods = [m for m in methods if any(k in m.lower() for k in ['create', 'element', 'get', 'set', 'delete', 'point', 'vector'])]
-        if action_methods:
-            print(f"Objet '{name}' ({t_str}) -> méthodes: {action_methods[:15]}")
+        # Si c'est un module au sens python ou un objet pybind11
+        if 'module' in str(type(obj)) or 'pybind' in str(type(obj)):
+            attrs = [a for a in dir(obj) if not a.startswith('_')]
+            print(f"Module/Objet '{name}' -> {attrs[:25]}")
 
 if __name__ == "__main__":
     main()
+
 
 
 # Script 2 : Recherche des objets API (ex: element_controller, api, ou classes de création)
