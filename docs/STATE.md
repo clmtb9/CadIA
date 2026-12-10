@@ -99,8 +99,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
   demande un nouvel essai. Dans le même fichier confirmé vide et sauvegardé, la création puis
   suppression de l'ID `414786276` ont été demandées; l'utilisateur rapporte que la pièce est
   apparue puis a disparu. L'ID n'a pas été relu après suppression. La copie installée a de nouveau
-  été bloquée et vérifiée identique au dépôt. Ctrl+Z reste à observer pour ce second essai;
-  l'historique contient aussi les opérations du premier.
+  été bloquée et vérifiée identique au dépôt. Après un Ctrl+Z pour ce second essai, l'utilisateur
+  ne constate aucun changement visible; l'historique contient aussi les opérations du premier.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -124,7 +124,6 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 : observer l'état après un premier Ctrl+Z, puis avant un éventuel deuxième; ne pas relancer
-le script.
+P0-06 : observer l'état après un éventuel deuxième Ctrl+Z; ne pas relancer le script.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
