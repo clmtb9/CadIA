@@ -94,8 +94,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-La variante P0-04 `ORIENTATION` est préparée mais n'a pas été exécutée dans Cadwork. Avant tout
-essai, préparer un nouveau fichier vide et sa sauvegarde distincte, puis obtenir l'accord explicite
-pour installer et lancer la variante. Ne pas relancer P0-04 dans le fichier existant.
+La variante P0-04 `ORIENTATION` est préparée. Après préparation confirmée d'un nouveau fichier vide
+et d'une sauvegarde distincte, un lancement a affiché le blocage de confirmation, sans création
+rapportée. La copie installée était active avant le lancement et est ensuite revenue aux réglages
+par défaut; la cause est inconnue. Ne pas relancer avant d'avoir éclairci ce changement.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
