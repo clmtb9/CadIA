@@ -1,27 +1,25 @@
-# Script 2 : Test réel du cycle de vie d'une poutre dans Cadwork
-# À exécuter dans Cadwork pour identifier et tester les fonctions CwAPI3D réelles.
-
+# Script 2 : Test réel d'inspection approfondie du sous-module 'beam' ou classes associées
 import sys
 
 def main():
-    print("=== CADIA PHASE 0 : TEST DE CRÉATION D'UNE POUTRE ===")
-    
+    print("=== CADIA PHASE 0 : INSPECTION DE CADWORK.BEAM ===")
     try:
         import cadwork
-        print("Module 'cadwork' importé.")
+        if hasattr(cadwork, 'beam'):
+            beam_module = cadwork.beam
+            beam_attrs = [attr for attr in dir(beam_module) if not attr.startswith('_')]
+            print(f"Attributs dans cadwork.beam : {beam_attrs[:40]}")
         
-        # Inspection rapide des attributs/fonctions disponibles dans le module cadwork
-        print("\n--- Inspection du module cadwork ---")
-        attributes = [attr for attr in dir(cadwork) if not attr.startswith('_')]
-        print(f"Nombre d'attributs/fonctions trouvés : {len(attributes)}")
-        # Afficher quelques fonctions liées aux éléments ou poutres (beam)
-        beam_related = [attr for attr in attributes if 'beam' in attr.lower() or 'element' in attr.lower() or 'create' in attr.lower()]
-        print(f"Fonctions potentielles (beam/element/create) : {beam_related[:30]}")
+        # Vérifions aussi si c'est une classe ou un ensemble de fonctions globales
+        print(f"Type de cadwork.beam : {type(cadwork.beam)}")
         
-    except ImportError:
-        print("Erreur : Impossible d'importer le module 'cadwork'.")
+        # Inspection globale pour voir si des fonctions commencent par 'create_' ou 'get_'
+        all_globals = [attr for attr in dir(cadwork) if not attr.startswith('_')]
+        create_funcs = [f for f in all_globals if 'create' in f.lower() or 'element' in f.lower() or 'beam' in f.lower()]
+        print(f"Fonctions globales pertinentes : {create_funcs[:30]}")
+
     except Exception as e:
-        print(f"Erreur lors de l'exécution : {e}")
+        print(f"Erreur : {e}")
 
 if __name__ == "__main__":
     main()
