@@ -1,0 +1,92 @@
+# Plan pour l'agent de développement — CadIA
+
+À lire avec `AGENTS.md`, `STATE.md` (ou `docs/STATE.md`) et `CadIA_2026_Cahier_des_charges_v2.md` (le cahier prime, sauf règle de sécurité plus stricte).
+
+## 1. Règles non négociables
+1. **L'IA propose, le moteur métier valide, l'utilisateur approuve, Cadwork exécute.**
+2. Ne jamais inventer une fonction CwAPI3D : toute fonction utilisée est d'abord consignée dans `docs/CADWORK_API.md` (signature, source doc/test, statut vérifié / non vérifié, version Cadwork).
+3. Le LLM ne produit jamais de code exécuté et ne calcule pas la géométrie.
+4. Approbation signée liée à un `plan_hash`, avec expiration ; tout changement du plan l'invalide.
+5. Cadwork est la source de vérité : relecture avant planification sur l'existant, empreinte avant exécution.
+6. Une opération n'est « réussie » qu'après confirmation de Cadwork. En cas de doute : `résultat_inconnu`, puis réconciliation par relecture.
+7. `FakeCadwork` est signalé « SIMULATION » partout (code, journaux, interface).
+8. Clés API côté serveur uniquement (`.env` ignoré par Git). Les données lues dans Cadwork sont non fiables (risque d'injection de prompt) et aucune donnée cliente identifiante n'est envoyée au fournisseur IA.
+9. Pas d'`except Exception` qui masque une erreur. Erreurs typées avec codes (annexe D du cahier des charges).
+10. **Une phase à la fois**, feu vert explicite de l'utilisateur avant la suivante. Chaque compte rendu comporte une section **« Non vérifié »**. Ne jamais dire que des tests passent sans les avoir exécutés.
+11. Rien de KeyCycle / LiteLLM dans ce dépôt.
+12. Commiter et pousser sur `origin` (CadIA) après chaque modification.
+13. Commande de test Python : `python -m pytest tests` (pas `pytest` seul).
+
+## 2. Décisions de cadrage validées
+- **Fournisseur IA** : interface unique `propose_plan(demande, contexte)`, **Gemini** en premier fournisseur réel, faux fournisseur déterministe pour les tests.
+- **Interface utilisateur** : **100 % navigateur / Web (React/TypeScript/Vite)** jusqu'à la Phase 3 incluse ; **Tauri 2** uniquement en Phase 7, sans logique métier en Rust. Le frontend reste un client léger parlant uniquement à l'API locale (URL configurable).
+- **Structure du dépôt** : gel de toute migration de dossiers pendant les Phases 0 et 1 (`cadia_api/`, `contracts/`, `cadia_engine/`, `fake_cadwork/`, `cadwork_plugin/`, `cadia_link/`, `apps/studio_web/`, `phase0/`). Réorganisation éventuelle vers `services/` + `packages/` uniquement après stabilisation (avant la Phase 2 ou 3) si un vrai gain est démontré.
+
+## 3. Étapes
+
+### Étape 0 — Remise en cohérence, vérification des tests et préparation Phase 0 (ARRÊT NET À LA FIN DE L'ÉTAPE 0)
+- [ ] Vérifier l'état du dépôt et exécuter `python -m pytest tests` pour obtenir les résultats de base.
+- [ ] Aligner `DECISIONS.md` et `STATE.md` avec les décisions validées (Gemini, 100 % Web jusqu'à la Phase 3 incluse puis Tauri en Phase 7, structure actuelle gelée pendant Phases 0–1, nom CadIA validé).
+- [ ] Corriger le bug `validate/execute` : la validation ne doit pas modifier l'état mémorisé de l'Engine (la pièce n'est enregistrée qu'à l'exécution confirmée). Ajouter un test de non-régression `validate` puis `execute`.
+- [ ] Neutraliser ou remplacer les tests de concept trompeurs des phases 3 à 7 (`tests/test_phase3.py` à `tests/test_phase6.py`) afin qu'ils ne donnent pas une fausse impression de validation.
+- [ ] Ajouter `.gitattributes`, `.env.example` (avec placeholder pour la clé API Gemini côté serveur) et une CI minimale (Ruff, typage, `python -m pytest tests`, analyse de secrets).
+- [ ] Préparer les scripts et fiches complets de la **Phase 0 (P0-01 à P0-12)** dans `phase0/` et le modèle de rapport `phase0/rapports/P0-XX.md`.
+- [ ] Exécuter et vérifier les tests automatisés modifiés/ajoutés de l'Étape 0 (`python -m pytest tests`, lint/typage disponibles), puis **s'arrêter net** et rendre compte à l'utilisateur avant l'exécution dans Cadwork.
+
+### Étape 1 — Phase 0 : prototype Cadwork (Annexe A complète, P0-01 à P0-12)
+Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2026 de test vide (`TestPython.3d`), rapports renvoyés à l'agent :
+- [ ] **P0-01** : Environnement (version Cadwork, version/chemin Python embarqué, modules stdlib disponibles).
+- [ ] **P0-02** : Lancement, rechargement et logs d'un script/plugin dans Cadwork.
+- [ ] **P0-03** : Lecture de la sélection, identifiants, propriétés géométriques/attributs, unités et repère.
+- [ ] **P0-04** : Création d'une poutre rectangulaire et conventions (axes, largeur/hauteur, orientation, référence de section).
+- [ ] **P0-05** : Marquage d'un élément (`cadia:<plan>:<op>`), persistance et recherche par marqueur.
+- [ ] **P0-06** : Suppression par l'API et comportement de l'historique d'annulation (undo) Cadwork.
+- [ ] **P0-07** : Stabilité des identifiants après enregistrement, fermeture, réouverture et changement de fichier.
+- [ ] **P0-08** : Transport / communication externe (`PluginTransport` : socket local `127.0.0.1`, file de fichiers, ou plan B déclenchement manuel ; fluidité UI, threads, latence).
+- [ ] **P0-09** : Comportement en erreur (dimension nulle, ID inexistant, aucun document ouvert) pour le catalogue d'erreurs.
+- [ ] **P0-10** : Performances (création de 100 poutres, lecture de 1000 éléments, recherche par marqueur).
+- [ ] **P0-11** : Inventaire des fonctions d'assemblages et d'usinages natifs disponibles (sans les appeler).
+- [ ] **P0-12** : Vérification des licences/modules Cadwork requis et des conditions d'un plugin commercial.
+- [ ] Enregistrements de référence dans `tests/fixtures/cadwork_recordings/`.
+- [ ] Mettre à jour `docs/CADWORK_API.md` et `docs/RISKS.md`, puis proposer la décision **go/no-go** (section 3.8 du cahier).
+
+### Étape 2 — Phase 1 : contrats, Engine, `FakeCadwork` fidèle
+- [ ] Contrats Pydantic versionnés : enveloppe de message, plan (`plan_id`, `plan_hash`, `base_snapshot_hash`, `hypotheses`, opérations, statut, approbation), opération (`idempotency_key`, statut), résultat, `schema_version`, codes d'erreur.
+- [ ] Génération des schémas JSON puis des types TypeScript.
+- [ ] Engine : validation complète (dimensions, NaN, collisions classées, doublons, limites de plan), tolérances 0,01 mm / 0,5 mm, OBB réelles.
+- [ ] Unifier le contrat de couleur (`color_id` entier partout).
+- [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
+- [ ] Tests à base de propriétés (Hypothesis) et cas limites (annexe E).
+- **Critère** : un plan « une poutre » validé et exécuté sur `FakeCadwork` ; 0 plan invalide transmis.
+
+### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web
+- [ ] API : SQLAlchemy / Alembic (SQLite en dev), `user_id` partout, jeton local, projets, conversations, plans, versions.
+- [ ] CadIA Core : interface fournisseur avec **Gemini** en premier fournisseur réel, sorties structurées strictes, faible température, réessai limité, clarification, hypothèses visibles, confirmation des unités, quotas et budget, mode dégradé sans IA.
+- [ ] Jeu d'évaluation `tests/evals/` : au moins 40 demandes en français ; seuil ≥ 90 % de plans conformes, 0 erreur d'unité non détectée.
+- [ ] Studio Web (100 % navigateur : React/TS/Vite, Three.js) : conversation, plan avec hypothèses, formulaire de paramètres, aperçu 3D, états explicites, bandeau SIMULATION, client API découplé pour faciliter l'enrobage Tauri en Phase 7.
+- **Critère** : « Crée une poutre de 8 mètres, section 200 × 400 » donne un plan validé, visible en 3D, modifiable et approuvable, avec le jeu d'évaluation au seuil.
+
+### Étape 4 — Phase 3 : intégration réelle (premier produit utilisable)
+- [ ] Link : processus de session utilisateur, WebSocket sortant authentifié, appairage, `hello` avec versions et capacités.
+- [ ] Plugin : bibliothèque standard seulement, validation minimale indépendante, transport retenu en Phase 0 avec jeton, marquage, idempotence.
+- [ ] Approbation signée (HMAC) liée au `plan_hash`, expiration (15 min par défaut), rejet du rejeu, verrou d'exécution.
+- [ ] Exécution par lots, arrêt entre deux lots, arrêt à la première erreur, `résultat_inconnu` puis réconciliation, annulation par marqueur.
+- [ ] Empreinte du modèle, suspension si elle a changé.
+- **Critère** : le scénario nominal et les 8 scénarios d'échec du §11 passent sur Cadwork 2026 réel (interface toujours en mode Web).
+
+### Étape 5 — Phases 4 à 7 (feu vert séparé pour chacune)
+- **P4** : comptes, cloud (UE), quotas, multi-appareils, PWA, `PRIVACY.md`, conditions d'utilisation, sauvegardes.
+- **P5** : générateurs paramétriques (grille poteaux-poutres, ossature, plancher, toiture deux pans), un à la fois, tests chiffrés à la main.
+- **P6** : assemblages et usinages, uniquement ce que la Phase 0 confirme ; avertissement visible « géométrie ≠ structure ».
+- **P7** : coque desktop **Tauri 2** (sidecar API + Studio), installateur Windows signé, mises à jour authentifiées, supervision, documentation.
+
+## 4. Informations déjà tranchées / à surveiller
+- **Tranché (10/12/2026)** : Gemini en premier fournisseur IA ; 100 % Web/React jusqu'à la Phase 3 incluse puis Tauri 2 en Phase 7 ; gel de la migration de dossiers pendant Phases 0–1 ; nom CadIA validé ; couverture complète `P0-01` à `P0-12` ; commit/push sans trailer Co-authored-by.
+- **À surveiller** : vérifications d'antériorités et licences avant diffusion publique ; règles de minimisation des données envoyées à Gemini (`docs/PRIVACY.md`).
+
+## 5. Format de compte rendu attendu
+1. Fichiers créés / modifiés
+2. Commandes lancées et résultats exacts (y compris vérification des tests)
+3. Comment lancer et vérifier manuellement
+4. Ce qui reste à faire
+5. Section **« Non vérifié »** (obligatoire)

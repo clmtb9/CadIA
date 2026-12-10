@@ -2,7 +2,8 @@
 
 | Date | Décision | Alternatives | Justification |
 |---|---|---|---|
-| 2026-12-10 | Vérification du nom CadIA | Recherche d'antériorités | Nom validé pour la Phase 4 et diffusion publique (voir annexe C) |
-| 2026-12-10 | Interface en Tauri 2 dès la Phase 2 (le cahier le prévoit en P7) | Web local seul, PWA | Choix de l'utilisateur. L'interface reste du React/TS standard parlant uniquement à l'API HTTP, sans logique métier en Rust |
-| 2026-12-10 | Fournisseur IA externe derrière une interface interchangeable | Modèle local | Choix de l'utilisateur. Qualité de compréhension du français ; faux fournisseur déterministe pour les tests ; voir PRIVACY.md |
-| 2026-12-10 | Plugin sans dépendance externe | Utiliser Pydantic dans le plugin | L'environnement Python embarqué dans Cadwork est inconnu et restreint |
+| 2026-12-10 | Nom **CadIA** validé | Autre nom de projet | Nom retenu pour le projet et le code ; les vérifications d'antériorités (INPI, EUIPO, OMPI, domaines, dépôts) et de licence Cadwork restent à effectuer avant toute diffusion publique (voir annexe C du cahier des charges). |
+| 2026-12-10 | Interface **100 % navigateur / Web (React/TS/Vite)** jusqu'à la Phase 3 incluse ; **Tauri 2** uniquement en Phase 7 | Tauri 2 dès la Phase 2, PWA seule | Choix de l'utilisateur. Évite la complexité d'un sidecar Windows avant la Phase 7 ; l'application web reste un client léger parlant uniquement à l'API HTTP/WS locale (URL configurable, zéro logique métier côté client). |
+| 2026-12-10 | Fournisseur IA externe derrière une interface interchangeable, en commençant par **Gemini** | OpenAI en premier, modèle local | Choix de l'utilisateur. Clé API côté serveur uniquement ; minimisation des données envoyées (aucun nom de client, adresse ou chemin sensible) ; faux fournisseur déterministe pour les tests ; voir `PRIVACY.md`. |
+| 2026-12-10 | Plugin sans dépendance externe (bibliothèque standard Python uniquement) | Utiliser Pydantic ou des bibliothèques tierces dans le plugin | L'environnement Python embarqué dans Cadwork 2026 est inconnu et restreint (à vérifier en Phase 0, essai P0-01). |
+| 2026-12-10 | Gel de toute migration de dossiers pendant les Phases 0 et 1 | Migration immédiate vers `services/` + `packages/` | Évite de casser les imports existants avant la stabilisation. Une réorganisation vers la structure du cahier ne sera envisagée qu'après stabilisation (avant la Phase 2 ou 3) si elle apporte un vrai gain. |
