@@ -92,6 +92,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
+- P0-06 : après confirmation d'un nouveau fichier vide et d'une sauvegarde séparée, l'appel de
+  suppression de l'ID créé `414786275` est retourné sans erreur; l'utilisateur indique toutefois
+  que la pièce est visible. L'état réel est à éclaircir avant Ctrl+Z. La copie installée a été
+  remise en mode bloqué et vérifiée identique au dépôt.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -115,7 +119,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 a été révisé mais reste à tester dans Cadwork : préparer un nouveau fichier de test vide
-et sa sauvegarde distincte avant tout accord explicite pour installer et lancer le script.
+P0-06 : examiner la pièce signalée visible après l'appel de suppression avant toute annulation;
+ne pas relancer le script.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
