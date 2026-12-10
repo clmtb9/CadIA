@@ -55,7 +55,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   compatibles avec un axe centré à une extrémité de chacune. Sur l'autre extrémité de Y,
   l'utilisateur confirme la mesure par `Point milieu` : `(0, 1000, 0)` mm. Ses arêtes mesurées
   affichent 200 mm (DX -200, DY 0, DZ 0) et 400 mm (DX 0, DY 0, DZ 400).
-  Les autres extrémités de X et Z restent à vérifier.
+  Les arêtes de l'autre extrémité de X affichent 200 mm (DX 0, DY -200, DZ 0) et 400 mm
+  (DX 0, DY 0, DZ -400); une capture indique `(0, -100, -200)` mm au coin visible, pas un
+  milieu confirmé. Le milieu de cette face et l'autre extrémité de Z restent à vérifier.
   Les mesures directes de la face Y affichent 200 mm pour l'arête supérieure (DX -200, DY 0,
   DZ 0) et 400 mm pour l'arête verticale (DX 0, DY 0, DZ -400). Celles de la face X affichent
   200 mm (DX 0, DY 200, DZ 0) et 400 mm (DX 0, DY 0, DZ -400). Sur le dessus de la barre Z,
