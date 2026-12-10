@@ -58,7 +58,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
   Les arêtes de l'autre extrémité de X affichent 200 mm (DX 0, DY -200, DZ 0) et 400 mm
   (DX 0, DY 0, DZ -400); une première capture indique `(0, -100, -200)` mm au coin visible.
   Après demande du milieu de deux coins opposés, une capture affiche `(0, 0, 0)` mm, le premier
-  point fourni au cas X. L'autre extrémité de Z reste à vérifier.
+  point fourni au cas X. Au pied de Z, une capture affiche `(1000, 0, 0)` mm, le premier point
+  fourni au cas Z; l'utilisateur confirme la mesure par `Point milieu` entre deux coins opposés.
+  Les deux extrémités de chaque barre sont ainsi compatibles avec un axe centré dans cet essai;
+  les arêtes au pied de Z restent à mesurer.
   Les mesures directes de la face Y affichent 200 mm pour l'arête supérieure (DX -200, DY 0,
   DZ 0) et 400 mm pour l'arête verticale (DX 0, DY 0, DZ -400). Celles de la face X affichent
   200 mm (DX 0, DY 200, DZ 0) et 400 mm (DX 0, DY 0, DZ -400). Sur le dessus de la barre Z,
@@ -88,6 +91,6 @@ et leurs résultats consignés dans `phase0/rapports/`.
 ## Prochaine action
 
 Enregistrer le fichier de travail P0-04 sans remplacer sa sauvegarde. Sans relancer P0-04,
-examiner les autres extrémités et les autres orientations de section nécessaires au protocole.
+mesurer les arêtes au pied de Z et examiner les autres orientations de section nécessaires au protocole.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
