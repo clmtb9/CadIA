@@ -146,5 +146,7 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : préparer les essais
 distincts entre processus et les contrôles d'interaction avec Cadwork avant toute décision de transport.
+La variante `PROCESSUS`, non encore exécutée dans Cadwork, lance un Python externe et échange
+un message local avec ce processus enfant; obtenir l'accord avant installation et exécution.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

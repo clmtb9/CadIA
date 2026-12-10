@@ -1,7 +1,11 @@
 """P0-08: test local loopback and a temporary file queue; no external network access."""
 
 import json
+import os
+import secrets
 import socket
+import subprocess
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +14,8 @@ from pathlib import Path
 
 MESSAGE = b"CADIA_P0_08_LOCAL_TEST"
 ACK = b"CADIA_P0_08_ACK"
+ESSAI = "LOCAL"
+PYTHON_EXTERNE = ""
 
 
 def _receive_exact(connection, length):
@@ -44,8 +50,80 @@ def _with_test_log(title):
     return decorate
 
 
+def _external_client(port, token):
+    with socket.create_connection(("127.0.0.1", port), timeout=3.0) as connection:
+        connection.sendall(token.encode("ascii"))
+        if _receive_exact(connection, len(ACK)) != ACK:
+            raise RuntimeError("Réponse du test interprocessus invalide.")
+
+
+def _test_external_process():
+    if not PYTHON_EXTERNE or not Path(PYTHON_EXTERNE).is_file():
+        print("BLOQUÉ: indiquez le chemin du Python externe vérifié avant cet essai.")
+        return
+
+    token = secrets.token_hex(16)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        listener.settimeout(5.0)
+        port = listener.getsockname()[1]
+        started = time.perf_counter()
+        child = subprocess.Popen(
+            [PYTHON_EXTERNE, str(Path(__file__).resolve()), "--p0-08-client", str(port), token],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            try:
+                connection, _ = listener.accept()
+            except TimeoutError as error:
+                if child.poll() is not None:
+                    stdout, stderr = child.communicate()
+                    raise RuntimeError(
+                        "Processus externe terminé avant connexion (code {}): stdout={!r}, stderr={!r}".format(
+                            child.returncode, stdout, stderr
+                        )
+                    ) from error
+                raise
+            with connection:
+                connection.settimeout(3.0)
+                received = _receive_exact(connection, len(token))
+                if received != token.encode("ascii"):
+                    raise RuntimeError("Message du processus externe invalide.")
+                connection.sendall(ACK)
+            stdout, stderr = child.communicate(timeout=5.0)
+            if child.returncode != 0:
+                raise RuntimeError(
+                    "Processus externe en échec (code {}): stdout={!r}, stderr={!r}".format(
+                        child.returncode, stdout, stderr
+                    )
+                )
+            if stdout or stderr:
+                print("Sortie du processus externe: stdout={!r}, stderr={!r}".format(stdout, stderr))
+            print("Processus Cadwork ou lanceur (PID):", os.getpid())
+            print("Processus Python externe (PID):", child.pid)
+            print("Échange interprocessus vérifié sur 127.0.0.1.")
+            print("Temps total, démarrage inclus (ms):", round((time.perf_counter() - started) * 1000, 3))
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+    print("Ce test ne démontre ni l'usage des contrôleurs depuis un thread, ni la fluidité UI.")
+    print("Le processus externe est lancé par cet essai; ce n'est pas encore Link.")
+
+
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "PROCESSUS":
+        _test_external_process()
+        return
+    if ESSAI != "LOCAL":
+        print("BLOQUÉ: ESSAI doit être LOCAL ou PROCESSUS.")
+        return
+
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
@@ -85,4 +163,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 4 and sys.argv[1] == "--p0-08-client":
+        _external_client(int(sys.argv[2]), sys.argv[3])
+    else:
+        main()

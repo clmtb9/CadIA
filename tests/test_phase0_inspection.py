@@ -494,3 +494,46 @@ def test_p0_08_reports_success_only_for_verified_exchange(transport_script, monk
 def test_p0_08_repository_copies_match():
     root = Path(__file__).resolve().parents[1] / "phase0"
     assert (root / "P0-08.py").read_bytes() == (root / "P0-08" / "P0-08.py").read_bytes()
+
+
+def test_p0_08_process_test_requires_explicit_python(transport_script, capsys, monkeypatch):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="PROCESSUS", PYTHON_EXTERNE="")
+    start = Mock()
+    monkeypatch.setattr("subprocess.Popen", start)
+    main()
+    start.assert_not_called()
+    assert "BLOQUÉ: indiquez le chemin du Python externe" in capsys.readouterr().out
+
+
+def test_p0_08_process_test_uses_a_separate_process(transport_script, capsys):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="PROCESSUS", PYTHON_EXTERNE=sys.executable)
+    main()
+    output = capsys.readouterr().out
+    parent = int(output.split("Processus Cadwork ou lanceur (PID): ")[1].splitlines()[0])
+    child = int(output.split("Processus Python externe (PID): ")[1].splitlines()[0])
+    assert parent != child
+    assert "Échange interprocessus vérifié sur 127.0.0.1." in output
+    assert "démarrage inclus" in output
+
+
+def test_p0_08_process_test_reports_child_failure(transport_script, monkeypatch, capsys):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="PROCESSUS", PYTHON_EXTERNE=sys.executable)
+    listener = Mock()
+    listener.getsockname.return_value = ("127.0.0.1", 12345)
+    listener.accept.side_effect = TimeoutError("aucune connexion")
+    socket_context = Mock()
+    socket_context.__enter__ = Mock(return_value=listener)
+    socket_context.__exit__ = Mock(return_value=False)
+    child = Mock()
+    child.poll.return_value = 1
+    child.returncode = 1
+    child.communicate.return_value = ("", "échec du Python externe")
+    monkeypatch.setattr(socket, "socket", Mock(return_value=socket_context))
+    monkeypatch.setattr("subprocess.Popen", Mock(return_value=child))
+    with pytest.raises(RuntimeError, match="échec du Python externe"):
+        main()
+    assert "Échange interprocessus vérifié" not in capsys.readouterr().out
+    child.kill.assert_not_called()

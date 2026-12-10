@@ -126,7 +126,14 @@ console n'est utilisée sans documentation et vérification.
    fichier temporaire. Le test vérifie les messages reçus mais ne communique pas avec un autre
    processus et ne teste aucune fonction Cadwork. Tester ensuite séparément les options
    socket/file/déclenchement manuel; ne pas interpréter ce premier test comme une preuve de
-   transport entre processus, de sûreté des threads ou de fluidité.
+   transport entre processus, de sûreté des threads ou de fluidité. Une variante
+   `ESSAI = "PROCESSUS"` est préparée mais non testée dans Cadwork : après accord explicite et
+   installation de la version révisée, elle lance le Python externe indiqué dans
+   `PYTHON_EXTERNE`, échange un message sur `127.0.0.1` avec ce processus enfant et l'arrête.
+   La durée affichée inclut le démarrage du Python externe; elle ne mesure pas uniquement la
+   latence du transport. Aucun contrôleur Cadwork n'est appelé et l'interface peut être bloquée
+   pendant l'essai. Ce test n'établit ni la fluidité ni un transport Link autonome ou sécurisé.
+   Après l'essai, remettre `ESSAI = "LOCAL"` et `PYTHON_EXTERNE = ""` dans la copie installée.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.
