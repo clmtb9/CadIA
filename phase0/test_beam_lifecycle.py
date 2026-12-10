@@ -1,8 +1,7 @@
-# Script 2 : Recherche des modules d'action avec affichage coloré (ANSI)
+# Script 2 : Recherche des modules d'API fonctionnels (ex: element_controller, element_util, element_3d, ou similaire)
 import sys
 
 def main():
-    # Codes ANSI pour la couleur (fonctionne dans la plupart des terminaux / consoles Python)
     HEADER = '\033[95m'
     OKBLUE = '\033[94m'
     OKGREEN = '\033[92m'
@@ -11,19 +10,22 @@ def main():
     ENDC = '\033[0m'
     BOLD = '\033[1m'
 
-    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : RECHERCHE DES MODULES D'ACTION ==={ENDC}")
+    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : RECHERCHE DES FONCTIONNALITÉS 3D / ÉLÉMENTS ==={ENDC}")
     try:
         import cadwork
         
-        for name in dir(cadwork):
-            if name.startswith('_'):
-                continue
-            obj = getattr(cadwork, name)
-            t_str = str(type(obj))
-            if 'module' in t_str or 'pybind' in t_str:
-                attrs = [a for a in dir(obj) if not a.startswith('_')]
-                print(f"{OKGREEN}Module/Objet{ENDC} '{OKBLUE}{name}{ENDC}' ({t_str}) -> {attrs[:25]}")
-                
+        # Testons l'existence de sous-modules ou de fonctions de création dans le paquet cadwork ou ses dépendances
+        # Souvent l'API CwAPI3D possède un module 'element_controller' ou 'element_3d' ou 'element'.
+        # Regardons si l'on peut importer d'autres sous-modules ou si des fonctions globales existent.
+        
+        # Listons tout ce qui ne s'affiche pas dans les types simples
+        all_dir = dir(cadwork)
+        print(f"{OKGREEN}Nombre total d'attributs dans cadwork :{ENDC} {len(all_dir)}")
+        
+        # Cherchons des fonctions globales (qui ne sont pas des classes pybind11)
+        functions = [x for x in all_dir if not x.startswith('_') and callable(getattr(cadwork, x))]
+        print(f"{OKGREEN}Fonctions globales de cadwork :{ENDC} {functions}")
+        
     except Exception as e:
         print(f"{FAIL}Erreur : {e}{ENDC}")
 
@@ -37,7 +39,10 @@ if __name__ == "__main__":
 import sys
 
 def main():
+    print(" ")
+    print("===  ===")
     print("=== CADIA PHASE 0 : RECHERCHE DES FONCTIONS D'API ===")
+    print("===  ===")
     try:
         import cadwork
         
