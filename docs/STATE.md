@@ -84,9 +84,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   (DX 0, DY 0, DZ -200); le milieu confirmé par l'utilisateur est `(0, 1000, 0)` mm.
   Une nouvelle sortie P0-03 indique le même ID. Les deux extrémités sont compatibles avec
   un axe centré dans cet essai.
-  L'utilisateur demande de ne pas répéter les mesures sur X et Z et de les valider; leurs
-  dimensions, axes et arêtes restent non vérifiés. La persistance des marqueurs de la variante
-  après réouverture n'est pas testée.
+  L'utilisateur demande de ne pas répéter les mesures sur X et Z et confirme que leurs dimensions
+  et orientations sont bonnes; aucune mesure détaillée ni lecture d'axes de ces deux barres n'a
+  été transmise. La persistance des marqueurs de la variante après réouverture n'est pas testée.
   La copie installée a été remise à `CONFIRMATION = ""`
   et `ESSAI = "REFERENCE"`, puis vérifiée identique au dépôt le 10/12/2026.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
@@ -113,7 +113,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 ## Prochaine action
 
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
-conformément à la demande de l'utilisateur. Conserver leurs dimensions, axes et arêtes comme
-non vérifiés dans le bilan P0-04.
+conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
+orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
