@@ -65,6 +65,7 @@ def test_p0_03_reads_only_one_selected_element(ids, monkeypatch, capsys):
         "element_controller": elements,
         "attribute_controller": attributes,
         "geometry_controller": geometry,
+        "cadwork": ModuleType("cadwork"),
     }
     script = Path(__file__).resolve().parents[1] / "phase0" / "P0-03" / "P0-03.py"
     monkeypatch.setattr(importlib, "import_module", modules.__getitem__)
@@ -125,3 +126,35 @@ def test_p0_03_reports_missing_geometry_controller(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "Attribut utilisateur 1: 'Test'" in output
     assert "BLOQUÉ: contrôleur de géométrie requis pour lire les dimensions." in output
+
+
+def test_p0_03_reports_point_conversion_failure(monkeypatch, capsys):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10])
+    attributes.get_name = Mock(return_value="Chevron")
+    attributes.get_element_material_name = Mock(return_value="Bois")
+    attributes.get_user_attribute = Mock(return_value="Test")
+    geometry.get_width = Mock(return_value=100.0)
+    geometry.get_height = Mock(return_value=200.0)
+    geometry.get_length = Mock(return_value=2150.0)
+    geometry.get_p1 = Mock(side_effect=TypeError("conversion point_3d impossible"))
+    geometry.get_xl = Mock()
+    geometry.get_yl = Mock()
+    geometry.get_zl = Mock()
+    modules = {
+        "element_controller": elements,
+        "attribute_controller": attributes,
+        "geometry_controller": geometry,
+        "cadwork": ModuleType("cadwork"),
+    }
+    script = Path(__file__).resolve().parents[1] / "phase0" / "P0-03" / "P0-03.py"
+    monkeypatch.setattr(importlib, "import_module", modules.__getitem__)
+    with pytest.raises(TypeError, match="conversion point_3d impossible"):
+        runpy.run_path(str(script), run_name="__main__")
+
+    output = capsys.readouterr().out
+    assert "ÉCHEC lecture Origine P1 (mm selon documentation): TypeError:" in output
+    assert "<<< FIN CADIA PHASE 0 / P0-03" in output
+    geometry.get_xl.assert_not_called()

@@ -4,7 +4,8 @@ Ces scripts sont des outils de collecte, pas un plugin CadIA ni une validation d
 Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. P0-03 et P0-05 tentent
 d'importer les modules contrôleurs décrits dans la [documentation Cadwork](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/)
 pour inspecter leurs noms. P0-03 appelle des fonctions documentées en lecture seule sur
-une unique pièce sélectionnée; les lectures de dimensions en version 2025 restent à confirmer.
+une unique pièce sélectionnée. Pour les points et axes, il importe également le module
+`cadwork`; la conversion des points doit être revérifiée sur Cadwork 2025.
 Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs/CADWORK_API.md).
 
 ## Avant chaque essai réel

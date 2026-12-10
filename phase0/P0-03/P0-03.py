@@ -68,12 +68,22 @@ def main():
     print("Hauteur API (mm selon documentation):", geometry.get_height(element_id))
     print("Longueur API (mm selon documentation):", geometry.get_length(element_id))
     print("Une dimension nulle peut également signaler un ID invalide.")
-    for label, point in (
-        ("Origine P1 (mm selon documentation)", geometry.get_p1(element_id)),
-        ("Axe local longueur XL", geometry.get_xl(element_id)),
-        ("Axe local largeur YL", geometry.get_yl(element_id)),
-        ("Axe local hauteur ZL", geometry.get_zl(element_id)),
+    try:
+        importlib.import_module("cadwork")
+    except ImportError as error:
+        print("BLOQUÉ: import cadwork impossible: {}: {}".format(type(error).__name__, error))
+        return
+    for label, read_point in (
+        ("Origine P1 (mm selon documentation)", geometry.get_p1),
+        ("Axe local longueur XL", geometry.get_xl),
+        ("Axe local largeur YL", geometry.get_yl),
+        ("Axe local hauteur ZL", geometry.get_zl),
     ):
+        try:
+            point = read_point(element_id)
+        except TypeError as error:
+            print("ÉCHEC lecture {}: {}: {}".format(label, type(error).__name__, error))
+            raise
         print("{}: ({}, {}, {})".format(label, point.x, point.y, point.z))
     print("Un vecteur nul peut signaler un ID invalide; conventions à confirmer.")
     print("Lecture seule: aucun élément ni attribut n'a été modifié par ce script.")
