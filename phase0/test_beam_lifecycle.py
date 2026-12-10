@@ -13,11 +13,20 @@ def main():
     
     try:
         import element_controller
-        import point
+        import cadwork
         
-        print(f"{OKGREEN}1. Création des points de départ et de fin...{ENDC}")
-        p1 = point.point(0.0, 0.0, 0.0)
-        p2 = point.point(3000.0, 0.0, 0.0)
+        print(f"{OKGREEN}1. Recherche et instanciation des points via cadwork.point...{ENDC}")
+        # Testons cadwork.point ou cadwork.point_3d
+        if hasattr(cadwork, 'point'):
+            p1 = cadwork.point(0.0, 0.0, 0.0)
+            p2 = cadwork.point(3000.0, 0.0, 0.0)
+        elif hasattr(cadwork, 'point_3d'):
+            p1 = cadwork.point_3d(0.0, 0.0, 0.0)
+            p2 = cadwork.point_3d(3000.0, 0.0, 0.0)
+        else:
+            raise Exception("Aucune classe point ou point_3d trouvée dans cadwork")
+            
+        print(f"{OKGREEN}Points créés avec succès.{ENDC}")
         
         if hasattr(element_controller, 'create_rectangular_beam_points'):
             print(f"{OKGREEN}2. Appel de create_rectangular_beam_points...{ENDC}")
@@ -44,3 +53,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
