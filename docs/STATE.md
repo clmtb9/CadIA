@@ -113,8 +113,11 @@ et leurs résultats consignés dans `phase0/rapports/`.
 - P0-08 : hors Cadwork, un test avec Python de développement 3.12.3 a vérifié l'échange local
   et un fichier temporaire; latence affichée `11,704 ms` pour un seul essai. Cela ne teste ni
   le Python embarqué ni une communication entre processus. L'installation a échoué sur le lecteur
-  E:; Windows signale `Warning` et `Full Repair Needed`. Le dossier P0-08 est absent; une deuxième
-  tentative demandée par l'utilisateur a échoué avec la même erreur. Aucune réparation n'a été effectuée.
+  E:; Windows signalait `Warning` et `Full Repair Needed`. Le dossier P0-08 était absent; une deuxième
+  tentative demandée par l'utilisateur a échoué avec la même erreur. Lors d'une nouvelle tentative,
+  Windows indique `Healthy` et `OK`. Un fichier binaire de 64 Ko occupait l'emplacement P0-08;
+  après autorisation explicite, il a été supprimé et le script installé, puis vérifié identique au
+  dépôt. Aucune réparation n'a été effectuée ici; l'origine du fichier et du changement d'état est inconnue.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -138,8 +141,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est préparé mais son installation
-a échoué sur le lecteur E: signalé en défaut par Windows. Attendre la résolution du problème de
-volume avant toute nouvelle écriture dans ce lecteur ou tout lancement de P0-08 dans Cadwork.
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est installé mais non exécuté
+dans Cadwork : son premier test ne vérifie qu'un échange socket et un fichier dans le même
+processus, sans appel à l'API Cadwork.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
