@@ -70,7 +70,11 @@ et leurs résultats consignés dans `phase0/rapports/`.
   `CADIA_TEST` dans l'attribut 2; l'utilisateur confirme avoir contrôlé les trois barres différentes
   une par une. Les IDs ne sont pas visibles; les deux premières captures ne montrent pas clairement
   la barre sélectionnée.
-  La copie P0-04 installée a `CONFIRMATION = ""` lors de la vérification du 10/12/2026.
+  Variante `ORIENTATION` : après un premier lancement bloqué et réactivation autorisée, les trois
+  appels ont retourné X `414786274`, Y `414786273`, Z `414786272`; le script les a retrouvés et
+  a relu `CADIA_TEST` immédiatement pour chacun. Dimensions, axes, arêtes et persistance de ces
+  nouvelles barres restent à examiner. La copie installée a été remise à `CONFIRMATION = ""`
+  et `ESSAI = "REFERENCE"`, puis vérifiée identique au dépôt le 10/12/2026.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
@@ -94,10 +98,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-La variante P0-04 `ORIENTATION` est préparée. Après préparation confirmée d'un nouveau fichier vide
-et d'une sauvegarde distincte, un lancement a affiché le blocage de confirmation, sans création
-rapportée. La copie installée était active avant le lancement et est ensuite revenue aux réglages
-par défaut; l'utilisateur indique avoir recopié le dossier du dépôt vers les scripts Cadwork.
-Il a confirmé que le fichier est toujours vide et autorisé la réactivation pour un nouvel essai.
+Sans relancer P0-04, examiner les trois nouvelles barres de la variante `ORIENTATION`, leurs
+dimensions, axes et arêtes, puis les comparer aux observations de référence.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
