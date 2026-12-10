@@ -37,7 +37,7 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 |---|---|---|
 | P0-01 | `P0-01\P0-01.py` | Python embarqué, chemin, version, modules standard présents |
 | P0-02 | `P0-02\P0-02.py` | Horodatage, chemin, sortie console; relever lancement/rechargement manuellement |
-| P0-03 | `P0-03\P0-03.py` | Inspecte les contrôleurs, lit l'ID, l'attribut utilisateur 1 et les dimensions d'une pièce |
+| P0-03 | `P0-03\P0-03.py` | Inspecte les contrôleurs, lit l'ID, les attributs, les dimensions et les axes d'une pièce |
 | P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; activation explicite |
 | P0-05 | `P0-05\P0-05.py` | Importe les contrôleurs et inspecte les noms candidats, sans appel de méthode |
 | P0-06 | `P0-06\P0-06.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
@@ -67,8 +67,8 @@ console n'est utilisée sans documentation et vérification.
 2. **P0-02** — Lancer `P0-02\P0-02.py` deux fois. Noter le menu/chemin exact, la sortie,
    les erreurs, le rechargement, puis répéter après fermeture et avec une boîte de dialogue ouverte.
 3. **P0-03** — Sélectionner une seule pièce de test et lancer `P0-03\P0-03.py`. Comparer
-   l'attribut utilisateur 1 et les dimensions avec l'interface. Relever orientation, unités
-   et repère dans l'interface. Ne pas appeler de fonction listée seulement comme candidate.
+   les attributs, dimensions et axes avec l'interface. Relever unités et repère dans
+   l'interface. Ne pas appeler de fonction listée seulement comme candidate.
 4. **P0-04** — Vérifier sauvegarde et fichier vide; modifier la constante `CONFIRMATION` au début
    du script; lancer `P0-04\P0-04.py`. Noter chaque ID, mesurer les trois axes et les
    arêtes de section. Les éléments ne sont pas automatiquement supprimés pour permettre la lecture.

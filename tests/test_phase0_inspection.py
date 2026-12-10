@@ -1,7 +1,7 @@
 import importlib
 import runpy
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -52,9 +52,15 @@ def test_p0_03_reads_only_one_selected_element(ids, monkeypatch, capsys):
     geometry = ModuleType("geometry_controller")
     elements.get_active_identifiable_element_ids = Mock(return_value=ids)
     attributes.get_user_attribute = Mock(return_value="Test")
+    attributes.get_name = Mock(return_value="Chevron")
+    attributes.get_element_material_name = Mock(return_value="Contre-collé")
     geometry.get_width = Mock(return_value=100.0)
     geometry.get_height = Mock(return_value=200.0)
     geometry.get_length = Mock(return_value=2150.0)
+    geometry.get_p1 = Mock(return_value=SimpleNamespace(x=100.0, y=200.0, z=300.0))
+    geometry.get_xl = Mock(return_value=SimpleNamespace(x=1.0, y=0.0, z=0.0))
+    geometry.get_yl = Mock(return_value=SimpleNamespace(x=0.0, y=1.0, z=0.0))
+    geometry.get_zl = Mock(return_value=SimpleNamespace(x=0.0, y=0.0, z=1.0))
     modules = {
         "element_controller": elements,
         "attribute_controller": attributes,
@@ -68,16 +74,30 @@ def test_p0_03_reads_only_one_selected_element(ids, monkeypatch, capsys):
     elements.get_active_identifiable_element_ids.assert_called_once_with()
     if len(ids) == 1:
         attributes.get_user_attribute.assert_called_once_with(10, 1)
+        attributes.get_name.assert_called_once_with(10)
+        attributes.get_element_material_name.assert_called_once_with(10)
         geometry.get_width.assert_called_once_with(10)
         geometry.get_height.assert_called_once_with(10)
         geometry.get_length.assert_called_once_with(10)
+        geometry.get_p1.assert_called_once_with(10)
+        geometry.get_xl.assert_called_once_with(10)
+        geometry.get_yl.assert_called_once_with(10)
+        geometry.get_zl.assert_called_once_with(10)
         assert "ID de la pièce sélectionnée: 10" in output
         assert "Attribut utilisateur 1: 'Test'" in output
+        assert "Nom: 'Chevron'" in output
+        assert "Matériau: 'Contre-collé'" in output
         assert "Largeur API (mm selon documentation): 100.0" in output
         assert "Hauteur API (mm selon documentation): 200.0" in output
         assert "Longueur API (mm selon documentation): 2150.0" in output
+        assert "Origine P1 (mm selon documentation): (100.0, 200.0, 300.0)" in output
+        assert "Axe local longueur XL: (1.0, 0.0, 0.0)" in output
+        assert "Axe local largeur YL: (0.0, 1.0, 0.0)" in output
+        assert "Axe local hauteur ZL: (0.0, 0.0, 1.0)" in output
     else:
         attributes.get_user_attribute.assert_not_called()
+        attributes.get_name.assert_not_called()
+        attributes.get_element_material_name.assert_not_called()
         geometry.get_width.assert_not_called()
         geometry.get_height.assert_not_called()
         geometry.get_length.assert_not_called()
@@ -89,6 +109,8 @@ def test_p0_03_reports_missing_geometry_controller(monkeypatch, capsys):
     attributes = ModuleType("attribute_controller")
     elements.get_active_identifiable_element_ids = Mock(return_value=[10])
     attributes.get_user_attribute = Mock(return_value="Test")
+    attributes.get_name = Mock(return_value="Chevron")
+    attributes.get_element_material_name = Mock(return_value="Contre-collé")
     modules = {"element_controller": elements, "attribute_controller": attributes}
 
     def import_controller(name):

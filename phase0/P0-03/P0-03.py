@@ -54,7 +54,10 @@ def main():
 
     element_id = ids[0]
     print("ID de la pièce sélectionnée:", element_id)
-    value = modules["attribute_controller"].get_user_attribute(element_id, 1)
+    attributes = modules["attribute_controller"]
+    print("Nom:", repr(attributes.get_name(element_id)))
+    print("Matériau:", repr(attributes.get_element_material_name(element_id)))
+    value = attributes.get_user_attribute(element_id, 1)
     print("Attribut utilisateur 1:", repr(value))
     print("Une valeur vide peut aussi signaler un ID invalide ou un attribut non défini.")
     if "geometry_controller" not in modules:
@@ -65,6 +68,14 @@ def main():
     print("Hauteur API (mm selon documentation):", geometry.get_height(element_id))
     print("Longueur API (mm selon documentation):", geometry.get_length(element_id))
     print("Une dimension nulle peut également signaler un ID invalide.")
+    for label, point in (
+        ("Origine P1 (mm selon documentation)", geometry.get_p1(element_id)),
+        ("Axe local longueur XL", geometry.get_xl(element_id)),
+        ("Axe local largeur YL", geometry.get_yl(element_id)),
+        ("Axe local hauteur ZL", geometry.get_zl(element_id)),
+    ):
+        print("{}: ({}, {}, {})".format(label, point.x, point.y, point.z))
+    print("Un vecteur nul peut signaler un ID invalide; conventions à confirmer.")
     print("Lecture seule: aucun élément ni attribut n'a été modifié par ce script.")
 
 
