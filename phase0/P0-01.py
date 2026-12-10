@@ -8,8 +8,26 @@ import sys
 MODULES = ("socket", "threading", "json", "sqlite3", "ssl", "http.client")
 
 
+def _with_test_log(title):
+    def decorate(function):
+        def run():
+            print("=" * 72)
+            print("\033[96m{}\033[0m".format(title))
+            print("=" * 72)
+            try:
+                return function()
+            finally:
+                print("=" * 72)
+                print("\033[96mFIN {}\033[0m".format(title))
+                print("=" * 72)
+
+        return run
+
+    return decorate
+
+
+@_with_test_log("CADIA PHASE 0 / P0-01 - ENVIRONNEMENT")
 def main():
-    print("CADIA PHASE 0 / P0-01 - ENVIRONNEMENT")
     print("Cadwork version: à relever manuellement dans Cadwork 2026")
     print("Python version:", sys.version.replace("\n", " "))
     print("Python executable:", sys.executable)

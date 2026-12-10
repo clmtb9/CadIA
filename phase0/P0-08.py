@@ -11,8 +11,26 @@ from pathlib import Path
 MESSAGE = b"CADIA_P0_08_LOCAL_TEST"
 
 
+def _with_test_log(title):
+    def decorate(function):
+        def run():
+            print("=" * 72)
+            print("\033[96m{}\033[0m".format(title))
+            print("=" * 72)
+            try:
+                return function()
+            finally:
+                print("=" * 72)
+                print("\033[96mFIN {}\033[0m".format(title))
+                print("=" * 72)
+
+        return run
+
+    return decorate
+
+
+@_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
-    print("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL UNIQUEMENT")
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)

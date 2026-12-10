@@ -5,6 +5,25 @@ REQUIRED_CONFIRMATION = "JE SUIS SUR TestPython.3d VIDE ET J'AI UNE SAUVEGARDE"
 TEST_COLOR_ID = 5
 
 
+def _with_test_log(title):
+    def decorate(function):
+        def run():
+            print("=" * 72)
+            print("\033[96m{}\033[0m".format(title))
+            print("=" * 72)
+            try:
+                return function()
+            finally:
+                print("=" * 72)
+                print("\033[96mFIN {}\033[0m".format(title))
+                print("=" * 72)
+
+        return run
+
+    return decorate
+
+
+@_with_test_log("CADIA PHASE 0 / P0-04 - CRÉATION ET ORIENTATION")
 def main():
     if CONFIRMATION != REQUIRED_CONFIRMATION:
         print("BLOQUÉ: vérifiez la sauvegarde et le fichier vide, puis modifiez CONFIRMATION.")
@@ -20,7 +39,6 @@ def main():
         ("Z", (1000.0, 0.0, 0.0), (1000.0, 0.0, 3000.0), (2000.0, 0.0, 0.0)),
     )
     created_ids = []
-    print("CADIA PHASE 0 / P0-04 - CRÉATION RÉELLE, COULEUR DE TEST 5")
     try:
         for axis, start, end, orientation in cases:
             points = [cadwork.point_3d(*coordinates) for coordinates in (start, end, orientation)]

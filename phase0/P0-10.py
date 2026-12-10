@@ -5,6 +5,25 @@ REQUIRED_CONFIRMATION = "JE SUIS SUR TestPython.3d VIDE ET J'AI UNE SAUVEGARDE"
 BEAM_COUNT = 100
 
 
+def _with_test_log(title):
+    def decorate(function):
+        def run():
+            print("=" * 72)
+            print("\033[96m{}\033[0m".format(title))
+            print("=" * 72)
+            try:
+                return function()
+            finally:
+                print("=" * 72)
+                print("\033[96mFIN {}\033[0m".format(title))
+                print("=" * 72)
+
+        return run
+
+    return decorate
+
+
+@_with_test_log("CADIA PHASE 0 / P0-10 - PERFORMANCE")
 def main():
     if CONFIRMATION != REQUIRED_CONFIRMATION:
         print("BLOQUÉ: vérifiez la sauvegarde et le fichier vide, puis modifiez CONFIRMATION.")
@@ -16,7 +35,6 @@ def main():
     from time import perf_counter
 
     created_ids = []
-    print("CADIA PHASE 0 / P0-10 - PERFORMANCE")
     try:
         create_started = perf_counter()
         for index in range(BEAM_COUNT):

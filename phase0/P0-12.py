@@ -12,8 +12,26 @@ ITEMS = (
 )
 
 
+def _with_test_log(title):
+    def decorate(function):
+        def run():
+            print("=" * 72)
+            print("\033[96m{}\033[0m".format(title))
+            print("=" * 72)
+            try:
+                return function()
+            finally:
+                print("=" * 72)
+                print("\033[96mFIN {}\033[0m".format(title))
+                print("=" * 72)
+
+        return run
+
+    return decorate
+
+
+@_with_test_log("CADIA PHASE 0 / P0-12 - LICENCE")
 def main():
-    print("CADIA PHASE 0 / P0-12 - VÉRIFICATION MANUELLE")
     print("Aucune conclusion juridique n'est produite par ce script.")
     for index, item in enumerate(ITEMS, 1):
         print("[ ] {}. {}".format(index, item))
