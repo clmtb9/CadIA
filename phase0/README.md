@@ -50,6 +50,13 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 Tous les rapports sont des modèles dans `rapports/P0-XX.md`. « Non vérifié » reste le statut de
 toute fonction non prouvée par la documentation ou un essai Cadwork réel.
 
+## Format des journaux
+
+Chaque script encadre sa sortie par des lignes `====`, avec `>>> CADIA PHASE 0 / P0-XX - ...`
+au début et `<<< FIN ...` à la fin, même si le script échoue. La console Cadwork affiche les codes
+ANSI comme du texte; ils sont donc volontairement absents. Aucune fonction CwAPI3D de couleur
+console n'est utilisée sans documentation et vérification.
+
 ## Séquence manuelle dans Cadwork 2026
 
 1. **P0-01** — Dans le fichier de test, lancer `P0-01.py` depuis le lanceur Python.

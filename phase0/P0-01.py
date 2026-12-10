@@ -12,13 +12,13 @@ def _with_test_log(title):
     def decorate(function):
         def run():
             print("=" * 72)
-            print("\033[96m{}\033[0m".format(title))
+            print(">>> {}".format(title))
             print("=" * 72)
             try:
                 return function()
             finally:
                 print("=" * 72)
-                print("\033[96mFIN {}\033[0m".format(title))
+                print("<<< FIN {}".format(title))
                 print("=" * 72)
 
         return run
