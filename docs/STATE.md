@@ -148,5 +148,7 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner les essais
 avec un processus autonome et les contrôles d'interaction avec Cadwork avant toute décision de transport.
+Une variante d'observation de cinq secondes est préparée mais non exécutée dans Cadwork; demander
+l'accord explicite avant son installation et son lancement.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

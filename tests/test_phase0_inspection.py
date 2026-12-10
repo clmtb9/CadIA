@@ -537,3 +537,25 @@ def test_p0_08_process_test_reports_child_failure(transport_script, monkeypatch,
         main()
     assert "Échange interprocessus vérifié" not in capsys.readouterr().out
     child.kill.assert_not_called()
+
+
+@pytest.mark.parametrize("delay", [-1, 1, 6, True])
+def test_p0_08_process_test_rejects_unexpected_delay(transport_script, monkeypatch, capsys, delay):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="PROCESSUS", PYTHON_EXTERNE=sys.executable, ATTENTE_SECONDES=delay)
+    start = Mock()
+    monkeypatch.setattr("subprocess.Popen", start)
+    main()
+    start.assert_not_called()
+    assert "BLOQUÉ: ATTENTE_SECONDES doit être 0 ou 5." in capsys.readouterr().out
+
+
+def test_p0_08_fluidity_probe_waits_five_seconds(transport_script, capsys):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="PROCESSUS", PYTHON_EXTERNE=sys.executable, ATTENTE_SECONDES=5)
+    main()
+    output = capsys.readouterr().out
+    assert "DÉBUT observation" in output
+    assert "FIN observation" in output
+    duration = float(output.split("Temps total, démarrage inclus (ms): ")[1].splitlines()[0])
+    assert duration >= 5000

@@ -16,6 +16,7 @@ MESSAGE = b"CADIA_P0_08_LOCAL_TEST"
 ACK = b"CADIA_P0_08_ACK"
 ESSAI = "LOCAL"
 PYTHON_EXTERNE = ""
+ATTENTE_SECONDES = 0
 
 
 def _receive_exact(connection, length):
@@ -50,7 +51,11 @@ def _with_test_log(title):
     return decorate
 
 
-def _external_client(port, token):
+def _external_client(port, token, delay):
+    if delay not in (0, 5):
+        raise ValueError("Durée d'attente invalide.")
+    if delay:
+        time.sleep(delay)
     with socket.create_connection(("127.0.0.1", port), timeout=3.0) as connection:
         connection.sendall(token.encode("ascii"))
         if _receive_exact(connection, len(ACK)) != ACK:
@@ -58,6 +63,9 @@ def _external_client(port, token):
 
 
 def _test_external_process():
+    if type(ATTENTE_SECONDES) is not int or ATTENTE_SECONDES not in (0, 5):
+        print("BLOQUÉ: ATTENTE_SECONDES doit être 0 ou 5.")
+        return
     if not PYTHON_EXTERNE or not Path(PYTHON_EXTERNE).is_file():
         print("BLOQUÉ: indiquez le chemin du Python externe vérifié avant cet essai.")
         return
@@ -66,11 +74,16 @@ def _test_external_process():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
-        listener.settimeout(5.0)
+        listener.settimeout(ATTENTE_SECONDES + 5.0)
         port = listener.getsockname()[1]
+        if ATTENTE_SECONDES:
+            print("DÉBUT observation : testez la réactivité de la vue pendant 5 secondes.", flush=True)
         started = time.perf_counter()
         child = subprocess.Popen(
-            [PYTHON_EXTERNE, str(Path(__file__).resolve()), "--p0-08-client", str(port), token],
+            [
+                PYTHON_EXTERNE, str(Path(__file__).resolve()), "--p0-08-client",
+                str(port), token, str(ATTENTE_SECONDES),
+            ],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -103,6 +116,8 @@ def _test_external_process():
                 )
             if stdout or stderr:
                 print("Sortie du processus externe: stdout={!r}, stderr={!r}".format(stdout, stderr))
+            if ATTENTE_SECONDES:
+                print("FIN observation de la réactivité.")
             print("Processus Cadwork ou lanceur (PID):", os.getpid())
             print("Processus Python externe (PID):", child.pid)
             print("Échange interprocessus vérifié sur 127.0.0.1.")
@@ -163,7 +178,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--p0-08-client":
-        _external_client(int(sys.argv[2]), sys.argv[3])
+    if len(sys.argv) > 1 and sys.argv[1] == "--p0-08-client":
+        if len(sys.argv) != 5:
+            raise ValueError("Arguments du processus client invalides.")
+        _external_client(int(sys.argv[2]), sys.argv[3], int(sys.argv[4]))
     else:
         main()
