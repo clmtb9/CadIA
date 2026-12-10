@@ -2,6 +2,7 @@
 
 CONFIRMATION = ""
 REQUIRED_CONFIRMATION = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
+ESSAI = "REFERENCE"
 TEST_MARKER = "CADIA_TEST"
 
 
@@ -32,6 +33,9 @@ def main():
     if CONFIRMATION != REQUIRED_CONFIRMATION:
         print("BLOQUÉ: préparez une copie P0-04 vide et sa sauvegarde avant confirmation.")
         return
+    if ESSAI not in ("REFERENCE", "ORIENTATION"):
+        print("BLOQUÉ: ESSAI doit être REFERENCE ou ORIENTATION.")
+        return
 
     import attribute_controller
     import cadwork
@@ -46,15 +50,23 @@ def main():
     print("En cas d'erreur: ne relancez pas, ne supprimez rien, transmettez toute la sortie.")
     print("Une pièce peut avoir été créée même sans ID retourné ou sans marqueur.")
 
+    orientations = {
+        "REFERENCE": ((0.0, 0.0, 1000.0), (0.0, 1000.0, 1000.0), (2000.0, 0.0, 0.0)),
+        "ORIENTATION": ((0.0, 1000.0, 0.0), (1000.0, 1000.0, 0.0), (1000.0, 1000.0, 0.0)),
+    }
+    x_orientation, y_orientation, z_orientation = orientations[ESSAI]
     cases = (
-        ("X", (0.0, 0.0, 0.0), (3000.0, 0.0, 0.0), (0.0, 0.0, 1000.0)),
-        ("Y", (0.0, 1000.0, 0.0), (0.0, 4000.0, 0.0), (0.0, 1000.0, 1000.0)),
-        ("Z", (1000.0, 0.0, 0.0), (1000.0, 0.0, 3000.0), (2000.0, 0.0, 0.0)),
+        ("X", (0.0, 0.0, 0.0), (3000.0, 0.0, 0.0), x_orientation),
+        ("Y", (0.0, 1000.0, 0.0), (0.0, 4000.0, 0.0), y_orientation),
+        ("Z", (1000.0, 0.0, 0.0), (1000.0, 0.0, 3000.0), z_orientation),
     )
+    print("Essai demandé:", ESSAI)
     created_ids = []
     for axis, start, end, orientation in cases:
         points = [cadwork.point_3d(*coordinates) for coordinates in (start, end, orientation)]
-        print("Création demandée pour l'axe {}.".format(axis))
+        print("Création demandée pour l'axe {}: départ {}, arrivée {}, orientation {}.".format(
+            axis, start, end, orientation
+        ))
         element_id = element_controller.create_rectangular_beam_points(
             200.0, 400.0, points[0], points[1], points[2]
         )

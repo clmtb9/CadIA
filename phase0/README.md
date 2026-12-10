@@ -41,7 +41,7 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 | P0-01 | `P0-01\P0-01.py` | Python embarqué, chemin, version, modules standard présents |
 | P0-02 | `P0-02\P0-02.py` | Horodatage, chemin, sortie console; relever lancement/rechargement manuellement |
 | P0-03 | `P0-03\P0-03.py` | Inspecte les contrôleurs, lit l'ID, les attributs, les dimensions et les axes d'une pièce |
-| P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; activation explicite |
+| P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; variante d'orientation et activation explicite |
 | P0-05 | `P0-05\P0-05.py` | Écrit après confirmation ou recherche un marqueur dans l'attribut utilisateur 2 |
 | P0-06 | `P0-06\P0-06.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
 | P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi manuellement; peut créer un GUID absent selon la documentation |
@@ -85,6 +85,13 @@ console n'est utilisée sans documentation et vérification.
    conserver et transmettre toute la sortie, car une pièce peut exister sans ID ni marqueur.
    Le contrôle des éléments identifiables exclut les éléments masqués définitivement; il ne
    prouve pas que le fichier est vide. Le nom du document n'est pas vérifié par le script.
+   Pour l'essai complémentaire, préparer un **nouveau fichier vide** et sa sauvegarde distincte,
+   sans modifier ni remplacer les fichiers des essais précédents. Après accord explicite, installer
+   la version révisée et choisir `ESSAI = "ORIENTATION"` dans la copie installée. Les trois cas
+   reprennent les dimensions et les points de départ et d'arrivée de l'essai `REFERENCE` mais
+   changent chacun le troisième point. Comparer les axes et arêtes par les mesures Cadwork, sans
+   anticiper le résultat. Ce mode n'a pas encore été exécuté dans Cadwork. Remettre ensuite
+   `CONFIRMATION = ""` et `ESSAI = "REFERENCE"` dans la copie installée.
 5. **P0-05** — Sur une copie sauvegardée du fichier de test, sélectionner une seule pièce et
    vérifier que son attribut utilisateur 2 est vide. Dans `P0-05\P0-05.py`, définir
    `ACTION = "ECRIRE"` et `CONFIRMATION = "COPIE_TEST_SAUVEGARDEE"`, puis lancer le script.

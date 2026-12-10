@@ -94,6 +94,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-Sans relancer P0-04, préparer l'examen des autres orientations de section nécessaires au protocole.
+La variante P0-04 `ORIENTATION` est préparée mais n'a pas été exécutée dans Cadwork. Avant tout
+essai, préparer un nouveau fichier vide et sa sauvegarde distincte, puis obtenir l'accord explicite
+pour installer et lancer la variante. Ne pas relancer P0-04 dans le fichier existant.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

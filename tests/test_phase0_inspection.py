@@ -240,6 +240,7 @@ def beam_script(monkeypatch):
 
 def test_p0_04_requires_confirmation_and_empty_document(beam_script):
     main, elements, attributes = beam_script
+    main.__globals__["ESSAI"] = "ORIENTATION"
     main()
     elements.get_all_identifiable_element_ids.assert_not_called()
     main.__globals__["CONFIRMATION"] = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
@@ -254,11 +255,40 @@ def test_p0_04_marks_each_created_piece(beam_script):
     main, elements, attributes = beam_script
     main.__globals__["CONFIRMATION"] = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
     main()
-    assert elements.create_rectangular_beam_points.call_count == 3
+    assert [call.args for call in elements.create_rectangular_beam_points.call_args_list] == [
+        (200.0, 400.0, (0.0, 0.0, 0.0), (3000.0, 0.0, 0.0), (0.0, 0.0, 1000.0)),
+        (200.0, 400.0, (0.0, 1000.0, 0.0), (0.0, 4000.0, 0.0), (0.0, 1000.0, 1000.0)),
+        (200.0, 400.0, (1000.0, 0.0, 0.0), (1000.0, 0.0, 3000.0), (2000.0, 0.0, 0.0)),
+    ]
     assert [call.args for call in attributes.set_user_attribute.call_args_list] == [
         ([10], 2, "CADIA_TEST"), ([11], 2, "CADIA_TEST"), ([12], 2, "CADIA_TEST")
     ]
     elements.delete_elements.assert_not_called()
+
+
+def test_p0_04_orientation_variant_changes_only_orientation_points(beam_script, capsys):
+    main, elements, attributes = beam_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
+    main.__globals__["ESSAI"] = "ORIENTATION"
+    main()
+    assert [call.args for call in elements.create_rectangular_beam_points.call_args_list] == [
+        (200.0, 400.0, (0.0, 0.0, 0.0), (3000.0, 0.0, 0.0), (0.0, 1000.0, 0.0)),
+        (200.0, 400.0, (0.0, 1000.0, 0.0), (0.0, 4000.0, 0.0), (1000.0, 1000.0, 0.0)),
+        (200.0, 400.0, (1000.0, 0.0, 0.0), (1000.0, 0.0, 3000.0), (1000.0, 1000.0, 0.0)),
+    ]
+    assert "Essai demandé: ORIENTATION" in capsys.readouterr().out
+    assert attributes.set_user_attribute.call_count == 3
+    elements.delete_elements.assert_not_called()
+
+
+def test_p0_04_invalid_variant_is_blocked(beam_script, capsys):
+    main, elements, attributes = beam_script
+    main.__globals__.update(CONFIRMATION="COPIE_P0_04_VIDE_ET_SAUVEGARDEE", ESSAI="inconnu")
+    main()
+    assert "BLOQUÉ: ESSAI doit être REFERENCE ou ORIENTATION." in capsys.readouterr().out
+    elements.get_all_identifiable_element_ids.assert_not_called()
+    elements.create_rectangular_beam_points.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
 
 
 @pytest.mark.parametrize("failure", ["creation", "unidentified", "occupied", "readback"])
