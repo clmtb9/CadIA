@@ -118,6 +118,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   Windows indique `Healthy` et `OK`. Un fichier binaire de 64 Ko occupait l'emplacement P0-08;
   après autorisation explicite, il a été supprimé et le script installé, puis vérifié identique au
   dépôt. Aucune réparation n'a été effectuée ici; l'origine du fichier et du changement d'état est inconnue.
+  Dans Cadwork, un échange socket et un fichier temporaire ont fonctionné dans le même processus;
+  la latence affichée était `97,497 ms` pour un essai. Les communications entre processus, les
+  appels de contrôleurs depuis un autre thread et la fluidité restent non vérifiés.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -141,8 +144,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est installé mais non exécuté
-dans Cadwork : son premier test ne vérifie qu'un échange socket et un fichier dans le même
-processus, sans appel à l'API Cadwork.
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : préparer les essais
+distincts entre processus et les contrôles d'interaction avec Cadwork avant toute décision de transport.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
