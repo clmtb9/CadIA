@@ -18,8 +18,9 @@ Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs
 3. P0-04 tente de marquer chaque pièce créée `CADIA_TEST` dans son attribut utilisateur 2 et
    relit cet attribut. Une panne entre la création et le marquage peut laisser une pièce non
    marquée : ce n'est pas une opération atomique. P0-04 ne supprime rien automatiquement.
-   Les autres scripts de création utilisent encore la couleur 5 comme repère temporaire,
-   qui n'est pas un marqueur persistant. Leur sécurité doit être examinée séparément.
+   P0-06 supprime volontairement la pièce qu'il vient de créer, après contrôle de son ID, sans
+   nettoyage ni nouvelle tentative en cas d'erreur. P0-09 et P0-10 utilisent encore la couleur 5
+   comme repère temporaire, qui n'est pas un marqueur persistant; leur sécurité reste à examiner.
 4. Exécuter un seul script à la fois depuis le lanceur Python de Cadwork. Le nom exact du menu et
    le chemin de rechargement sont à relever dans P0-02; ils ne sont pas supposés ici.
 5. Copier la sortie brute dans le rapport correspondant sous `phase0/rapports/`, compléter les
@@ -90,7 +91,7 @@ console n'est utilisée sans documentation et vérification.
    la version révisée et choisir `ESSAI = "ORIENTATION"` dans la copie installée. Les trois cas
    reprennent les dimensions et les points de départ et d'arrivée de l'essai `REFERENCE` mais
    changent chacun le troisième point. Comparer les axes et arêtes par les mesures Cadwork, sans
-   anticiper le résultat. Ce mode n'a pas encore été exécuté dans Cadwork. Remettre ensuite
+   anticiper le résultat. Les observations sont consignées dans le rapport. Remettre ensuite
    `CONFIRMATION = ""` et `ESSAI = "REFERENCE"` dans la copie installée.
 5. **P0-05** — Sur une copie sauvegardée du fichier de test, sélectionner une seule pièce et
    vérifier que son attribut utilisateur 2 est vide. Dans `P0-05\P0-05.py`, définir
@@ -100,9 +101,17 @@ console n'est utilisée sans documentation et vérification.
    fermer le fichier de test, le rouvrir, puis relancer le script pour rechercher le marqueur.
    La recherche peut omettre les éléments masqués définitivement; aucune suppression automatique
    n'est effectuée. Cet essai ne valide pas encore le marquage de production.
-6. **P0-06** — Après sauvegarde/copie, modifier la constante de confirmation puis lancer
-   `P0-06\P0-06.py`. Dans Cadwork, tester Ctrl+Z et noter exactement l'état après chaque
-   annulation. Ce script crée puis supprime uniquement sa propre pièce.
+6. **P0-06** — Ne pas lancer l'ancienne copie installée. Préparer un nouveau fichier de test
+   distinct et vide et une sauvegarde séparée. Après vérification et accord explicite, remplacer
+   la copie installée par la version révisée et activer `CONFIRMATION` avec la valeur
+   `COPIE_P0_06_VIDE_ET_SAUVEGARDEE`. Le script refuse tout élément identifiable présent, crée
+   une pièce puis demande une seule fois sa suppression après contrôle de l'ID. Les éléments
+   masqués définitivement ne sont pas forcément identifiables et le nom du fichier ouvert n'est
+   pas contrôlé. En cas d'erreur, ne rien supprimer ni relancer et transmettre toute la sortie :
+   la création ou la suppression peut avoir eu lieu malgré l'erreur. Si l'appel se termine,
+   vérifier visuellement l'état, remettre la confirmation à `""`, puis faire Ctrl+Z une fois et
+   noter l'état avant un éventuel deuxième Ctrl+Z. La couleur et le GUID ne sont pas demandés,
+   pour limiter les opérations sur l'historique; leur comportement n'est pas testé ici.
 7. **P0-07** — Copier un ID du rapport P0-04 dans `ELEMENT_ID` de `P0-07\P0-07.py`; lancer avant sauvegarde,
    après sauvegarde, après fermeture/réouverture, puis après ouverture d'un autre fichier et retour.
 8. **P0-08** — Lancer `P0-08\P0-08.py` depuis le Python embarqué pour mesurer le loopback.

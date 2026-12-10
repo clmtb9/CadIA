@@ -315,3 +315,77 @@ def test_p0_04_stops_without_deletion_after_failure(beam_script, failure, capsys
 def test_p0_04_repository_copies_match():
     root = Path(__file__).resolve().parents[1] / "phase0"
     assert (root / "P0-04.py").read_bytes() == (root / "P0-04" / "P0-04.py").read_bytes()
+
+
+@pytest.fixture
+def undo_script(monkeypatch):
+    elements = ModuleType("element_controller")
+    cadwork = ModuleType("cadwork")
+    cadwork.point_3d = lambda *coordinates: coordinates
+    elements.get_all_identifiable_element_ids = Mock(side_effect=[[], [10]])
+    elements.create_rectangular_beam_points = Mock(return_value=10)
+    elements.delete_elements = Mock()
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "cadwork", cadwork)
+    path = Path(__file__).resolve().parents[1] / "phase0" / "P0-06" / "P0-06.py"
+    return runpy.run_path(str(path))["main"], elements
+
+
+def test_p0_06_requires_confirmation_and_empty_document(undo_script):
+    main, elements = undo_script
+    main()
+    elements.get_all_identifiable_element_ids.assert_not_called()
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_06_VIDE_ET_SAUVEGARDEE"
+    elements.get_all_identifiable_element_ids.side_effect = None
+    elements.get_all_identifiable_element_ids.return_value = [10]
+    main()
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+
+
+def test_p0_06_deletes_only_identified_created_beam(undo_script, capsys):
+    main, elements = undo_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_06_VIDE_ET_SAUVEGARDEE"
+    main()
+    elements.delete_elements.assert_called_once_with([10])
+    assert "vérifiez visuellement" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("result", [None, True, 0, -1, [10]])
+def test_p0_06_rejects_invalid_creation_result(undo_script, result):
+    main, elements = undo_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_06_VIDE_ET_SAUVEGARDEE"
+    elements.create_rectangular_beam_points.return_value = result
+    with pytest.raises(RuntimeError, match="ID inattendu"):
+        main()
+    elements.delete_elements.assert_not_called()
+
+
+@pytest.mark.parametrize("ids", [[], [10, 11], [11]])
+def test_p0_06_does_not_delete_when_identification_is_uncertain(undo_script, ids):
+    main, elements = undo_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_06_VIDE_ET_SAUVEGARDEE"
+    elements.get_all_identifiable_element_ids.side_effect = [[], ids]
+    with pytest.raises(RuntimeError, match="Éléments identifiables inattendus"):
+        main()
+    elements.delete_elements.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "operation", ["create_rectangular_beam_points", "get_all_identifiable_element_ids", "delete_elements"]
+)
+def test_p0_06_does_not_retry_deletion_after_error(undo_script, operation):
+    main, elements = undo_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_06_VIDE_ET_SAUVEGARDEE"
+    if operation == "get_all_identifiable_element_ids":
+        elements.get_all_identifiable_element_ids.side_effect = [[], RuntimeError("erreur Cadwork")]
+    else:
+        getattr(elements, operation).side_effect = RuntimeError("erreur Cadwork")
+    with pytest.raises(RuntimeError, match="erreur Cadwork"):
+        main()
+    assert elements.delete_elements.call_count == (1 if operation == "delete_elements" else 0)
+
+
+def test_p0_06_repository_copies_match():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-06.py").read_bytes() == (root / "P0-06" / "P0-06.py").read_bytes()
