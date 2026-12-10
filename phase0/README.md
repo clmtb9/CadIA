@@ -133,9 +133,10 @@ console n'est utilisée sans documentation et vérification.
    La durée affichée inclut le démarrage du Python externe; elle ne mesure pas uniquement la
    latence du transport. Aucun contrôleur Cadwork n'est appelé et l'interface peut être bloquée
    pendant l'essai. Ce test n'établit ni la fluidité ni un transport Link autonome ou sécurisé.
-   Une variante à `ATTENTE_SECONDES = 5`, non encore testée dans Cadwork, maintient l'attente
-   pendant que l'utilisateur essaie de faire pivoter la vue sans déplacer de pièce. Noter si
-   la vue change pendant l'attente ou seulement après; ne pas conclure si ce n'est pas clair.
+   Une variante à `ATTENTE_SECONDES = 5` a été testée dans Cadwork : l'utilisateur a rapporté
+   un gel pendant l'attente puis le retour de la réactivité. Elle maintient l'attente pendant que
+   l'utilisateur essaie de faire pivoter la vue sans déplacer de pièce; ne pas généraliser à
+   d'autres mécanismes.
    Après l'essai, remettre `ESSAI = "LOCAL"`, `PYTHON_EXTERNE = ""` et `ATTENTE_SECONDES = 0`
    dans la copie installée.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID

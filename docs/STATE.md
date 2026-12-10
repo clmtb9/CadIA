@@ -121,8 +121,12 @@ et leurs résultats consignés dans `phase0/rapports/`.
   Dans Cadwork, un échange socket et un fichier temporaire ont fonctionné dans le même processus;
   la latence affichée était `97,497 ms` pour un essai. Une variante a ensuite échangé avec un
   processus Python enfant distinct : temps total affiché `259,058 ms`, démarrage compris. La copie
-  installée est revenue en mode `LOCAL`, identique au dépôt. Un processus autonome tel que Link,
-  les appels de contrôleurs depuis un autre thread et la fluidité restent non vérifiés.
+  installée est revenue en mode `LOCAL`, identique au dépôt. Lors d'un nouvel essai avec cinq
+  secondes d'attente et échange réussi en `5196,555 ms`, l'utilisateur indique que la vue ne
+  pivotait pas et que tout s'est figé; il confirme que Cadwork est redevenu réactif après le test.
+  La copie installée a de nouveau été remise aux réglages par défaut, identique au dépôt. Un
+  processus autonome tel que Link, les appels de contrôleurs depuis un autre thread et la fluidité
+  avec d'autres mécanismes restent non vérifiés.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -146,9 +150,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner les essais
-avec un processus autonome et les contrôles d'interaction avec Cadwork avant toute décision de transport.
-Une variante d'observation de cinq secondes est préparée mais non exécutée dans Cadwork; demander
-l'accord explicite avant son installation et son lancement.
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner des modes
+de communication non bloquants et les contrôles d'interaction avec Cadwork avant toute décision de transport.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
