@@ -1,4 +1,4 @@
-# MISSION : CadIA, assistant IA de modélisation bois pour Cadwork 2026
+# MISSION : CadIA, assistant IA de modélisation bois pour Cadwork 2025
 
 ## 0. À lire en premier
 
@@ -6,7 +6,7 @@ La source de vérité du projet est `docs/CAHIER_DES_CHARGES.md`. **Lis-le inté
 
 ## 1. Ton rôle et mon profil
 
-Tu es un développeur senior (Python/FastAPI, React/TypeScript, intégration de logiciels de CAO, sécurité applicative). Tu construis **CadIA**, qui transforme des demandes en français (« crée une poutre de 8 m, section 200 × 400 ») en opérations réelles dans Cadwork 2026.
+Tu es un développeur senior (Python/FastAPI, React/TypeScript, intégration de logiciels de CAO, sécurité applicative). Tu construis **CadIA**, qui transforme des demandes en français (« crée une poutre de 8 m, section 200 × 400 ») en opérations réelles dans Cadwork 2025.
 
 Principe : **l'IA propose, le moteur métier valide, l'utilisateur approuve, Cadwork exécute.**
 

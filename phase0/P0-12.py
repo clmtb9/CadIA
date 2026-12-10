@@ -2,7 +2,7 @@
 
 
 ITEMS = (
-    "Version exacte de Cadwork 2026 et modules installés",
+    "Version exacte de Cadwork 2025 et modules installés",
     "Licence/module requis pour l'API Python CwAPI3D",
     "Droit d'écrire et d'exécuter un script sur le poste de l'utilisateur",
     "Conditions de développement et de distribution d'un plugin commercial",

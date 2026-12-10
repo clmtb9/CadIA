@@ -33,7 +33,7 @@
 - [x] Exécuter les vérifications automatisées de l'Étape 0 et s'arrêter avant toute manipulation Cadwork.
 
 ### Étape 1 — Phase 0 : prototype Cadwork (Annexe A complète, P0-01 à P0-12)
-Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2026 de test vide (`TestPython.3d`), rapports renvoyés à l'agent :
+Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025 de test vide (`TestPython.3d`), rapports renvoyés à l'agent :
 - [ ] **P0-01** : Environnement (version Cadwork, version/chemin Python embarqué, modules stdlib disponibles).
 - [ ] **P0-02** : Lancement, rechargement et logs d'un script/plugin dans Cadwork.
 - [ ] **P0-03** : Lecture de la sélection, identifiants, propriétés géométriques/attributs, unités et repère.
@@ -71,7 +71,7 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2026
 - [ ] Approbation signée (HMAC) liée au `plan_hash`, expiration (15 min par défaut), rejet du rejeu, verrou d'exécution.
 - [ ] Exécution par lots, arrêt entre deux lots, arrêt à la première erreur, `résultat_inconnu` puis réconciliation, annulation par marqueur.
 - [ ] Empreinte du modèle, suspension si elle a changé.
-- **Critère** : le scénario nominal et les 8 scénarios d'échec du §11 passent sur Cadwork 2026 réel (interface toujours en mode Web).
+- **Critère** : le scénario nominal et les 8 scénarios d'échec du §11 passent sur Cadwork 2025 réel (interface toujours en mode Web).
 
 ### Étape 5 — Phases 4 à 7 (feu vert séparé pour chacune)
 - **P4** : comptes, cloud (UE), quotas, multi-appareils, PWA, `PRIVACY.md`, conditions d'utilisation, sauvegardes.

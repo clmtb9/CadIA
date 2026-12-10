@@ -1,4 +1,4 @@
-# Adaptateur réel CwAPI3D (exécuté dans le Python embarqué de Cadwork 2026).
+# Adaptateur réel CwAPI3D (exécuté dans le Python embarqué de Cadwork 2025).
 # N'utilise que les fonctions listées comme "Vérifié" dans docs/CADWORK_API.md.
 from typing import Any, Dict, List
 from importlib import import_module

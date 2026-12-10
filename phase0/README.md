@@ -1,4 +1,4 @@
-# Préparation de la Phase 0 — Cadwork 2026
+# Préparation de la Phase 0 — Cadwork 2025
 
 Ces scripts sont des outils de collecte, pas un plugin CadIA ni une validation de Cadwork.
 Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. Seuls les essais qui doivent
@@ -9,7 +9,7 @@ inspectées, jamais appelées.
 ## Avant chaque essai réel
 
 1. Utiliser uniquement le fichier de test vide `TestPython.3d`, jamais un projet client.
-2. Faire une copie de sauvegarde, ouvrir cette copie dans Cadwork 2026 et confirmer qu'elle est
+2. Faire une copie de sauvegarde, ouvrir cette copie dans Cadwork 2025 et confirmer qu'elle est
    vide. Les essais P0-04, P0-06, P0-09 et P0-10 sont bloqués tant que leur constante de
    confirmation n'a pas été modifiée dans le script.
 3. Les scripts de création appliquent la couleur Cadwork 5 comme repère temporaire et consignent
@@ -59,7 +59,7 @@ au début et `<<< FIN ...` à la fin, même si le script échoue. La console Cad
 ANSI comme du texte; ils sont donc volontairement absents. Aucune fonction CwAPI3D de couleur
 console n'est utilisée sans documentation et vérification.
 
-## Séquence manuelle dans Cadwork 2026
+## Séquence manuelle dans Cadwork 2025
 
 1. **P0-01** — Dans le fichier de test, lancer `P0-01\P0-01.py` depuis le lanceur Python.
    Reporter la version Cadwork relevée dans l'interface et toute la sortie du script.

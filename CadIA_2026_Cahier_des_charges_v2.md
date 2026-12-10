@@ -1,4 +1,4 @@
-# Cahier des charges complet : CadIA, l'assistant CAO bois pour Cadwork 2026
+# Cahier des charges complet : CadIA, l'assistant CAO bois pour Cadwork 2025
 
 **Version 2.** Cette version remplace la v1 : le plan est réordonné pour lever d'abord le risque Cadwork, l'architecture est simplifiée pour la v1, et les problèmes anticipés sont traités explicitement.
 
@@ -56,7 +56,7 @@
 
 ### 0.2 Périmètre
 
-**Dans le périmètre de la v1 (premier produit utilisable)** : conversation en français, création d'une ou plusieurs poutres/poteaux par paramètres, aperçu 3D, validation géométrique, approbation, exécution dans Cadwork 2026, relecture, annulation.
+**Dans le périmètre de la v1 (premier produit utilisable)** : conversation en français, création d'une ou plusieurs poutres/poteaux par paramètres, aperçu 3D, validation géométrique, approbation, exécution dans Cadwork 2025, relecture, annulation.
 
 **Hors périmètre, assumé** :
 - Calculs de résistance, dimensionnement, conformité aux Eurocodes ou à tout règlement (module distinct, éventuel, sous responsabilité d'un ingénieur).
@@ -214,7 +214,7 @@ Versions : un instantané du modèle connu est enregistré avant chaque exécuti
 
 Rotation, zoom, déplacement, sélection, affichage des dimensions, mise en évidence des collisions et anomalies, comparaison avant/après. Rendu des pièces comme boîtes orientées (instanciation pour les grands nombres). L'aperçu **n'est pas** une représentation fidèle de Cadwork (pas d'assemblages détaillés en v1). Il ne remplace pas le moteur graphique de Cadwork.
 
-### I. Connexion à Cadwork 2026
+### I. Connexion à Cadwork 2025
 
 Détecter Cadwork, identifier la version, vérifier la connexion, lire la sélection et les informations géométriques accessibles, créer, modifier, supprimer (après confirmation) des éléments, exécuter les assemblages et usinages supportés, renvoyer identifiants et erreurs.
 
@@ -605,7 +605,7 @@ API FastAPI en local, base et migrations, tableau de bord, conversation, plan av
 
 ### PHASE 3 : Intégration réelle de bout en bout (M à L) : premier produit utilisable
 Link, Plugin, appairage local, `hello`/capacités, préconditions, exécution par lots, marquage, relecture, réconciliation, annulation, empreinte du modèle.
-**Critère** : le scénario de la section 11 passe sur Cadwork 2026 réel, y compris les scénarios de panne.
+**Critère** : le scénario de la section 11 passe sur Cadwork 2025 réel, y compris les scénarios de panne.
 
 ### PHASE 4 : Comptes, cloud, PWA, durcissement (M à L)
 Multi-utilisateurs, hébergement, quotas, appairage multi-appareils, repli réseau, PWA, `PRIVACY.md`, conditions d'utilisation, sauvegardes.
@@ -625,7 +625,7 @@ Installateur Windows signé, mises à jour authentifiées, supervision, document
 
 **Scénario nominal** (critère de la phase 3) :
 
-1. L'utilisateur crée un projet et ouvre la conversation. Link est connecté, Cadwork 2026 est ouvert sur un fichier vide.
+1. L'utilisateur crée un projet et ouvre la conversation. Link est connecté, Cadwork 2025 est ouvert sur un fichier vide.
 2. Il écrit : « Crée une poutre de 8 mètres, section 200 × 400. »
 3. CadIA pose les questions manquantes (position, hauteur, matériau) ou propose des hypothèses visibles.
 4. Le plan s'affiche : une opération `create_beam`, une poutre 8000 × 200 × 400 mm en aperçu 3D, aucune anomalie, hypothèses modifiables.
@@ -697,7 +697,7 @@ Règles : snake_case pour Python, kebab-case autorisé seulement côté JavaScri
 Prompt à donner à l'agent (Claude Code, Codex ou équivalent) au démarrage. Il est volontairement court : le détail est dans ce cahier des charges, que l'agent lit dans le dépôt (`docs/CAHIER_DES_CHARGES.md`). Une copie autonome se trouve dans le fichier `CadIA_prompt_agent.md`.
 
 `````markdown
-# MISSION : CadIA, assistant IA de modélisation bois pour Cadwork 2026
+# MISSION : CadIA, assistant IA de modélisation bois pour Cadwork 2025
 
 ## 0. À lire en premier
 
@@ -705,7 +705,7 @@ La source de vérité du projet est `docs/CAHIER_DES_CHARGES.md`. **Lis-le inté
 
 ## 1. Ton rôle et mon profil
 
-Tu es un développeur senior (Python/FastAPI, React/TypeScript, intégration de logiciels de CAO, sécurité applicative). Tu construis **CadIA**, qui transforme des demandes en français (« crée une poutre de 8 m, section 200 × 400 ») en opérations réelles dans Cadwork 2026.
+Tu es un développeur senior (Python/FastAPI, React/TypeScript, intégration de logiciels de CAO, sécurité applicative). Tu construis **CadIA**, qui transforme des demandes en français (« crée une poutre de 8 m, section 200 × 400 ») en opérations réelles dans Cadwork 2025.
 
 Principe : **l'IA propose, le moteur métier valide, l'utilisateur approuve, Cadwork exécute.**
 
@@ -788,7 +788,7 @@ Pas d'authentification multi-utilisateurs, de déploiement cloud, de PWA, de Tau
 | J0 | Cadwork piloté depuis l'extérieur (poutre créée, marquée, supprimée), API inventoriée, go/no-go | 0 |
 | J1 | Contrats et CadIA Engine validés sur `FakeCadwork` | 1 |
 | J2 | Studio et CadIA Core : plan « poutre » modifiable, aperçu 3D, évaluation IA au seuil | 2 |
-| J3 | **Poutre réelle dans Cadwork 2026 depuis CadIA, annulation, scénarios de panne passés (premier produit utilisable)** | 3 |
+| J3 | **Poutre réelle dans Cadwork 2025 depuis CadIA, annulation, scénarios de panne passés (premier produit utilisable)** | 3 |
 | J4 | Comptes, cloud, PWA, confidentialité documentée | 4 |
 | J5 | Structures : grilles, murs, planchers, toiture | 5 |
 | J6 | Assemblages paramétriques (ce que l'API permet) | 6 |

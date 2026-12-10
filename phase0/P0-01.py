@@ -32,7 +32,7 @@ def _with_test_log(title):
 
 @_with_test_log("CADIA PHASE 0 / P0-01 - ENVIRONNEMENT")
 def main():
-    print("Cadwork version: à relever manuellement dans Cadwork 2026")
+    print("Cadwork version: à relever manuellement dans Cadwork 2025")
     print("Python version:", sys.version.replace("\n", " "))
     print("Python executable:", sys.executable)
     print("Platform:", platform.platform())

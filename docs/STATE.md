@@ -22,7 +22,7 @@ sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
 ### Réalisé et vérifié
 
 - **API Cadwork antérieure** : création d'une poutre, lecture de son GUID et suppression dans
-  Cadwork 2026 ont été rapportées avant cette session. Quatre appels sont inventoriés dans
+  Cadwork 2025 ont été rapportées avant cette session. Quatre appels sont inventoriés dans
   `docs/CADWORK_API.md`; ces essais ne sont pas reproduits ici.
 - **Étape 0** : la validation d'une poutre est maintenant sans effet de bord; seule l'exécution
   confirmée ajoute sa boîte à l'état de l'Engine.
@@ -52,6 +52,6 @@ sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
 
 ## Prochaine action
 
-Sur une copie vide de `TestPython.3d` dans Cadwork 2026, suivre les consignes de `phase0/README.md`,
+Sur une copie vide de `TestPython.3d` dans Cadwork 2025, suivre les consignes de `phase0/README.md`,
 compléter `phase0/rapports/P0-01.md` à `P0-12.md`, puis transmettre les rapports. Aucun code de
 Phase 1 ni plugin définitif ne doit être écrit avant leur examen et le feu vert de l'utilisateur.
