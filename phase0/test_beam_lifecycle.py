@@ -1,22 +1,35 @@
-# Script 2 : Recherche des modules d'import/export ou de l'API de commande (souvent sous un nom comme element_controller ou element_func ou similaire)
+# Script 2 : Recherche des modules d'action avec affichage coloré (ANSI)
 import sys
 
 def main():
-    print("=== CADIA PHASE 0 : RECHERCHE DES MODULES D'ACTION ===")
-    import cadwork
-    
-    # Affichons tous les attributs qui ne sont pas des classes d'options/énumérations
-    for name in dir(cadwork):
-        if name.startswith('_'):
-            continue
-        obj = getattr(cadwork, name)
-        # Si c'est un module au sens python ou un objet pybind11
-        if 'module' in str(type(obj)) or 'pybind' in str(type(obj)):
-            attrs = [a for a in dir(obj) if not a.startswith('_')]
-            print(f"Module/Objet '{name}' -> {attrs[:25]}")
+    # Codes ANSI pour la couleur (fonctionne dans la plupart des terminaux / consoles Python)
+    HEADER = '\033[95m'
+    OKBLUE = '\033[94m'
+    OKGREEN = '\033[92m'
+    WARNING = '\033[93m'
+    FAIL = '\033[91m'
+    ENDC = '\033[0m'
+    BOLD = '\033[1m'
+
+    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : RECHERCHE DES MODULES D'ACTION ==={ENDC}")
+    try:
+        import cadwork
+        
+        for name in dir(cadwork):
+            if name.startswith('_'):
+                continue
+            obj = getattr(cadwork, name)
+            t_str = str(type(obj))
+            if 'module' in t_str or 'pybind' in t_str:
+                attrs = [a for a in dir(obj) if not a.startswith('_')]
+                print(f"{OKGREEN}Module/Objet{ENDC} '{OKBLUE}{name}{ENDC}' ({t_str}) -> {attrs[:25]}")
+                
+    except Exception as e:
+        print(f"{FAIL}Erreur : {e}{ENDC}")
 
 if __name__ == "__main__":
     main()
+
 
 
 
