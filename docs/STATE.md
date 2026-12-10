@@ -97,6 +97,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 La variante P0-04 `ORIENTATION` est préparée. Après préparation confirmée d'un nouveau fichier vide
 et d'une sauvegarde distincte, un lancement a affiché le blocage de confirmation, sans création
 rapportée. La copie installée était active avant le lancement et est ensuite revenue aux réglages
-par défaut; la cause est inconnue. Ne pas relancer avant d'avoir éclairci ce changement.
+par défaut; l'utilisateur indique avoir recopié le dossier du dépôt vers les scripts Cadwork.
+Il a confirmé que le fichier est toujours vide et autorisé la réactivation pour un nouvel essai.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
