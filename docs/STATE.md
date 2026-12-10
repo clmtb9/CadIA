@@ -95,7 +95,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 - P0-06 : après confirmation d'un nouveau fichier vide et d'une sauvegarde séparée, l'appel de
   suppression de l'ID créé `414786275` est retourné sans erreur; l'utilisateur a d'abord indiqué
   que la pièce était visible, puis corrigé : elle avait disparu. L'ID n'a pas été relu après
-  suppression. La copie installée a été remise en mode bloqué et vérifiée identique au dépôt.
+  suppression. L'utilisateur rapporte un Ctrl+Z sans changement visible, sans certitude, et
+  demande un nouvel essai. Il confirme le fichier vide et la sauvegarde séparée; la copie
+  installée a été réactivée à sa demande.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
