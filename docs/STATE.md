@@ -126,6 +126,8 @@ Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la varian
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel. Examiner les précautions et prérequis du prochain essai Phase 0 avant toute
-manipulation Cadwork.
+manipulation Cadwork. P0-07 est préparé mais non exécuté : il peut enregistrer un GUID absent.
+Préparer une copie de travail d'un fichier contenant une pièce de test et une sauvegarde séparée,
+puis relever l'ID dans la copie avec P0-03 avant toute installation et tout accord de lancement.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

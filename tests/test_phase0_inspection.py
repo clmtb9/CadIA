@@ -389,3 +389,56 @@ def test_p0_06_does_not_retry_deletion_after_error(undo_script, operation):
 def test_p0_06_repository_copies_match():
     root = Path(__file__).resolve().parents[1] / "phase0"
     assert (root / "P0-06.py").read_bytes() == (root / "P0-06" / "P0-06.py").read_bytes()
+
+
+@pytest.fixture
+def identifier_script(monkeypatch):
+    elements = ModuleType("element_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10])
+    elements.get_element_cadwork_guid = Mock(return_value="test-guid")
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    path = Path(__file__).resolve().parents[1] / "phase0" / "P0-07" / "P0-07.py"
+    return runpy.run_path(str(path))["main"], elements
+
+
+@pytest.mark.parametrize("element_id", [0, -1, True, "10"])
+def test_p0_07_rejects_invalid_id(identifier_script, element_id):
+    main, elements = identifier_script
+    main.__globals__["ELEMENT_ID"] = element_id
+    main()
+    elements.get_active_identifiable_element_ids.assert_not_called()
+    elements.get_element_cadwork_guid.assert_not_called()
+
+
+@pytest.mark.parametrize("ids", [[], [11], [10, 11]])
+def test_p0_07_requires_exact_selection(identifier_script, ids, capsys):
+    main, elements = identifier_script
+    main.__globals__["ELEMENT_ID"] = 10
+    elements.get_active_identifiable_element_ids.return_value = ids
+    main()
+    assert "BLOQUÉ: sélectionnez uniquement la pièce" in capsys.readouterr().out
+    elements.get_element_cadwork_guid.assert_not_called()
+
+
+def test_p0_07_reads_guid_of_selected_id(identifier_script, capsys):
+    main, elements = identifier_script
+    main.__globals__["ELEMENT_ID"] = 10
+    main()
+    elements.get_element_cadwork_guid.assert_called_once_with(10)
+    output = capsys.readouterr().out
+    assert "la lecture peut créer et enregistrer un GUID absent" in output
+    assert "GUID relu: test-guid" in output
+
+
+@pytest.mark.parametrize("guid", ["", "  ", None])
+def test_p0_07_rejects_invalid_guid(identifier_script, guid):
+    main, elements = identifier_script
+    main.__globals__["ELEMENT_ID"] = 10
+    elements.get_element_cadwork_guid.return_value = guid
+    with pytest.raises(RuntimeError, match="GUID vide ou invalide"):
+        main()
+
+
+def test_p0_07_repository_copies_match():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-07.py").read_bytes() == (root / "P0-07" / "P0-07.py").read_bytes()

@@ -45,7 +45,7 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 | P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; variante d'orientation et activation explicite |
 | P0-05 | `P0-05\P0-05.py` | Écrit après confirmation ou recherche un marqueur dans l'attribut utilisateur 2 |
 | P0-06 | `P0-06\P0-06.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
-| P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi manuellement; peut créer un GUID absent selon la documentation |
+| P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi et sélectionné; peut créer un GUID absent selon la documentation |
 | P0-08 | `P0-08\P0-08.py` | Mesure socket loopback et file temporaire locale; aucun accès externe |
 | P0-09 | `P0-09\P0-09.py` | Dimensions nulles (activation explicite) et ID inexistant |
 | P0-10 | `P0-10\P0-10.py` | Crée/lit/supprime 100 poutres; identifie les limites du test à 1000 éléments |
@@ -112,8 +112,15 @@ console n'est utilisée sans documentation et vérification.
    vérifier visuellement l'état, remettre la confirmation à `""`, puis faire Ctrl+Z une fois et
    noter l'état avant un éventuel deuxième Ctrl+Z. La couleur et le GUID ne sont pas demandés,
    pour limiter les opérations sur l'historique; leur comportement n'est pas testé ici.
-7. **P0-07** — Copier un ID du rapport P0-04 dans `ELEMENT_ID` de `P0-07\P0-07.py`; lancer avant sauvegarde,
-   après sauvegarde, après fermeture/réouverture, puis après ouverture d'un autre fichier et retour.
+7. **P0-07** — Préparer une copie de travail distincte d'un fichier contenant une pièce de test,
+   ainsi qu'une sauvegarde séparée. Relever son ID dans cette copie avec P0-03 : ne pas supposer
+   que l'ID d'un autre fichier y est conservé. Après accord explicite, installer la version révisée
+   et inscrire cet ID dans `ELEMENT_ID` de la copie installée. Sélectionner uniquement la pièce et
+   lancer dans la copie de travail avant sauvegarde, après sauvegarde, après fermeture/réouverture,
+   puis après ouverture d'un autre fichier et retour. Ne jamais lancer dans l'autre fichier. La
+   lecture peut créer et enregistrer un GUID absent : ce n'est pas nécessairement une lecture seule.
+   Si la sélection ne correspond plus à l'ID, le script s'arrête; cela ne prouve pas à lui seul un
+   changement d'ID. Ne pas modifier l'ID automatiquement; relever le contexte et toute la sortie.
 8. **P0-08** — Lancer `P0-08\P0-08.py` depuis le Python embarqué pour mesurer le loopback.
    Ensuite tester séparément socket/file/déclenchement manuel dans Cadwork; ne pas interpréter le
    test local comme une preuve de sûreté des threads ou de fluidité.
