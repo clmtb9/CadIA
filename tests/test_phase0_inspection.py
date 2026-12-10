@@ -218,3 +218,70 @@ def test_p0_05_search_reports_matching_ids_only(marker_script, capsys):
     assert "IDs correspondant exactement au marqueur: [10]" in capsys.readouterr().out
     elements.get_all_identifiable_element_ids.assert_called_once_with()
     attributes.set_user_attribute.assert_not_called()
+
+
+@pytest.fixture
+def beam_script(monkeypatch):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    cadwork = ModuleType("cadwork")
+    cadwork.point_3d = lambda *coordinates: coordinates
+    elements.get_all_identifiable_element_ids = Mock(side_effect=[[], [10], [10, 11], [10, 11, 12]])
+    elements.create_rectangular_beam_points = Mock(side_effect=[10, 11, 12])
+    elements.delete_elements = Mock()
+    attributes.get_user_attribute = Mock(side_effect=["", "CADIA_TEST"] * 3)
+    attributes.set_user_attribute = Mock()
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "attribute_controller", attributes)
+    monkeypatch.setitem(sys.modules, "cadwork", cadwork)
+    path = Path(__file__).resolve().parents[1] / "phase0" / "P0-04" / "P0-04.py"
+    return runpy.run_path(str(path))["main"], elements, attributes
+
+
+def test_p0_04_requires_confirmation_and_empty_document(beam_script):
+    main, elements, attributes = beam_script
+    main()
+    elements.get_all_identifiable_element_ids.assert_not_called()
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
+    elements.get_all_identifiable_element_ids.side_effect = None
+    elements.get_all_identifiable_element_ids.return_value = [414771525]
+    main()
+    elements.create_rectangular_beam_points.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
+
+
+def test_p0_04_marks_each_created_piece(beam_script):
+    main, elements, attributes = beam_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
+    main()
+    assert elements.create_rectangular_beam_points.call_count == 3
+    assert [call.args for call in attributes.set_user_attribute.call_args_list] == [
+        ([10], 2, "CADIA_TEST"), ([11], 2, "CADIA_TEST"), ([12], 2, "CADIA_TEST")
+    ]
+    elements.delete_elements.assert_not_called()
+
+
+@pytest.mark.parametrize("failure", ["creation", "unidentified", "occupied", "readback"])
+def test_p0_04_stops_without_deletion_after_failure(beam_script, failure, capsys):
+    main, elements, attributes = beam_script
+    main.__globals__["CONFIRMATION"] = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
+    if failure == "creation":
+        elements.create_rectangular_beam_points.side_effect = RuntimeError("erreur Cadwork")
+    elif failure == "unidentified":
+        elements.get_all_identifiable_element_ids.side_effect = [[], []]
+    elif failure == "occupied":
+        attributes.get_user_attribute.side_effect = ["existant"]
+    else:
+        attributes.get_user_attribute.side_effect = ["", ""]
+    with pytest.raises(RuntimeError):
+        main()
+    assert elements.create_rectangular_beam_points.call_count == 1
+    elements.delete_elements.assert_not_called()
+    if failure != "readback":
+        attributes.set_user_attribute.assert_not_called()
+    assert "Une pièce peut avoir été créée même sans ID retourné ou sans marqueur." in capsys.readouterr().out
+
+
+def test_p0_04_repository_copies_match():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-04.py").read_bytes() == (root / "P0-04" / "P0-04.py").read_bytes()

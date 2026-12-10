@@ -1,8 +1,8 @@
 """P0-04: create three explicitly authorized test beams along X, Y, and Z."""
 
 CONFIRMATION = ""
-REQUIRED_CONFIRMATION = "JE SUIS SUR TestPython.3d VIDE ET J'AI UNE SAUVEGARDE"
-TEST_COLOR_ID = 5
+REQUIRED_CONFIRMATION = "COPIE_P0_04_VIDE_ET_SAUVEGARDEE"
+TEST_MARKER = "CADIA_TEST"
 
 
 def _with_test_log(title):
@@ -30,12 +30,21 @@ def _with_test_log(title):
 @_with_test_log("CADIA PHASE 0 / P0-04 - CRÉATION ET ORIENTATION")
 def main():
     if CONFIRMATION != REQUIRED_CONFIRMATION:
-        print("BLOQUÉ: vérifiez la sauvegarde et le fichier vide, puis modifiez CONFIRMATION.")
+        print("BLOQUÉ: préparez une copie P0-04 vide et sa sauvegarde avant confirmation.")
         return
 
+    import attribute_controller
     import cadwork
     import element_controller
-    import visualization_controller
+
+    existing_ids = element_controller.get_all_identifiable_element_ids()
+    if existing_ids:
+        print("BLOQUÉ: des éléments identifiables sont présents:", existing_ids)
+        return
+    print("Aucun élément identifiable trouvé; cela ne prouve pas l'absence d'éléments masqués.")
+    print("Le fichier et sa sauvegarde doivent avoir été vérifiés manuellement.")
+    print("En cas d'erreur: ne relancez pas, ne supprimez rien, transmettez toute la sortie.")
+    print("Une pièce peut avoir été créée même sans ID retourné ou sans marqueur.")
 
     cases = (
         ("X", (0.0, 0.0, 0.0), (3000.0, 0.0, 0.0), (0.0, 0.0, 1000.0)),
@@ -43,27 +52,26 @@ def main():
         ("Z", (1000.0, 0.0, 0.0), (1000.0, 0.0, 3000.0), (2000.0, 0.0, 0.0)),
     )
     created_ids = []
-    try:
-        for axis, start, end, orientation in cases:
-            points = [cadwork.point_3d(*coordinates) for coordinates in (start, end, orientation)]
-            result = element_controller.create_rectangular_beam_points(
-                200.0, 400.0, points[0], points[1], points[2]
-            )
-            ids = list(result) if isinstance(result, (list, tuple)) else [result]
-            if not ids:
-                raise RuntimeError("Cadwork n'a retourné aucun ID pour l'axe {}.".format(axis))
-            created_ids.extend(ids)
-            visualization_controller.set_color(ids, TEST_COLOR_ID)
-            print("Axe {}: IDs {}, section demandée 200 x 400 mm".format(axis, ids))
-    except Exception as error:
-        print("Échec explicite: {}: {}".format(type(error).__name__, error))
-        if created_ids:
-            element_controller.delete_elements(created_ids)
-            print("Éléments partiels supprimés par leurs IDs de cette exécution:", created_ids)
-        raise
+    for axis, start, end, orientation in cases:
+        points = [cadwork.point_3d(*coordinates) for coordinates in (start, end, orientation)]
+        print("Création demandée pour l'axe {}.".format(axis))
+        element_id = element_controller.create_rectangular_beam_points(
+            200.0, 400.0, points[0], points[1], points[2]
+        )
+        print("Résultat brut pour l'axe {}: {!r}".format(axis, element_id))
+        if type(element_id) is not int or element_id in created_ids:
+            raise RuntimeError("ID inattendu ou répété; résultat incertain, arrêt sans suppression.")
+        if element_id not in element_controller.get_all_identifiable_element_ids():
+            raise RuntimeError("ID non retrouvé; résultat incertain, arrêt sans suppression.")
+        created_ids.append(element_id)
+        if attribute_controller.get_user_attribute(element_id, 2) != "":
+            raise RuntimeError("Attribut 2 non vide; arrêt sans écrasement ni suppression.")
+        attribute_controller.set_user_attribute([element_id], 2, TEST_MARKER)
+        if attribute_controller.get_user_attribute(element_id, 2) != TEST_MARKER:
+            raise RuntimeError("Marquage non confirmé; arrêt sans suppression.")
+        print("Axe {}: ID {}, marqueur relu: {}".format(axis, element_id, TEST_MARKER))
     print("Inspectez les trois pièces, leurs arêtes et leurs dimensions, puis notez les IDs.")
-    print("Les pièces restent dans le fichier de test pour P0-03/P0-05/P0-07; ne les gardez pas")
-    print("dans un projet réel. La couleur 5 est temporaire, pas un marqueur persistant CADIA_TEST.")
+    print("Les pièces restent dans la copie de test; ne les gardez pas dans un projet réel.")
 
 
 if __name__ == "__main__":

@@ -2,11 +2,11 @@
 
 Dernière mise à jour : 10/12/2026.
 
-## Phase actuelle : Étape 0 terminée; essais réels Phase 0 à lancer par l'utilisateur
+## Phase actuelle : essais réels Phase 0 en cours
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
-**Aucun script Cadwork n'a été exécuté pendant cette session.** Les phases 1 et suivantes ne
-sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
+Les phases 1 et suivantes ne sont pas validées; les essais réels sont réalisés par l'utilisateur
+et leurs résultats consignés dans `phase0/rapports/`.
 
 ### Dépôt et décisions validées
 
@@ -33,6 +33,11 @@ sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
 - Tests initiaux : 17 passés. Après l'Étape 0 : 10 passés, 4 ignorés (phases futures), une alerte
   de dépréciation tierce. Ruff, mypy et l'analyse de secrets passent.
 - Ces vérifications locales ne constituent pas une validation dans Cadwork réel.
+- P0-01 : environnement confirmé. P0-02 : lancement et rechargement confirmés, autres cas
+  en attente. P0-03 : lectures observées sur une pièce; comparaison visuelle des axes en attente.
+- P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
+  recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
+  non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -47,12 +52,13 @@ sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
 
 - Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs, conventions et
   `PluginTransport`, et décision go/no-go.
-- Un mécanisme de marqueur textuel `CADIA_TEST` n'est pas encore vérifié; la couleur temporaire
-  des scripts n'est pas un substitut persistant.
+- Le marquage `CADIA_TEST` de pièces nouvellement créées par P0-04 reste à vérifier; la couleur
+  temporaire des autres scripts n'est pas un substitut persistant.
 - Enregistrements réels pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
 
 ## Prochaine action
 
-Sur une copie vide de `TestPython.3d` dans Cadwork 2025, suivre les consignes de `phase0/README.md`,
-compléter `phase0/rapports/P0-01.md` à `P0-12.md`, puis transmettre les rapports. Aucun code de
-Phase 1 ni plugin définitif ne doit être écrit avant leur examen et le feu vert de l'utilisateur.
+Préparer un nouveau fichier de test P0-04 vide, distinct du fichier P0-05, et une sauvegarde
+distincte; voir `phase0/README.md`. L'ancienne copie Cadwork du script ne doit pas être lancée.
+Le script révisé n'a pas été testé dans Cadwork. Aucun code de Phase 1 ni plugin définitif ne
+doit être écrit avant l'examen des essais et le feu vert de l'utilisateur.

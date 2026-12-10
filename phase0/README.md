@@ -10,14 +10,16 @@ Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs
 
 ## Avant chaque essai réel
 
-1. Utiliser uniquement le fichier de test vide `TestPython.3d`, jamais un projet client.
+1. Utiliser uniquement un fichier de test, jamais un projet client. Le fichier utilisé pour
+   P0-05 contient déjà une pièce : il n'est pas vide et ne convient pas à P0-04.
 2. Faire une copie de sauvegarde, ouvrir cette copie dans Cadwork 2025 et confirmer qu'elle est
    vide, sauf la pièce de test pour P0-03 et P0-05. Les essais P0-04, P0-06, P0-09 et P0-10 sont bloqués tant que leur constante de
    confirmation n'a pas été modifiée dans le script.
-3. Les scripts de création appliquent la couleur Cadwork 5 comme repère temporaire et consignent
-   les IDs créés. Ce n'est **pas** un marqueur persistant `CADIA_TEST`; aucun mécanisme de
-   marquage texte n'est actuellement vérifié. N'exécuter ces scripts qu'après avoir confirmé
-   l'absence de données à préserver. Ils ne suppriment que les IDs créés par leur propre exécution.
+3. P0-04 tente de marquer chaque pièce créée `CADIA_TEST` dans son attribut utilisateur 2 et
+   relit cet attribut. Une panne entre la création et le marquage peut laisser une pièce non
+   marquée : ce n'est pas une opération atomique. P0-04 ne supprime rien automatiquement.
+   Les autres scripts de création utilisent encore la couleur 5 comme repère temporaire,
+   qui n'est pas un marqueur persistant. Leur sécurité doit être examinée séparément.
 4. Exécuter un seul script à la fois depuis le lanceur Python de Cadwork. Le nom exact du menu et
    le chemin de rechargement sont à relever dans P0-02; ils ne sont pas supposés ici.
 5. Copier la sortie brute dans le rapport correspondant sous `phase0/rapports/`, compléter les
@@ -70,9 +72,19 @@ console n'est utilisée sans documentation et vérification.
 3. **P0-03** — Sélectionner une seule pièce de test et lancer `P0-03\P0-03.py`. Comparer
    les attributs, dimensions et axes avec l'interface. Relever unités et repère dans
    l'interface. Ne pas appeler de fonction listée seulement comme candidate.
-4. **P0-04** — Vérifier sauvegarde et fichier vide; modifier la constante `CONFIRMATION` au début
-   du script; lancer `P0-04\P0-04.py`. Noter chaque ID, mesurer les trois axes et les
-   arêtes de section. Les éléments ne sont pas automatiquement supprimés pour permettre la lecture.
+4. **P0-04** — Ne pas lancer l'ancienne copie installée. Créer un nouveau fichier de test
+   distinct et vide, jamais une copie du fichier P0-05 contenant la pièce. L'enregistrer sous
+   un nom propre à P0-04, puis en sauvegarder une deuxième copie distincte avant l'essai.
+   Ouvrir le fichier de travail P0-04 et vérifier son nom et son contenu; une vue vide ne
+   démontre pas à elle seule l'absence d'éléments masqués. En cas de doute, arrêter.
+   Après vérification et accord explicite, remplacer la copie installée par le script du dépôt.
+   Le script est bloqué par défaut : son activation nécessite de modifier `CONFIRMATION` en
+   `COPIE_P0_04_VIDE_ET_SAUVEGARDEE` dans la copie installée. Vérifier de nouveau le fichier
+   ouvert avant de le lancer une seule fois, puis remettre `CONFIRMATION` à `""`.
+   Noter les IDs et mesurer axes et arêtes. En cas d'erreur, ne pas relancer ni supprimer :
+   conserver et transmettre toute la sortie, car une pièce peut exister sans ID ni marqueur.
+   Le contrôle des éléments identifiables exclut les éléments masqués définitivement; il ne
+   prouve pas que le fichier est vide. Le nom du document n'est pas vérifié par le script.
 5. **P0-05** — Sur une copie sauvegardée du fichier de test, sélectionner une seule pièce et
    vérifier que son attribut utilisateur 2 est vide. Dans `P0-05\P0-05.py`, définir
    `ACTION = "ECRIRE"` et `CONFIRMATION = "COPIE_TEST_SAUVEGARDEE"`, puis lancer le script.
