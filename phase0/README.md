@@ -127,7 +127,7 @@ console n'est utilisée sans documentation et vérification.
    processus et ne teste aucune fonction Cadwork. Tester ensuite séparément les options
    socket/file/déclenchement manuel; ne pas interpréter ce premier test comme une preuve de
    transport entre processus, de sûreté des threads ou de fluidité. Une variante
-   `ESSAI = "PROCESSUS"` est préparée mais non testée dans Cadwork : après accord explicite et
+   `ESSAI = "PROCESSUS"` a été testée une fois dans Cadwork : après accord explicite et
    installation de la version révisée, elle lance le Python externe indiqué dans
    `PYTHON_EXTERNE`, échange un message sur `127.0.0.1` avec ce processus enfant et l'arrête.
    La durée affichée inclut le démarrage du Python externe; elle ne mesure pas uniquement la
