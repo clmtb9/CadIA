@@ -1,22 +1,26 @@
-# Script 2 : Recherche spécifique des fonctions de création (élément, poutre) et des contrôleurs
+# Script 2 : Recherche globale de fonctions utilitaires ou de modules de création (element_controller / element_util / etc.)
 import sys
 
 def main():
-    print("=== CADIA PHASE 0 : RECHERCHE DES FONCTIONS DE CRÉATION ===")
+    print("=== CADIA PHASE 0 : RECHERCHE GLOBALE DES MODULES ET FONCTIONS ===")
     import cadwork
     
-    # Listons tout ce qui contient 'create', 'element', 'beam', 'controller', 'manager' dans l'ensemble des modules/fonctions
-    found_items = []
-    for name in dir(cadwork):
-        if not name.startswith('_'):
-            item = getattr(cadwork, name)
-            # Inspecter les attributs de l'item lui-même
-            sub_names = dir(item)
-            for sub in sub_names:
-                if any(kw in sub.lower() for kw in ['create', 'add', 'element', 'beam', 'delete', 'get_element']):
-                    found_items.append(f"{name}.{sub}")
-                    
-    print(f"Éléments trouvés liés à create/add/element/beam : {found_items[:50]}")
+    # Listons tous les noms à la racine de cadwork
+    all_attrs = dir(cadwork)
+    print(f"Total attributs racine cadwork : {len(all_attrs)}")
+    
+    # Cherchons des objets qui ne sont pas des énumérations (pas de 'value', pas de 'name' uniquement)
+    for name in all_attrs:
+        if name.startswith('_'):
+            continue
+        obj = getattr(cadwork, name)
+        t_str = str(type(obj))
+        # Si c'est un module, ou une classe avec des méthodes d'action
+        methods = [m for m in dir(obj) if not m.startswith('_')]
+        # Filtrer ceux qui ont des méthodes de création ou de manipulation (create, element, attribute, etc.)
+        action_methods = [m for m in methods if any(k in m.lower() for k in ['create', 'element', 'get', 'set', 'delete', 'point', 'vector'])]
+        if action_methods:
+            print(f"Objet '{name}' ({t_str}) -> méthodes: {action_methods[:15]}")
 
 if __name__ == "__main__":
     main()
