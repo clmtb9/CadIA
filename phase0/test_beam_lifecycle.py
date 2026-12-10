@@ -1,36 +1,39 @@
-# Script 2 : Recherche des modules d'API fonctionnels (ex: element_controller, element_util, element_3d, ou similaire)
+# Script 2 : Recherche des modules importables par `import` direct (comme element_controller, element_util, etc.) ou via pkgutil
 import sys
+import pkgutil
 
 def main():
     HEADER = '\033[95m'
-    OKBLUE = '\033[94m'
     OKGREEN = '\033[92m'
-    WARNING = '\033[93m'
-    FAIL = '\033[91m'
     ENDC = '\033[0m'
     BOLD = '\033[1m'
 
-    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : RECHERCHE DES FONCTIONNALITÉS 3D / ÉLÉMENTS ==={ENDC}")
+    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : RECHERCHE DE TOUS LES MODULES DISPONIBLES ==={ENDC}")
+    
     try:
         import cadwork
+        print(f"{OKGREEN}Module cadwork chargé.{ENDC} Chemin : {getattr(cadwork, '__file__', 'inconnu')}")
         
-        # Testons l'existence de sous-modules ou de fonctions de création dans le paquet cadwork ou ses dépendances
-        # Souvent l'API CwAPI3D possède un module 'element_controller' ou 'element_3d' ou 'element'.
-        # Regardons si l'on peut importer d'autres sous-modules ou si des fonctions globales existent.
-        
-        # Listons tout ce qui ne s'affiche pas dans les types simples
-        all_dir = dir(cadwork)
-        print(f"{OKGREEN}Nombre total d'attributs dans cadwork :{ENDC} {len(all_dir)}")
-        
-        # Cherchons des fonctions globales (qui ne sont pas des classes pybind11)
-        functions = [x for x in all_dir if not x.startswith('_') and callable(getattr(cadwork, x))]
-        print(f"{OKGREEN}Fonctions globales de cadwork :{ENDC} {functions}")
-        
+        # Testons l'importation de modules par nom usuel Cadwork Python API
+        for name in ['element_controller', 'attribute_controller', 'geometry_controller', 'file_controller', 'element_util']:
+            try:
+                mod = __import__(name)
+                print(f"{OKGREEN}Import direct réussi :{ENDC} {name} -> {[m for m in dir(mod) if not m.startswith('_')][:10]}")
+            except ImportError:
+                pass
+                
+        # Listons les attributs de cadwork qui se terminent par controller ou util ou similar
+        for attr in dir(cadwork):
+            if any(k in attr.lower() for k in ['controller', 'util', 'element', 'create', 'beam']):
+                print(f"   -> cadwork.{attr} ({type(getattr(cadwork, attr))})")
+                
     except Exception as e:
-        print(f"{FAIL}Erreur : {e}{ENDC}")
+        print(f"Erreur : {e}")
 
 if __name__ == "__main__":
     main()
+
+
 
 
 
