@@ -35,6 +35,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 - Ces vérifications locales ne constituent pas une validation dans Cadwork réel.
 - P0-01 : environnement confirmé. P0-02 : lancement et rechargement confirmés, autres cas
   en attente. P0-03 : lectures observées sur une pièce; comparaison visuelle des axes en attente.
+- P0-04 : trois appels ont retourné les IDs X `414780019`, Y `414780018` et Z `414780017`,
+  retrouvés parmi les éléments identifiables; `CADIA_TEST` a été relu immédiatement dans
+  l'attribut 2 pour chacun. Mesures et orientation dans l'interface restent à vérifier.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
@@ -52,13 +55,13 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 - Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs, conventions et
   `PluginTransport`, et décision go/no-go.
-- Le marquage `CADIA_TEST` de pièces nouvellement créées par P0-04 reste à vérifier; la couleur
+- La persistance du marquage `CADIA_TEST` des trois pièces P0-04 reste à vérifier; la couleur
   temporaire des autres scripts n'est pas un substitut persistant.
 - Enregistrements réels pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
 
 ## Prochaine action
 
-Préparer un nouveau fichier de test P0-04 vide, distinct du fichier P0-05, et une sauvegarde
-distincte; voir `phase0/README.md`. L'ancienne copie Cadwork du script ne doit pas être lancée.
-Le script révisé n'a pas été testé dans Cadwork. Aucun code de Phase 1 ni plugin définitif ne
-doit être écrit avant l'examen des essais et le feu vert de l'utilisateur.
+Remettre `CONFIRMATION = ""` dans la copie P0-04 installée si ce n'est pas déjà fait. Sans
+relancer le script, inspecter et mesurer les trois pièces P0-04 dans Cadwork et compléter leur
+rapport. Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais
+et le feu vert de l'utilisateur.
