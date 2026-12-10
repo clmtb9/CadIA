@@ -74,10 +74,13 @@ et leurs résultats consignés dans `phase0/rapports/`.
   appels ont retourné X `414786274`, Y `414786273`, Z `414786272`; le script les a retrouvés et
   a relu `CADIA_TEST` immédiatement pour chacun. Une vue montre trois barres; deux captures de
   mesure affichent 400 mm (DX -400, DY 0, DZ 0) et 200 mm (DX 0, DY 0, DZ -200) sur une face,
-  puis une capture de coordonnées affiche `(0, 4000, 0)` mm sans confirmation du milieu.
+  puis une capture de coordonnées affiche `(0, 4000, 0)` mm; l'utilisateur confirme une mesure
+  par `Point milieu` entre deux coins opposés.
   L'utilisateur précise qu'il s'agit de la barre Y bleue, après avoir d'abord indiqué X rouge;
-  l'ID de la barre mesurée reste à confirmer.
-  Dimensions, axes et autres arêtes, ainsi que la persistance, restent à examiner.
+  P0-03 confirme l'ID `414786273`, les dimensions 200 × 400 × 3000 mm, P1 `(0, 1000, 0)`,
+  XL `(0, 1, 0)`, YL `(0, 0, 1)` et ZL `(1, 0, 0)`. Les arêtes observées sont cohérentes avec
+  ces axes et inversées par rapport à la face Y mesurée en référence.
+  Dimensions et axes de X et Z, autres arêtes et persistance restent à examiner.
   La copie installée a été remise à `CONFIRMATION = ""`
   et `ESSAI = "REFERENCE"`, puis vérifiée identique au dépôt le 10/12/2026.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
@@ -103,7 +106,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-Sans relancer P0-04, identifier par P0-03 la barre mesurée de la variante `ORIENTATION`, puis
-examiner les autres barres, leurs dimensions, axes et arêtes et les comparer à la référence.
+Sans relancer P0-04, examiner l'autre extrémité de Y puis les barres X et Z de la variante
+`ORIENTATION`, leurs dimensions, axes et arêtes et les comparer à la référence.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
