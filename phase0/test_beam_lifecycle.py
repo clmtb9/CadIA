@@ -1,3 +1,20 @@
+# Script 2 : Recherche des objets API de création
+import sys
+
+def main():
+    print("=== CADIA PHASE 0 : RECHERCHE DES CLASSES ET MODULES ===")
+    import cadwork
+    for name in dir(cadwork):
+        if not name.startswith('_'):
+            item = getattr(cadwork, name)
+            t = str(type(item))
+            if 'module' in t or 'class' in t:
+                methods = [m for m in dir(item) if not m.startswith('_')]
+                print(f"{name} ({t}) -> {methods[:10]}")
+
+if __name__ == "__main__":
+    main()
+
 # Script 2 : Recherche des objets API (ex: element_controller, api, ou classes de création)
 import sys
 
