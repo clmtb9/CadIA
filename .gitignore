@@ -1,0 +1,9 @@
+vendor/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+node_modules/
+.DS_Store
