@@ -37,7 +37,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   en attente. P0-03 : lectures observées sur une pièce; comparaison visuelle des axes en attente.
 - P0-04 : trois appels ont retourné les IDs X `414780019`, Y `414780018` et Z `414780017`,
   retrouvés parmi les éléments identifiables; `CADIA_TEST` a été relu immédiatement dans
-  l'attribut 2 pour chacun. Mesures et orientation dans l'interface restent à vérifier.
+  l'attribut 2 pour chacun. Trois captures de propriétés affichent 200 × 400 × 3000 mm et
+  `CADIA_TEST`; elles n'identifient pas la pièce associée. La vue montre trois barres. Positions
+  des arêtes, correspondance des fiches et conventions d'orientation restent à vérifier.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
@@ -62,6 +64,6 @@ et leurs résultats consignés dans `phase0/rapports/`.
 ## Prochaine action
 
 Remettre `CONFIRMATION = ""` dans la copie P0-04 installée si ce n'est pas déjà fait. Sans
-relancer le script, inspecter et mesurer les trois pièces P0-04 dans Cadwork et compléter leur
-rapport. Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais
-et le feu vert de l'utilisateur.
+relancer le script, identifier les pièces correspondant aux fiches, puis relever les positions
+des arêtes et conventions d'orientation dans Cadwork. Aucun code de Phase 1 ni plugin définitif
+ne doit être écrit avant l'examen des essais et le feu vert de l'utilisateur.
