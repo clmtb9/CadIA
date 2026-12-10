@@ -1,6 +1,5 @@
-# Script 2 : Recherche des modules importables par `import` direct (comme element_controller, element_util, etc.) ou via pkgutil
+# Script 3 : Inspection approfondie d'element_controller pour trouver les fonctions de création de poutre (beam)
 import sys
-import pkgutil
 
 def main():
     HEADER = '\033[95m'
@@ -8,30 +7,24 @@ def main():
     ENDC = '\033[0m'
     BOLD = '\033[1m'
 
-    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : RECHERCHE DE TOUS LES MODULES DISPONIBLES ==={ENDC}")
+    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : INSPECTION DE element_controller ==={ENDC}")
     
     try:
-        import cadwork
-        print(f"{OKGREEN}Module cadwork chargé.{ENDC} Chemin : {getattr(cadwork, '__file__', 'inconnu')}")
+        import element_controller
+        methods = [m for m in dir(element_controller) if not m.startswith('_')]
         
-        # Testons l'importation de modules par nom usuel Cadwork Python API
-        for name in ['element_controller', 'attribute_controller', 'geometry_controller', 'file_controller', 'element_util']:
-            try:
-                mod = __import__(name)
-                print(f"{OKGREEN}Import direct réussi :{ENDC} {name} -> {[m for m in dir(mod) if not m.startswith('_')][:10]}")
-            except ImportError:
-                pass
-                
-        # Listons les attributs de cadwork qui se terminent par controller ou util ou similar
-        for attr in dir(cadwork):
-            if any(k in attr.lower() for k in ['controller', 'util', 'element', 'create', 'beam']):
-                print(f"   -> cadwork.{attr} ({type(getattr(cadwork, attr))})")
-                
+        # Filtrer pour trouver les méthodes de création (create, delete, add, etc.)
+        create_methods = [m for m in methods if any(k in m.lower() for k in ['create', 'beam', 'delete', 'get', 'set'])]
+        print(f"{OKGREEN}Méthodes pertinentes dans element_controller :{ENDC}")
+        for m in create_methods:
+            print(f"   - {m}")
+            
     except Exception as e:
         print(f"Erreur : {e}")
 
 if __name__ == "__main__":
     main()
+
 
 
 
