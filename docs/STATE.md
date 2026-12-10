@@ -50,7 +50,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
   Quatre captures de coins du haut affichent `(1200, 100, 3000)`, `(800, -100, 3000)`,
   `(1200, -100, 3000)` et `(800, 100, 3000)` mm. Après demande du milieu de deux coins opposés,
   une capture affiche `(1000, 0, 3000)` mm. C'est compatible avec un axe centré au sommet de cette
-  barre, sans prouver le centrage des autres pièces ni les arêtes au pied.
+  barre, sans prouver les arêtes au pied. Sur l'extrémité de la barre X, une mesure du milieu
+  affiche `(3000, 0, 0)` mm, compatible avec un axe centré à cette extrémité. La barre Y reste à vérifier.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
