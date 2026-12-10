@@ -55,7 +55,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   compatibles avec un axe centré à une extrémité de chacune; les autres extrémités restent à vérifier.
   Les mesures directes de la face Y affichent 200 mm pour l'arête supérieure (DX -200, DY 0,
   DZ 0) et 400 mm pour l'arête verticale (DX 0, DY 0, DZ -400). Celles de la face X affichent
-  200 mm (DX 0, DY 200, DZ 0) et 400 mm (DX 0, DY 0, DZ -400).
+  200 mm (DX 0, DY 200, DZ 0) et 400 mm (DX 0, DY 0, DZ -400). Sur le dessus de la barre Z,
+  les mesures affichent 400 mm (DX 400, DY 0, DZ 0) et 200 mm (DX 0, DY 200, DZ 0).
+  La copie P0-04 installée a `CONFIRMATION = ""` lors de la vérification du 10/12/2026.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
@@ -79,7 +81,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-Remettre `CONFIRMATION = ""` dans la copie P0-04 installée si ce n'est pas déjà fait. Sans
-relancer P0-04, mesurer les positions des arêtes et la référence de section dans Cadwork.
+Enregistrer le fichier de travail P0-04 sans remplacer sa sauvegarde. Sans relancer P0-04,
+examiner les autres extrémités et les autres orientations de section nécessaires au protocole.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
