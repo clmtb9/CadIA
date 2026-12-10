@@ -7,6 +7,8 @@
 | `visualization_controller.set_color` | `(arg0: list[int], arg1: int) -> None` | Essai réel antérieur déclaré dans `docs/STATE.md`; ancien script `phase0/test_beam_lifecycle.py` | Vérifié lors de l'essai antérieur; non reproduit cette session | Cible 2025; version historique à confirmer |
 | `element_controller.get_element_cadwork_guid` | `(arg0: int) -> str` | Essai réel antérieur déclaré dans `docs/STATE.md`; ancien script `phase0/test_beam_lifecycle.py` | Vérifié lors de l'essai antérieur; non reproduit cette session | Cible 2025; version historique à confirmer |
 | `element_controller.delete_elements` | `(arg0: list[int]) -> None` | Essai réel antérieur déclaré dans `docs/STATE.md`; ancien script `phase0/test_beam_lifecycle.py` | Vérifié lors de l'essai antérieur; non reproduit cette session | Cible 2025; version historique à confirmer |
+| `attribute_controller.get_user_attribute` | `(element_id: int, number: int) -> str` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/attribute_controller/); nom présent en P0-05 | Non vérifié : signature et comportement non testés sur 2025 | Cible 2025 |
+| `attribute_controller.set_user_attribute` | `(element_id_list: list[int], number: int, user_attribute: str) -> None` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/attribute_controller/); nom présent en P0-05 | Non vérifié : signature, écriture et persistance non testées sur 2025 | Cible 2025 |
 
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. Les scripts
