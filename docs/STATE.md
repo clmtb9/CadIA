@@ -21,8 +21,9 @@ sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
 
 ### Réalisé et vérifié
 
-- **API Cadwork antérieure** : création d'une poutre, lecture de son GUID et suppression dans
-  Cadwork 2025 ont été rapportées avant cette session. Quatre appels sont inventoriés dans
+- **API Cadwork antérieure** : création d'une poutre, lecture de son GUID et suppression ont
+  été rapportées avant cette session; la version utilisée pour ces essais reste à confirmer.
+  Quatre appels sont inventoriés dans
   `docs/CADWORK_API.md`; ces essais ne sont pas reproduits ici.
 - **Étape 0** : la validation d'une poutre est maintenant sans effet de bord; seule l'exécution
   confirmée ajoute sa boîte à l'état de l'Engine.

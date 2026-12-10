@@ -876,7 +876,7 @@ Message `hello` (Link vers API) :
   "payload": {
     "link_version": "0.1.0",
     "plugin_version": "0.1.0",
-    "cadwork_version": "2026.x",
+    "cadwork_version": "2025.x",
     "embedded_python": "3.x",
     "capabilities": ["read_selection", "create_beam", "delete_marked_elements"],
     "document_fingerprint": "sha256:…"
