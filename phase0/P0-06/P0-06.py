@@ -7,13 +7,17 @@ REQUIRED_CONFIRMATION = "JE SUIS SUR TestPython.3d VIDE ET J'AI UNE SAUVEGARDE"
 def _with_test_log(title):
     def decorate(function):
         def run():
+            print()
             print("=" * 72)
+            print()
             print(">>> {}".format(title))
             print("=" * 72)
             try:
                 return function()
             finally:
+                print()
                 print("=" * 72)
+                print()
                 print("<<< FIN {}".format(title))
                 print("=" * 72)
 

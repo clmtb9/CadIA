@@ -11,13 +11,17 @@ MODULES = ("socket", "threading", "json", "sqlite3", "ssl", "http.client")
 def _with_test_log(title):
     def decorate(function):
         def run():
+            print()
             print("=" * 72)
+            print()
             print(">>> {}".format(title))
             print("=" * 72)
             try:
                 return function()
             finally:
+                print()
                 print("=" * 72)
+                print()
                 print("<<< FIN {}".format(title))
                 print("=" * 72)
 
