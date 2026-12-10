@@ -96,8 +96,11 @@ et leurs résultats consignés dans `phase0/rapports/`.
   suppression de l'ID créé `414786275` est retourné sans erreur; l'utilisateur a d'abord indiqué
   que la pièce était visible, puis corrigé : elle avait disparu. L'ID n'a pas été relu après
   suppression. L'utilisateur rapporte un Ctrl+Z sans changement visible, sans certitude, et
-  demande un nouvel essai. Il confirme le fichier vide et la sauvegarde séparée; la copie
-  installée a été réactivée à sa demande.
+  demande un nouvel essai. Dans le même fichier confirmé vide et sauvegardé, la création puis
+  suppression de l'ID `414786276` ont été demandées; l'utilisateur rapporte que la pièce est
+  apparue puis a disparu. L'ID n'a pas été relu après suppression. La copie installée a de nouveau
+  été bloquée et vérifiée identique au dépôt. Ctrl+Z reste à observer pour ce second essai;
+  l'historique contient aussi les opérations du premier.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
