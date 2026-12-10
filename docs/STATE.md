@@ -53,7 +53,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
   barre, sans prouver les arêtes au pied. Sur l'extrémité de la barre X, une mesure du milieu
   affiche `(3000, 0, 0)` mm; sur celle de la barre Y, `(0, 4000, 0)` mm. Ces mesures sont
   compatibles avec un axe centré à une extrémité de chacune; les autres extrémités restent à vérifier.
-  La mesure directe de l'arête supérieure de la face Y affiche 200 mm, avec DX -200, DY 0, DZ 0.
+  Les mesures directes de la face Y affichent 200 mm pour l'arête supérieure (DX -200, DY 0,
+  DZ 0) et 400 mm pour l'arête verticale (DX 0, DY 0, DZ -400).
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
