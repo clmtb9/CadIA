@@ -1,0 +1,41 @@
+import pytest
+from fastapi.testclient import TestClient
+from cadia_api.main import app, engine, fake_cw
+
+client = TestClient(app)
+
+
+def test_health_check():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "phase": "Phase 4"}
+
+
+def test_chat_endpoint_beam_request():
+    response = client.post("/api/chat", json={"message": "Crée une poutre de 8 mètres, section 200 × 400"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["intent"] == "create_beam"
+    assert data["proposed_plan"] is not None
+    assert data["proposed_plan"]["width"] == 200.0
+    assert data["proposed_plan"]["height"] == 400.0
+
+
+def test_execute_plan_via_api():
+    # Reset engine and fake_cw state or use unique coordinates
+    payload = {
+        "schema_version": "1.0.0",
+        "width": 150.0,
+        "height": 300.0,
+        "p1": {"x": 10000.0, "y": 0.0, "z": 0.0},
+        "p2": {"x": 16000.0, "y": 0.0, "z": 0.0},
+        "p3": {"x": 10000.0, "y": 150.0, "z": 0.0},
+        "material": "C24",
+        "color_rgb": [120, 140, 160]
+    }
+    response = client.post("/api/execute", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "executed"
+    assert "element_id" in data
+    assert "cadwork_guid" in data

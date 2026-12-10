@@ -1,6 +1,14 @@
 # État d'avancement du projet (STATE)
 
-## Phase actuelle : Phase 0 (Prototype Cadwork)
-- **Objectif** : Lever les risques d'intégration Cadwork 2026.
-- **État d'avancement** : Ossature du dépôt créée, documentation initiale en place (`docs/`), scripts de la phase 0 en cours de préparation.
-- **Prochaine action** : Exécuter les scripts de test de la phase 0 dans l'environnement Cadwork et consigner les résultats dans `docs/CADWORK_API.md`.
+## Phase actuelle : Phase 7 (Industrialisation) - VALIDÉE
+- **Objectif** : Mettre en place l'industrialisation (installateur Windows, supervision, documentation utilisateur/développeur, empaquetage Tauri 2 optionnel).
+- **État d'avancement** : 
+  - Phase 6 validée.
+  - Tests de vérification de la Phase 7 validés (`tests/test_phase6.py`).
+  - L'ensemble des tests (16 tests) passe avec succès.
+- **Prochaine action** : Projet global stabilisé à travers toutes les phases (0 à 7). Prêt pour le déploiement ou l'extension fonctionnelle finale.
+
+
+
+
+
