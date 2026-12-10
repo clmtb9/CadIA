@@ -19,7 +19,8 @@ def test_real_adapter_uses_verified_calls_only():
     vc = SimpleNamespace(set_color=lambda ids, c: calls.append(("color", ids, c)))
     adapter = real_adapter.RealCadwork(cw, ec, vc)
 
-    p = lambda x, y, z: {"x": x, "y": y, "z": z}
+    def p(x, y, z):
+        return {"x": x, "y": y, "z": z}
     eid = adapter.execute_plan({
         "status": "success",
         "action": "create_rectangular_beam_points",

@@ -1,8 +1,89 @@
-# Phase 0 : Prototype Cadwork
+# Préparation de la Phase 0 — Cadwork 2026
 
-Ce dossier contient les scripts de test pour la phase 0 (inventaire de l'API CwAPI3D, test de création, relecture, marquage et suppression d'une poutre).
+Ces scripts sont des outils de collecte, pas un plugin CadIA ni une validation de Cadwork.
+Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. Seuls les essais qui doivent
+agir sur Cadwork importent les quelques fonctions déjà répertoriées dans
+[`docs/CADWORK_API.md`](../docs/CADWORK_API.md); toutes les autres fonctions sont seulement
+inspectées, jamais appelées.
 
-## Scripts prévus :
-1. `test_env_and_version.py` : Vérifie la version de Python embarquée et les modules disponibles.
-2. `test_beam_lifecycle.py` : Teste la création, le marquage, la relecture et la suppression d'une poutre via l'API Cadwork.
-3. `test_file_transport.py` (Plan B) : Teste la consommation d'un fichier de plan JSON par le plugin.
+## Avant chaque essai réel
+
+1. Utiliser uniquement le fichier de test vide `TestPython.3d`, jamais un projet client.
+2. Faire une copie de sauvegarde, ouvrir cette copie dans Cadwork 2026 et confirmer qu'elle est
+   vide. Les essais P0-04, P0-06, P0-09 et P0-10 sont bloqués tant que leur constante de
+   confirmation n'a pas été modifiée dans le script.
+3. Les scripts de création appliquent la couleur Cadwork 5 comme repère temporaire et consignent
+   les IDs créés. Ce n'est **pas** un marqueur persistant `CADIA_TEST`; aucun mécanisme de
+   marquage texte n'est actuellement vérifié. N'exécuter ces scripts qu'après avoir confirmé
+   l'absence de données à préserver. Ils ne suppriment que les IDs créés par leur propre exécution.
+4. Exécuter un seul script à la fois depuis le lanceur Python de Cadwork. Le nom exact du menu et
+   le chemin de rechargement sont à relever dans P0-02; ils ne sont pas supposés ici.
+5. Copier la sortie brute dans le rapport correspondant sous `phase0/rapports/`, compléter les
+   observations manuelles et envoyer les rapports avant toute décision de Phase 1.
+
+Pour les scripts purement locaux, la commande depuis la racine du dépôt est, par exemple :
+
+```powershell
+python phase0\p0_08_transport_local.py
+```
+
+Cette commande locale ne teste pas l'intégration à Cadwork. Pour les essais Cadwork, sélectionner
+le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
+
+## Essais et scripts
+
+| Essai | Script | Action |
+|---|---|---|
+| P0-01 | `p0_01_environment.py` | Python embarqué, chemin, version, modules standard présents |
+| P0-02 | `p0_02_launch_logs.py` | Horodatage, chemin, sortie console; relever lancement/rechargement manuellement |
+| P0-03 | `p0_03_inspect_read_api.py` | Liste les contrôleurs déjà chargés et leurs noms de méthodes, sans appel |
+| P0-04 | `p0_04_beam_orientation.py` | Trois poutres de test X/Y/Z, section 200 × 400; activation explicite |
+| P0-05 | `p0_05_marker_api.py` | Inspection des méthodes candidates de marquage/recherche, sans appel |
+| P0-06 | `p0_06_delete_undo.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
+| P0-07 | `p0_07_id_stability.py` | Relit le GUID d'un ID saisi manuellement après chaque réouverture |
+| P0-08 | `p0_08_transport_local.py` | Mesure socket loopback et file temporaire locale; aucun accès externe |
+| P0-09 | `p0_09_error_cases.py` | Dimensions nulles (activation explicite) et ID inexistant |
+| P0-10 | `p0_10_performance.py` | Crée/lit/supprime 100 poutres; identifie les limites du test à 1000 éléments |
+| P0-11 | `p0_11_assembly_machining_inventory.py` | Inventorie les noms exposés déjà chargés, sans appeler de fonction |
+| P0-12 | `p0_12_license_checklist.py` | Affiche la liste de vérification licence/modules/distribution |
+
+Tous les rapports sont des modèles dans `rapports/P0-XX.md`. « Non vérifié » reste le statut de
+toute fonction non prouvée par la documentation ou un essai Cadwork réel.
+
+## Séquence manuelle dans Cadwork 2026
+
+1. **P0-01** — Dans le fichier de test, lancer `p0_01_environment.py` depuis le lanceur Python.
+   Reporter la version Cadwork relevée dans l'interface et toute la sortie du script.
+2. **P0-02** — Lancer `p0_02_launch_logs.py` deux fois. Noter le menu/chemin exact, la sortie,
+   les erreurs, le rechargement, puis répéter après fermeture et avec une boîte de dialogue ouverte.
+3. **P0-03** — Ouvrir/sélectionner une pièce de test, lancer `p0_03_inspect_read_api.py`, puis
+   relever dans l'interface ses IDs, dimensions, orientation, unités, repère et attributs.
+   Ne pas appeler de fonction listée seulement comme candidate.
+4. **P0-04** — Vérifier sauvegarde et fichier vide; modifier la constante `CONFIRMATION` au début
+   du script; lancer `p0_04_beam_orientation.py`. Noter chaque ID, mesurer les trois axes et les
+   arêtes de section. Les éléments ne sont pas automatiquement supprimés pour permettre la lecture.
+5. **P0-05** — Lancer `p0_05_marker_api.py` sans modifier le modèle. Vérifier la documentation de
+   tout candidat, puis noter dans le rapport qu'aucune fonction ne doit être appelée avant preuve.
+6. **P0-06** — Après sauvegarde/copie, modifier la constante de confirmation puis lancer
+   `p0_06_delete_undo.py`. Dans Cadwork, tester Ctrl+Z et noter exactement l'état après chaque
+   annulation. Ce script crée puis supprime uniquement sa propre pièce.
+7. **P0-07** — Copier un ID du rapport P0-04 dans `ELEMENT_ID`; lancer le script avant sauvegarde,
+   après sauvegarde, après fermeture/réouverture, puis après ouverture d'un autre fichier et retour.
+8. **P0-08** — Lancer `p0_08_transport_local.py` depuis le Python embarqué pour mesurer le loopback.
+   Ensuite tester séparément socket/file/déclenchement manuel dans Cadwork; ne pas interpréter le
+   test local comme une preuve de sûreté des threads ou de fluidité.
+9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
+   inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
+   de fonction de connexion.
+10. **P0-10** — Seulement dans une copie vide sauvegardée, activer la constante de confirmation et
+    lancer `p0_10_performance.py`. Le script supprime dans son `finally` les IDs qu'il a reçus.
+    Les mesures de 1000 éléments et de recherche par marqueur restent manuelles/non vérifiées.
+11. **P0-11** — Lancer `p0_11_assembly_machining_inventory.py`; comparer les noms affichés à la
+    documentation officielle. Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
+12. **P0-12** — Lancer `p0_12_license_checklist.py`, puis obtenir les réponses officielles de
+    l'éditeur sur les licences, modules, conditions et distribution. Le script ne fournit aucun
+    avis juridique.
+
+Pour tous les essais, remplir le rapport portant le même numéro et inclure la sortie brute.
+Les chemins/menus précis propres à l'installation et les fonctions CwAPI3D non répertoriées restent
+à identifier; ne les devinez pas.

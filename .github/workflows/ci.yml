@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test and quality tools
+        run: python -m pip install fastapi httpx pydantic pytest requests ruff mypy detect-secrets
+      - name: Ruff
+        run: ruff check .
+      - name: Type check
+        run: mypy cadia_engine contracts cadia_api fake_cadwork cadia_link cadwork_plugin
+      - name: Tests
+        run: python -m pytest tests
+      - name: Secret scan
+        run: detect-secrets-hook --baseline .secrets.baseline --exclude-files '(^|[\\/])(backups|\.git|\.pytest_cache|\.mypy_cache|\.ruff_cache|__pycache__)([\\/]|$)|(^|[\\/])TestPython.*|\.secrets\.baseline$' $(git ls-files)

@@ -1,10 +1,8 @@
 # Module CadIA Link (Agent local Windows)
 # Responsable de la liaison sécurisée entre l'API locale et CadIA Plugin dans Cadwork.
 
-import json
-import os
 import requests
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict
 
 class CadIALink:
     """Agent local pour communiquer avec l'API CadIA et piloter Cadwork."""

@@ -4,7 +4,6 @@
 
 import sys
 import json
-import os
 
 def log_message(msg: str) -> None:
     print(f"[CadIA Plugin] {msg}")

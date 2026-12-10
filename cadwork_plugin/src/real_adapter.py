@@ -1,6 +1,7 @@
 # Adaptateur réel CwAPI3D (exécuté dans le Python embarqué de Cadwork 2026).
 # N'utilise que les fonctions listées comme "Vérifié" dans docs/CADWORK_API.md.
 from typing import Any, Dict, List
+from importlib import import_module
 
 
 class RealCadwork:
@@ -8,9 +9,11 @@ class RealCadwork:
 
     def __init__(self, cadwork_module=None, element_controller=None, visualization_controller=None):
         if cadwork_module is None:
-            import cadwork as cadwork_module
-            import element_controller
-            import visualization_controller
+            cadwork_module = import_module("cadwork")
+        if element_controller is None:
+            element_controller = import_module("element_controller")
+        if visualization_controller is None:
+            visualization_controller = import_module("visualization_controller")
         self._cw = cadwork_module
         self._ec = element_controller
         self._vc = visualization_controller

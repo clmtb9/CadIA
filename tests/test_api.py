@@ -1,6 +1,5 @@
-import pytest
 from fastapi.testclient import TestClient
-from cadia_api.main import app, engine, fake_cw
+from cadia_api.main import app, engine
 
 client = TestClient(app)
 
@@ -8,7 +7,7 @@ client = TestClient(app)
 def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "phase": "Phase 4"}
+    assert response.json() == {"status": "ok", "phase": "squelette de démonstration"}
 
 
 def test_chat_endpoint_beam_request():
@@ -37,5 +36,29 @@ def test_execute_plan_via_api():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "executed"
+    assert data["execution_mode"] == "SIMULATION"
     assert "element_id" in data
     assert "cadwork_guid" in data
+
+
+def test_validate_then_execute_same_plan_does_not_create_false_collision():
+    payload = {
+        "schema_version": "1.0.0",
+        "width": 150.0,
+        "height": 300.0,
+        "p1": {"x": 20000.0, "y": 0.0, "z": 0.0},
+        "p2": {"x": 26000.0, "y": 0.0, "z": 0.0},
+        "p3": {"x": 20000.0, "y": 150.0, "z": 0.0},
+        "material": "C24",
+        "color_rgb": [120, 140, 160]
+    }
+    initial_box_count = len(engine.existing_boxes)
+
+    validation = client.post("/api/plan/validate", json=payload)
+    assert validation.status_code == 200
+    assert len(engine.existing_boxes) == initial_box_count
+
+    execution = client.post("/api/execute", json=payload)
+    assert execution.status_code == 200
+    assert execution.json()["execution_mode"] == "SIMULATION"
+    assert len(engine.existing_boxes) == initial_box_count + 1

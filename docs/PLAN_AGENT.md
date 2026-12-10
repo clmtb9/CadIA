@@ -13,9 +13,8 @@
 8. Clés API côté serveur uniquement (`.env` ignoré par Git). Les données lues dans Cadwork sont non fiables (risque d'injection de prompt) et aucune donnée cliente identifiante n'est envoyée au fournisseur IA.
 9. Pas d'`except Exception` qui masque une erreur. Erreurs typées avec codes (annexe D du cahier des charges).
 10. **Une phase à la fois**, feu vert explicite de l'utilisateur avant la suivante. Chaque compte rendu comporte une section **« Non vérifié »**. Ne jamais dire que des tests passent sans les avoir exécutés.
-11. Rien de KeyCycle / LiteLLM dans ce dépôt.
-12. Commiter et pousser sur `origin` (CadIA) après chaque modification.
-13. Commande de test Python : `python -m pytest tests` (pas `pytest` seul).
+11. Commiter et pousser sur `origin` (CadIA) après chaque modification, sans trailer de co-auteur.
+12. Commande de test Python : `python -m pytest tests` (pas `pytest` seul).
 
 ## 2. Décisions de cadrage validées
 - **Fournisseur IA** : interface unique `propose_plan(demande, contexte)`, **Gemini** en premier fournisseur réel, faux fournisseur déterministe pour les tests.
@@ -25,13 +24,13 @@
 ## 3. Étapes
 
 ### Étape 0 — Remise en cohérence, vérification des tests et préparation Phase 0 (ARRÊT NET À LA FIN DE L'ÉTAPE 0)
-- [ ] Vérifier l'état du dépôt et exécuter `python -m pytest tests` pour obtenir les résultats de base.
-- [ ] Aligner `DECISIONS.md` et `STATE.md` avec les décisions validées (Gemini, 100 % Web jusqu'à la Phase 3 incluse puis Tauri en Phase 7, structure actuelle gelée pendant Phases 0–1, nom CadIA validé).
-- [ ] Corriger le bug `validate/execute` : la validation ne doit pas modifier l'état mémorisé de l'Engine (la pièce n'est enregistrée qu'à l'exécution confirmée). Ajouter un test de non-régression `validate` puis `execute`.
-- [ ] Neutraliser ou remplacer les tests de concept trompeurs des phases 3 à 7 (`tests/test_phase3.py` à `tests/test_phase6.py`) afin qu'ils ne donnent pas une fausse impression de validation.
-- [ ] Ajouter `.gitattributes`, `.env.example` (avec placeholder pour la clé API Gemini côté serveur) et une CI minimale (Ruff, typage, `python -m pytest tests`, analyse de secrets).
-- [ ] Préparer les scripts et fiches complets de la **Phase 0 (P0-01 à P0-12)** dans `phase0/` et le modèle de rapport `phase0/rapports/P0-XX.md`.
-- [ ] Exécuter et vérifier les tests automatisés modifiés/ajoutés de l'Étape 0 (`python -m pytest tests`, lint/typage disponibles), puis **s'arrêter net** et rendre compte à l'utilisateur avant l'exécution dans Cadwork.
+- [x] Vérifier l'état du dépôt et exécuter `python -m pytest tests` pour obtenir les résultats de base.
+- [x] Aligner `DECISIONS.md` et `STATE.md` avec les décisions validées (Gemini, Web jusqu'à la Phase 3 incluse, Tauri en Phase 7, structure gelée en Phases 0–1, nom CadIA).
+- [x] Corriger le bug `validate/execute` : validation sans effet de bord; mémorisation seulement après confirmation d'exécution. Ajouter un test de non-régression.
+- [x] Neutraliser les tests de concept trompeurs des phases 3 à 6.
+- [x] Ajouter `.gitattributes`, `.env.example` et une CI minimale (Ruff, typage, `python -m pytest tests`, analyse de secrets).
+- [x] Préparer scripts et fiches de la **Phase 0 (P0-01 à P0-12)** dans `phase0/`.
+- [x] Exécuter les vérifications automatisées de l'Étape 0 et s'arrêter avant toute manipulation Cadwork.
 
 ### Étape 1 — Phase 0 : prototype Cadwork (Annexe A complète, P0-01 à P0-12)
 Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2026 de test vide (`TestPython.3d`), rapports renvoyés à l'agent :
@@ -81,7 +80,7 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2026
 - **P7** : coque desktop **Tauri 2** (sidecar API + Studio), installateur Windows signé, mises à jour authentifiées, supervision, documentation.
 
 ## 4. Informations déjà tranchées / à surveiller
-- **Tranché (10/12/2026)** : Gemini en premier fournisseur IA ; 100 % Web/React jusqu'à la Phase 3 incluse puis Tauri 2 en Phase 7 ; gel de la migration de dossiers pendant Phases 0–1 ; nom CadIA validé ; couverture complète `P0-01` à `P0-12` ; commit/push sans trailer Co-authored-by.
+- **Tranché (10/12/2026)** : Gemini en premier fournisseur IA ; 100 % Web/React jusqu'à la Phase 3 incluse puis Tauri 2 en Phase 7 ; gel de la migration de dossiers pendant Phases 0–1 ; nom CadIA validé ; couverture `P0-01` à `P0-12`; commit/push sans trailer de co-auteur.
 - **À surveiller** : vérifications d'antériorités et licences avant diffusion publique ; règles de minimisation des données envoyées à Gemini (`docs/PRIVACY.md`).
 
 ## 5. Format de compte rendu attendu

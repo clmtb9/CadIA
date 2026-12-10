@@ -1,47 +1,57 @@
 # État d'avancement du projet (STATE)
 
-Dernière mise à jour : 10/12/2026. Cette version corrige l'ancien état (qui déclarait à tort les phases 1 à 7 validées) et intègre les décisions de cadrage validées.
+Dernière mise à jour : 10/12/2026.
 
-## Phase actuelle : Phase 0 partielle, avec un squelette technique des phases 1 à 2
+## Phase actuelle : Étape 0 terminée; essais réels Phase 0 à lancer par l'utilisateur
 
-Les phases 3 à 7 du cahier des charges ne sont **pas** réalisées. Les tests `tests/test_phase3.py` à `tests/test_phase6.py` sont des tests de concept, sans valeur de validation.
+L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
+**Aucun script Cadwork n'a été exécuté pendant cette session.** Les phases 1 et suivantes ne
+sont pas validées; l'Étape 1 attend les rapports Cadwork de l'utilisateur.
 
-### Dépôts
+### Dépôt et décisions validées
+
 - CadIA : `https://github.com/clmtb9/CadIA.git`, branche `main`.
-- KeyCycle (projet distinct) : `https://github.com/clmtb9/KeyCycle`. Rien de KeyCycle/LiteLLM ne doit revenir dans ce dépôt.
+- Nom du projet : **CadIA**.
+- Fournisseur IA : interface interchangeable, Gemini premier fournisseur réel; clé côté serveur,
+  aucune donnée cliente identifiante envoyée au fournisseur.
+- Interface : navigateur Web React/TypeScript/Vite jusqu'à la Phase 3 incluse; Tauri 2 en Phase 7,
+  sans logique métier Rust.
+- Aucun déplacement ni renommage de paquets pendant les Phases 0 et 1.
+- Commit et push sur `origin/main` après modification, sans trailer de co-auteur.
 
 ### Réalisé et vérifié
-- **Phase 0 (partielle)** : dans Cadwork 2026, une poutre est créée, son GUID lu, puis elle est supprimée (`phase0/test_beam_lifecycle.py`). 4 fonctions CwAPI3D sont consignées dans `docs/CADWORK_API.md`.
-- **Contrats** : `contracts/beam.py` (poutre uniquement).
-- **Engine minimal** : `cadia_engine/engine.py` (boîte englobante axiale, collision simple).
-- **`FakeCadwork`** : `fake_cadwork/adapter.py`.
-- **`RealCadwork`** : `cadwork_plugin/src/real_adapter.py`, testé uniquement avec des modules simulés.
-- **Tests** : 17 passent (`python -m pytest tests`, Python 3.12.3).
+
+- **API Cadwork antérieure** : création d'une poutre, lecture de son GUID et suppression dans
+  Cadwork 2026 ont été rapportées avant cette session. Quatre appels sont inventoriés dans
+  `docs/CADWORK_API.md`; ces essais ne sont pas reproduits ici.
+- **Étape 0** : la validation d'une poutre est maintenant sans effet de bord; seule l'exécution
+  confirmée ajoute sa boîte à l'état de l'Engine.
+- Les tests de concept P3–P6 sont remplacés par des tests explicitement ignorés.
+- Les scripts et modèles de rapports P0-01 à P0-12 existent sous `phase0/`.
+- Environnement de développement rapporté lors des tests initiaux : Windows, Python 3.12.3.
+- Tests initiaux : 17 passés. Après l'Étape 0 : 10 passés, 4 ignorés (phases futures), une alerte
+  de dépréciation tierce. Ruff, mypy et l'analyse de secrets passent.
+- Ces vérifications locales ne constituent pas une validation dans Cadwork réel.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
-- `cadia_api/main.py` : `/api/chat` renvoie toujours la même poutre de 8 m si le message contient « poutre », « mètres » ou « section ». Aucun LLM connecté.
-- `cadia_api/auth.py` : jeton factice.
-- `cadia_link/__init__.py` : deux appels HTTP, aucun WebSocket, aucun appairage.
-- `cadwork_plugin/src/plugin.py` : `create_beam` renvoie l'ID fictif 9999.
+
+- `cadia_api/main.py` : `/api/chat` renvoie une réponse fixe; aucun fournisseur IA connecté.
+- `cadia_api/auth.py` : jetons de démonstration.
+- `cadia_link/__init__.py` : aucun appairage ou WebSocket validé.
+- `cadwork_plugin/src/plugin.py` : code de démonstration, pas un plugin prêt à l'emploi.
 - `apps/studio_web/` : uniquement `manifest.json`.
+- `/api/execute` utilise `FakeCadwork` et sa réponse est signalée **SIMULATION**.
 
-### Défauts connus
-1. **Bug validate/execute** : `validate_and_create_beam` mémorise la boîte à chaque appel. Après `/api/plan/validate`, `/api/execute` du même plan renvoie 400 « Collision détectée ».
-2. `/api/execute` n'utilise que `FakeCadwork` ; `RealCadwork` n'est branché nulle part.
-3. Aucun `plan_hash`, aucune expiration, aucune approbation : `/api/execute` exécute n'importe quel contrat.
-4. `set_color` : `RealCadwork` attend un identifiant de couleur Cadwork (entier), `FakeCadwork` un RGB.
-5. Aucun marquage, aucune relecture, aucune empreinte du modèle, aucune base de données, aucun état de plan.
+### Non réalisé / en attente
 
-### Non réalisé
-- Essais complets de Phase 0 (`P0-01` à `P0-12` de l'annexe A) et décision go/no-go.
-- Phases 1 (complète), 2, 3, 4, 5, 6, 7 du cahier des charges. Voir `PLAN_AGENT.md`.
-
-## Décisions de cadrage validées (10/12/2026)
-- **IA** : fournisseur externe derrière une interface interchangeable, en commençant par **Gemini** (clé serveur uniquement, sans données clientes identifiantes).
-- **Interface** : **100 % navigateur / Web (React/TypeScript/Vite)** jusqu'à la Phase 3 incluse ; **Tauri 2** uniquement en Phase 7, avec client API découplé pour garder la migration simple.
-- **Dépôt** : gel de toute migration de dossiers pendant les Phases 0 et 1 ; réorganisation éventuelle après stabilisation si un vrai gain est démontré.
-- **Nom CadIA** : nom validé pour le projet ; vérifications d'antériorités et de licences à effectuer avant toute diffusion publique.
-- **Git** : commit et push après chaque modification, sans trailer Co-authored-by.
+- Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs, conventions et
+  `PluginTransport`, et décision go/no-go.
+- Un mécanisme de marqueur textuel `CADIA_TEST` n'est pas encore vérifié; la couleur temporaire
+  des scripts n'est pas un substitut persistant.
+- Enregistrements réels pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
 
 ## Prochaine action
-Exécuter l'**Étape 0** de `PLAN_AGENT.md` : vérifier les résultats de tests de base, corriger le bug `validate/execute` (+ test de non-régression), assainir les faux tests P3–P6, ajouter `.env.example` / `.gitattributes` / CI, préparer les scripts complets `P0-01` à `P0-12` dans `phase0/`, vérifier les tests et s'arrêter avant l'exécution dans Cadwork.
+
+Sur une copie vide de `TestPython.3d` dans Cadwork 2026, suivre les consignes de `phase0/README.md`,
+compléter `phase0/rapports/P0-01.md` à `P0-12.md`, puis transmettre les rapports. Aucun code de
+Phase 1 ni plugin définitif ne doit être écrit avant leur examen et le feu vert de l'utilisateur.

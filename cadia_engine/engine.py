@@ -1,5 +1,4 @@
-import math
-from typing import Dict, List, Any, Tuple
+from typing import Any, Dict, List
 from contracts.beam import BeamCreateContract
 
 
@@ -49,22 +48,16 @@ class CadIAEngine:
                 return True
         return False
 
-    def validate_and_create_beam(self, contract: BeamCreateContract) -> Dict[str, Any]:
-        """Validates contract, checks OBB collision, and prepares command for FakeCadwork / Cadwork."""
-        # 1. Compute bounding box
+    def validate_beam(self, contract: BeamCreateContract) -> Dict[str, Any]:
+        """Validate a beam and prepare its command without changing engine state."""
         box = self.compute_beam_box(contract)
-        
-        # 2. Collision detection
+
         if self.check_collision(box):
             return {
                 "status": "error",
                 "message": "Collision détectée avec une poutre existante (OBB intersection)."
             }
-            
-        # 3. Add to existing boxes
-        self.existing_boxes.append(box)
-        
-        # 4. Return execution instructions matching CwAPI3D
+
         return {
             "status": "success",
             "action": "create_rectangular_beam_points",
@@ -78,3 +71,7 @@ class CadIAEngine:
                 "material": contract.material
             }
         }
+
+    def record_executed_beam(self, contract: BeamCreateContract) -> None:
+        """Record geometry only after the adapter confirms that execution succeeded."""
+        self.existing_boxes.append(self.compute_beam_box(contract))

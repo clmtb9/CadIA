@@ -1,9 +1,11 @@
 import uuid
-from typing import Dict, List, Any, Optional
+from typing import Any, Dict, List
 
 
 class FakeCadwork:
-    """Mock implementation of Cadwork CwAPI3D based on Phase 0 recordings and test lifecycle."""
+    """SIMULATION only: this adapter does not create or inspect real Cadwork elements."""
+
+    execution_mode = "SIMULATION"
     
     def __init__(self):
         self.elements: Dict[int, Dict[str, Any]] = {}
@@ -35,6 +37,7 @@ class FakeCadwork:
         }
         
         self.execution_log.append({
+            "mode": self.execution_mode,
             "function": "create_rectangular_beam_points",
             "element_id": element_id,
             "guid": guid,
@@ -47,6 +50,7 @@ class FakeCadwork:
             if eid in self.elements and not self.elements[eid]["deleted"]:
                 self.elements[eid]["color"] = color_rgb
         self.execution_log.append({
+            "mode": self.execution_mode,
             "function": "set_color",
             "element_ids": element_ids,
             "color_rgb": color_rgb
@@ -62,6 +66,7 @@ class FakeCadwork:
             if eid in self.elements:
                 self.elements[eid]["deleted"] = True
         self.execution_log.append({
+            "mode": self.execution_mode,
             "function": "delete_elements",
             "element_ids": element_ids
         })

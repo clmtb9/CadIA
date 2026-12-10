@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
+from typing import Optional
 
 from contracts.beam import BeamCreateContract, Point3DModel
 from cadia_engine.engine import CadIAEngine
@@ -27,7 +27,7 @@ class ChatResponse(BaseModel):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "phase": "Phase 4"}
+    return {"status": "ok", "phase": "squelette de démonstration"}
 
 
 @app.post("/api/chat", response_model=ChatResponse)
@@ -59,7 +59,7 @@ def chat_endpoint(req: ChatRequest, user_id: str = Depends(get_current_user_id))
 
 @app.post("/api/plan/validate")
 def validate_plan(contract: BeamCreateContract, user_id: str = Depends(get_current_user_id)):
-    result = engine.validate_and_create_beam(contract)
+    result = engine.validate_beam(contract)
     if result["status"] == "error":
         raise HTTPException(status_code=400, detail=result["message"])
     return {"status": "validated", "user_id": user_id, "engine_result": result}
@@ -67,15 +67,17 @@ def validate_plan(contract: BeamCreateContract, user_id: str = Depends(get_curre
 
 @app.post("/api/execute")
 def execute_plan(contract: BeamCreateContract, user_id: str = Depends(get_current_user_id)):
-    result = engine.validate_and_create_beam(contract)
+    result = engine.validate_beam(contract)
     if result["status"] == "error":
         raise HTTPException(status_code=400, detail=result["message"])
     
     element_id = fake_cw.execute_plan(result)
     guid = fake_cw.get_element_cadwork_guid(element_id)
+    engine.record_executed_beam(contract)
     
     return {
         "status": "executed",
+        "execution_mode": "SIMULATION",
         "user_id": user_id,
         "element_id": element_id,
         "cadwork_guid": guid,

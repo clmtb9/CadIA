@@ -18,18 +18,20 @@ def test_fake_cadwork_lifecycle_execution():
     )
     
     # 1. Engine validation & command generation
-    result = engine.validate_and_create_beam(contract)
+    result = engine.validate_beam(contract)
     assert result["status"] == "success"
     
     # 2. Execution on FakeCadwork
     element_id = fake_cw.execute_plan(result)
     assert element_id == 1
+    assert fake_cw.execution_mode == "SIMULATION"
     
     # 3. Read back GUID & properties
     guid = fake_cw.get_element_cadwork_guid(element_id)
     assert isinstance(guid, str)
     assert len(guid) > 0
     assert fake_cw.elements[element_id]["color"] == [100, 150, 200]
+    assert all(entry["mode"] == "SIMULATION" for entry in fake_cw.execution_log)
     
     # 4. Delete elements
     fake_cw.delete_elements([element_id])
