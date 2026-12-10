@@ -39,7 +39,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   retrouvés parmi les éléments identifiables; `CADIA_TEST` a été relu immédiatement dans
   l'attribut 2 pour chacun. Trois captures de propriétés affichent 200 × 400 × 3000 mm et
   `CADIA_TEST`; l'utilisateur confirme trois pièces distinctes, sans correspondance des fiches
-  aux axes. La vue montre trois barres. Positions des arêtes et conventions restent à vérifier.
+  aux axes. Des vues supplémentaires montrent les trois barres sélectionnées, apparemment
+  parallèles aux axes globaux X, Y et Z. Leurs IDs ne sont pas visibles. Les fiches indiquent
+  `Verre` : le script ne définit pas de matériau et l'origine de cette valeur reste inconnue.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
@@ -64,6 +66,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 ## Prochaine action
 
 Remettre `CONFIRMATION = ""` dans la copie P0-04 installée si ce n'est pas déjà fait. Sans
-relancer le script, relever les positions des arêtes et conventions d'orientation des pièces dans
-Cadwork. Aucun code de Phase 1 ni plugin définitif
-ne doit être écrit avant l'examen des essais et le feu vert de l'utilisateur.
+relancer P0-04, lire séparément les pièces avec P0-03 afin de relier leurs IDs et axes locaux
+aux vues. Les positions des arêtes et la référence de section restent à mesurer dans Cadwork.
+Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
+vert de l'utilisateur.
