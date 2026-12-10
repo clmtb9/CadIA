@@ -106,7 +106,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
   P0-03 a lu l'ID `414780018` avant et après redémarrage. Le premier lancement P0-07 sur la
   pièce sélectionnée a retourné le GUID `{0A666394-5B44-4C21-9FA4-721AE5DE9C37}` avant la
   prochaine sauvegarde. Cet appel peut enregistrer un GUID absent; on ignore s'il existait déjà.
-  Les comparaisons après sauvegarde, réouverture et changement de fichier restent à faire.
+  Après enregistrement confirmé, une nouvelle lecture retourne le même ID et le même GUID.
+  Les comparaisons après réouverture et changement de fichier restent à faire.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -130,7 +131,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel. Pour P0-07, enregistrer uniquement la copie de travail puis comparer le GUID
-de la même pièce; poursuivre les étapes de fermeture et changement de fichier séparément.
+P0-06 reste partiel. Pour P0-07, fermer puis rouvrir la copie de travail et comparer le GUID de
+la même pièce; poursuivre l'étape de changement de fichier séparément.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
