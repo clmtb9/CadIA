@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -60,6 +61,25 @@ def _external_client(port, token, delay):
         connection.sendall(token.encode("ascii"))
         if _receive_exact(connection, len(ACK)) != ACK:
             raise RuntimeError("Réponse du test interprocessus invalide.")
+
+
+def _thread_worker(result_path):
+    time.sleep(5)
+    result_path.write_text("TERMINÉ : attente de 5 secondes dans le fil séparé.\n", encoding="utf-8")
+
+
+def _test_thread():
+    descriptor, filename = tempfile.mkstemp(prefix="cadia_p0_08_thread_", suffix=".txt")
+    with os.fdopen(descriptor, "w", encoding="utf-8") as result:
+        result.write("EN ATTENTE : fin du fil non confirmée.\n")
+    result_path = Path(filename)
+    worker = threading.Thread(target=_thread_worker, args=(result_path,), daemon=True)
+    worker.start()
+    print("Fil séparé démarré : essayez de faire pivoter la vue pendant 5 secondes.")
+    print("Après 5 secondes, ouvrez ce fichier de résultat :", result_path)
+    print("Ne fermez pas Cadwork avant la fin de l'essai.")
+    print("EN ATTENTE ne confirme pas la fin : le fil peut avoir été interrompu ou échoué.")
+    print("Aucun contrôleur Cadwork ni transport entre processus n'est testé.")
 
 
 def _test_external_process():
@@ -132,11 +152,14 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "THREAD":
+        _test_thread()
+        return
     if ESSAI == "PROCESSUS":
         _test_external_process()
         return
     if ESSAI != "LOCAL":
-        print("BLOQUÉ: ESSAI doit être LOCAL ou PROCESSUS.")
+        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS ou THREAD.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:

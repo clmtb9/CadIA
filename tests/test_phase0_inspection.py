@@ -2,6 +2,7 @@ import importlib
 import runpy
 import socket
 import sys
+import threading
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
@@ -504,6 +505,43 @@ def test_p0_08_process_test_requires_explicit_python(transport_script, capsys, m
     main()
     start.assert_not_called()
     assert "BLOQUÉ: indiquez le chemin du Python externe" in capsys.readouterr().out
+
+
+def test_p0_08_thread_returns_before_worker_finishes(transport_script, capsys, monkeypatch, tmp_path):
+    main = transport_script["main"]
+    main.__globals__["ESSAI"] = "THREAD"
+    worker_started = threading.Event()
+    release_worker = threading.Event()
+    real_thread = threading.Thread
+    workers = []
+
+    def wait_in_worker(seconds):
+        assert seconds == 5
+        worker_started.set()
+        if not release_worker.wait(timeout=10):
+            raise TimeoutError("Le test n'a pas libéré le fil.")
+
+    def create_worker(*args, **kwargs):
+        worker = real_thread(*args, **kwargs)
+        workers.append(worker)
+        return worker
+
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    monkeypatch.setattr("time.sleep", wait_in_worker)
+    monkeypatch.setattr("threading.Thread", create_worker)
+    try:
+        main()
+        assert worker_started.wait(timeout=2)
+        result_path = next(tmp_path.iterdir())
+        assert result_path.read_text(encoding="utf-8").startswith("EN ATTENTE")
+        assert "fin du fil non confirmée" in result_path.read_text(encoding="utf-8")
+        assert "Fil séparé démarré" in capsys.readouterr().out
+    finally:
+        release_worker.set()
+        for worker in workers:
+            worker.join(timeout=3)
+    assert not workers[0].is_alive()
+    assert result_path.read_text(encoding="utf-8").startswith("TERMINÉ")
 
 
 def test_p0_08_process_test_uses_a_separate_process(transport_script, capsys):
