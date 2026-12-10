@@ -3,7 +3,7 @@
 Ces scripts sont des outils de collecte, pas un plugin CadIA ni une validation de Cadwork.
 Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. P0-03 et P0-05 tentent
 d'importer les modules contrôleurs décrits dans la [documentation Cadwork](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/)
-pour inspecter leurs noms. P0-03 appelle des fonctions documentées en lecture seule sur
+pour inspecter leurs noms ou réaliser les essais. P0-03 appelle des fonctions documentées en lecture seule sur
 une unique pièce sélectionnée. Pour les points et axes, il importe également le module
 `cadwork`; la conversion des points a fonctionné sur une pièce avec Cadwork 2025 build 533.
 Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs/CADWORK_API.md).
@@ -12,7 +12,7 @@ Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs
 
 1. Utiliser uniquement le fichier de test vide `TestPython.3d`, jamais un projet client.
 2. Faire une copie de sauvegarde, ouvrir cette copie dans Cadwork 2025 et confirmer qu'elle est
-   vide. Les essais P0-04, P0-06, P0-09 et P0-10 sont bloqués tant que leur constante de
+   vide, sauf la pièce de test pour P0-03 et P0-05. Les essais P0-04, P0-06, P0-09 et P0-10 sont bloqués tant que leur constante de
    confirmation n'a pas été modifiée dans le script.
 3. Les scripts de création appliquent la couleur Cadwork 5 comme repère temporaire et consignent
    les IDs créés. Ce n'est **pas** un marqueur persistant `CADIA_TEST`; aucun mécanisme de
@@ -40,7 +40,7 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 | P0-02 | `P0-02\P0-02.py` | Horodatage, chemin, sortie console; relever lancement/rechargement manuellement |
 | P0-03 | `P0-03\P0-03.py` | Inspecte les contrôleurs, lit l'ID, les attributs, les dimensions et les axes d'une pièce |
 | P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; activation explicite |
-| P0-05 | `P0-05\P0-05.py` | Importe les contrôleurs et inspecte les noms candidats, sans appel de méthode |
+| P0-05 | `P0-05\P0-05.py` | Écrit après confirmation ou recherche un marqueur dans l'attribut utilisateur 2 |
 | P0-06 | `P0-06\P0-06.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
 | P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi manuellement; peut créer un GUID absent selon la documentation |
 | P0-08 | `P0-08\P0-08.py` | Mesure socket loopback et file temporaire locale; aucun accès externe |
@@ -73,8 +73,14 @@ console n'est utilisée sans documentation et vérification.
 4. **P0-04** — Vérifier sauvegarde et fichier vide; modifier la constante `CONFIRMATION` au début
    du script; lancer `P0-04\P0-04.py`. Noter chaque ID, mesurer les trois axes et les
    arêtes de section. Les éléments ne sont pas automatiquement supprimés pour permettre la lecture.
-5. **P0-05** — Lancer `P0-05\P0-05.py` sans modifier le modèle. Vérifier la documentation de
-   tout candidat, puis noter dans le rapport qu'aucune fonction ne doit être appelée avant preuve.
+5. **P0-05** — Sur une copie sauvegardée du fichier de test, sélectionner une seule pièce et
+   vérifier que son attribut utilisateur 2 est vide. Dans `P0-05\P0-05.py`, définir
+   `ACTION = "ECRIRE"` et `CONFIRMATION = "COPIE_TEST_SAUVEGARDEE"`, puis lancer le script.
+   Il refuse d'écraser une valeur non vide et vérifie immédiatement la valeur écrite.
+   Après l'essai, remettre `ACTION = "RECHERCHER"` et `CONFIRMATION = ""`, sauvegarder et
+   fermer le fichier de test, le rouvrir, puis relancer le script pour rechercher le marqueur.
+   La recherche peut omettre les éléments masqués définitivement; aucune suppression automatique
+   n'est effectuée. Cet essai ne valide pas encore le marquage de production.
 6. **P0-06** — Après sauvegarde/copie, modifier la constante de confirmation puis lancer
    `P0-06\P0-06.py`. Dans Cadwork, tester Ctrl+Z et noter exactement l'état après chaque
    annulation. Ce script crée puis supprime uniquement sa propre pièce.

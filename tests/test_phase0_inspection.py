@@ -1,5 +1,6 @@
 import importlib
 import runpy
+import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
@@ -11,7 +12,6 @@ import pytest
     ("name", "expected_modules"),
     [
         ("P0-03", ("element_controller", "attribute_controller", "geometry_controller")),
-        ("P0-05", ("element_controller", "attribute_controller")),
     ],
 )
 def test_inspection_imports_controllers_without_calling_methods(
@@ -39,10 +39,7 @@ def test_inspection_imports_controllers_without_calling_methods(
     assert tuple(imported) == expected_modules
     assert "Import impossible pour element_controller: ImportError: contrôleur indisponible" in output
     assert "get_user_attribute" in output
-    if name == "P0-03":
-        assert "BLOQUÉ: les contrôleurs de sélection et d'attributs sont requis." in output
-    else:
-        assert "Aucune méthode candidate n'a été appelée." in output
+    assert "BLOQUÉ: les contrôleurs de sélection et d'attributs sont requis." in output
 
 
 @pytest.mark.parametrize("ids", [[], [10, 11], [10]])
@@ -158,3 +155,66 @@ def test_p0_03_reports_point_conversion_failure(monkeypatch, capsys):
     assert "ÉCHEC lecture Origine P1 (mm selon documentation): TypeError:" in output
     assert "<<< FIN CADIA PHASE 0 / P0-03" in output
     geometry.get_xl.assert_not_called()
+
+
+@pytest.fixture
+def marker_script(monkeypatch):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10])
+    elements.get_all_identifiable_element_ids = Mock(return_value=[10, 11])
+    attributes.get_user_attribute = Mock(return_value="")
+    attributes.set_user_attribute = Mock()
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "attribute_controller", attributes)
+    path = Path(__file__).resolve().parents[1] / "phase0" / "P0-05" / "P0-05.py"
+    main = runpy.run_path(str(path))["main"]
+    return main, elements, attributes
+
+
+def test_p0_05_requires_confirmation(marker_script, capsys):
+    main, elements, attributes = marker_script
+    main.__globals__["ACTION"] = "ECRIRE"
+    main()
+    assert "BLOQUÉ: sauvegardez une copie" in capsys.readouterr().out
+    elements.get_active_identifiable_element_ids.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
+
+
+@pytest.mark.parametrize(("ids", "current"), [([], ""), ([10, 11], ""), ([10], "existant")])
+def test_p0_05_does_not_overwrite_or_write_multiple(marker_script, capsys, ids, current):
+    main, elements, attributes = marker_script
+    main.__globals__.update(ACTION="ECRIRE", CONFIRMATION="COPIE_TEST_SAUVEGARDEE")
+    elements.get_active_identifiable_element_ids.return_value = ids
+    attributes.get_user_attribute.return_value = current
+    main()
+    assert "BLOQUÉ:" in capsys.readouterr().out
+    attributes.set_user_attribute.assert_not_called()
+
+
+def test_p0_05_writes_only_empty_attribute_and_checks_readback(marker_script, capsys):
+    main, elements, attributes = marker_script
+    main.__globals__.update(ACTION="ECRIRE", CONFIRMATION="COPIE_TEST_SAUVEGARDEE")
+    attributes.get_user_attribute.side_effect = ["", "cadia:p0-05:essai"]
+    main()
+    attributes.set_user_attribute.assert_called_once_with([10], 2, "cadia:p0-05:essai")
+    assert attributes.get_user_attribute.call_count == 2
+    assert "Marqueur relu immédiatement: cadia:p0-05:essai" in capsys.readouterr().out
+    elements.get_all_identifiable_element_ids.assert_not_called()
+
+
+def test_p0_05_failed_readback_is_an_error(marker_script):
+    main, _, attributes = marker_script
+    main.__globals__.update(ACTION="ECRIRE", CONFIRMATION="COPIE_TEST_SAUVEGARDEE")
+    attributes.get_user_attribute.side_effect = ["", ""]
+    with pytest.raises(RuntimeError, match="Écriture non confirmée"):
+        main()
+
+
+def test_p0_05_search_reports_matching_ids_only(marker_script, capsys):
+    main, elements, attributes = marker_script
+    attributes.get_user_attribute.side_effect = ["cadia:p0-05:essai", "autre"]
+    main()
+    assert "IDs correspondant exactement au marqueur: [10]" in capsys.readouterr().out
+    elements.get_all_identifiable_element_ids.assert_called_once_with()
+    attributes.set_user_attribute.assert_not_called()

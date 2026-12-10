@@ -10,6 +10,7 @@
 | `attribute_controller.get_user_attribute` | `(element_id: int, number: int) -> str` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/attribute_controller/); essai réel P0-03 | Vérifié pour l'attribut 1 d'un élément sélectionné; autres cas non testés | 2025 build 533 |
 | `attribute_controller.set_user_attribute` | `(element_id_list: list[int], number: int, user_attribute: str) -> None` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/attribute_controller/); nom présent en P0-05 | Non vérifié : signature, écriture et persistance non testées sur 2025 | Cible 2025 |
 | `element_controller.get_active_identifiable_element_ids` | `() -> list[int]` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/element_controller/); essai réel P0-03 | Vérifié pour un élément actif; autres cas non testés | 2025 build 533 |
+| `element_controller.get_all_identifiable_element_ids` | `() -> list[int]` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/element_controller/); nom observé en P0-05 | Non vérifié sur 2025; la documentation exclut les éléments masqués définitivement | Cible 2025 |
 | `geometry_controller.get_width` | `(element_id: int) -> float` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : 100,0, correspondant à 100 mm dans l'interface; autres cas non testés | 2025 build 533 |
 | `geometry_controller.get_height` | `(element_id: int) -> float` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : 200,0, correspondant à 200 mm dans l'interface; autres cas non testés | 2025 build 533 |
 | `geometry_controller.get_length` | `(element_id: int) -> float` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : 2150,0, correspondant à 2150 mm dans l'interface; autres cas non testés | 2025 build 533 |
@@ -22,8 +23,8 @@
 
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. P0-03
-effectue uniquement les lectures documentées ci-dessus; les noms inspectés ne prouvent pas
-le fonctionnement d'une fonction.
+effectue des lectures documentées; P0-05 peut modifier l'attribut d'une pièce de test après
+confirmation explicite. Les noms inspectés ne prouvent pas le fonctionnement d'une fonction.
 
 Lors de P0-03 sur Cadwork 2025 build 533, les appels renvoyant `point_3d` ont échoué
 avec une erreur de conversion avant l'import du module `cadwork`, puis ont renvoyé leurs

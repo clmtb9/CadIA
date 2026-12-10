@@ -1,10 +1,10 @@
-"""P0-05: inspect available marker-related names without calling unknown functions."""
-
-import importlib
+"""P0-05: write or search a test marker in user attribute 2."""
 
 
-CONTROLLERS = ("element_controller", "attribute_controller")
-KEYWORDS = ("attribute", "user", "marker", "tag", "name", "search", "find", "element")
+ACTION = "RECHERCHER"
+CONFIRMATION = ""
+ATTRIBUT = 2
+MARQUEUR = "cadia:p0-05:essai"
 
 
 def _with_test_log(title):
@@ -31,29 +31,43 @@ def _with_test_log(title):
 
 @_with_test_log("CADIA PHASE 0 / P0-05 - MARQUEUR")
 def main():
-    found = False
-    for module_name in CONTROLLERS:
-        try:
-            module = importlib.import_module(module_name)
-        except ImportError as error:
-            print("Import impossible pour {}: {}: {}".format(module_name, type(error).__name__, error))
-            continue
-        candidates = [
-            member
-            for member in dir(module)
-            if not member.startswith("_")
-            and any(keyword in member.lower() for keyword in KEYWORDS)
-        ]
-        if candidates:
-            found = True
-            print("Module:", module_name)
-            for member in candidates:
-                print("  candidat non vérifié:", member)
-    if not found:
-        print("Aucun candidat visible dans les contrôleurs importés.")
-    print("Aucune méthode candidate n'a été appelée.")
-    print("Documentez la méthode, sa signature et sa source avant un essai de persistance.")
-    print("Vérifiez ensuite le marqueur cadia:<plan>:<op> après sauvegarde et réouverture.")
+    if ACTION not in ("ECRIRE", "RECHERCHER"):
+        raise ValueError("ACTION doit être ECRIRE ou RECHERCHER.")
+    if ACTION == "ECRIRE" and CONFIRMATION != "COPIE_TEST_SAUVEGARDEE":
+        print("BLOQUÉ: sauvegardez une copie du fichier de test et confirmez dans le script.")
+        return
+
+    import attribute_controller
+    import element_controller
+
+    if ACTION == "ECRIRE":
+        ids = element_controller.get_active_identifiable_element_ids()
+        if len(ids) != 1:
+            print("BLOQUÉ: sélectionnez exactement une pièce de test; nombre:", len(ids))
+            return
+        element_id = ids[0]
+        current = attribute_controller.get_user_attribute(element_id, ATTRIBUT)
+        if current != "":
+            print("BLOQUÉ: l'attribut 2 contient déjà une valeur; rien n'a été écrit.")
+            return
+        print("Écriture du marqueur sur l'ID sélectionné:", element_id)
+        attribute_controller.set_user_attribute([element_id], ATTRIBUT, MARQUEUR)
+        actual = attribute_controller.get_user_attribute(element_id, ATTRIBUT)
+        if actual != MARQUEUR:
+            raise RuntimeError("Écriture non confirmée par relecture; vérifier la pièce dans Cadwork.")
+        print("Marqueur relu immédiatement:", actual)
+        print("Sauvegardez le fichier de test, fermez-le et rouvrez-le avant la recherche.")
+        return
+
+    ids = element_controller.get_all_identifiable_element_ids()
+    matches = [
+        element_id for element_id in ids
+        if attribute_controller.get_user_attribute(element_id, ATTRIBUT) == MARQUEUR
+    ]
+    print("Éléments examinés:", len(ids))
+    print("IDs correspondant exactement au marqueur:", matches)
+    print("Les éléments masqués définitivement ne sont pas inclus selon la documentation courante.")
+    print("Une recherche sans résultat ne prouve pas l'absence du marqueur dans ces éléments.")
 
 
 if __name__ == "__main__":
