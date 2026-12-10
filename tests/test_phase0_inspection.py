@@ -52,6 +52,9 @@ def test_p0_03_reads_only_one_selected_element(ids, monkeypatch, capsys):
     geometry = ModuleType("geometry_controller")
     elements.get_active_identifiable_element_ids = Mock(return_value=ids)
     attributes.get_user_attribute = Mock(return_value="Test")
+    geometry.get_width = Mock(return_value=100.0)
+    geometry.get_height = Mock(return_value=200.0)
+    geometry.get_length = Mock(return_value=2150.0)
     modules = {
         "element_controller": elements,
         "attribute_controller": attributes,
@@ -65,8 +68,38 @@ def test_p0_03_reads_only_one_selected_element(ids, monkeypatch, capsys):
     elements.get_active_identifiable_element_ids.assert_called_once_with()
     if len(ids) == 1:
         attributes.get_user_attribute.assert_called_once_with(10, 1)
+        geometry.get_width.assert_called_once_with(10)
+        geometry.get_height.assert_called_once_with(10)
+        geometry.get_length.assert_called_once_with(10)
         assert "ID de la pièce sélectionnée: 10" in output
         assert "Attribut utilisateur 1: 'Test'" in output
+        assert "Largeur API (mm selon documentation): 100.0" in output
+        assert "Hauteur API (mm selon documentation): 200.0" in output
+        assert "Longueur API (mm selon documentation): 2150.0" in output
     else:
         attributes.get_user_attribute.assert_not_called()
+        geometry.get_width.assert_not_called()
+        geometry.get_height.assert_not_called()
+        geometry.get_length.assert_not_called()
         assert "BLOQUÉ: sélectionnez exactement une pièce de test" in output
+
+
+def test_p0_03_reports_missing_geometry_controller(monkeypatch, capsys):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10])
+    attributes.get_user_attribute = Mock(return_value="Test")
+    modules = {"element_controller": elements, "attribute_controller": attributes}
+
+    def import_controller(name):
+        if name == "geometry_controller":
+            raise ImportError("contrôleur indisponible")
+        return modules[name]
+
+    script = Path(__file__).resolve().parents[1] / "phase0" / "P0-03" / "P0-03.py"
+    monkeypatch.setattr(importlib, "import_module", import_controller)
+    runpy.run_path(str(script), run_name="__main__")
+
+    output = capsys.readouterr().out
+    assert "Attribut utilisateur 1: 'Test'" in output
+    assert "BLOQUÉ: contrôleur de géométrie requis pour lire les dimensions." in output

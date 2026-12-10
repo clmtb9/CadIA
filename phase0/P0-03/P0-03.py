@@ -57,6 +57,14 @@ def main():
     value = modules["attribute_controller"].get_user_attribute(element_id, 1)
     print("Attribut utilisateur 1:", repr(value))
     print("Une valeur vide peut aussi signaler un ID invalide ou un attribut non défini.")
+    if "geometry_controller" not in modules:
+        print("BLOQUÉ: contrôleur de géométrie requis pour lire les dimensions.")
+        return
+    geometry = modules["geometry_controller"]
+    print("Largeur API (mm selon documentation):", geometry.get_width(element_id))
+    print("Hauteur API (mm selon documentation):", geometry.get_height(element_id))
+    print("Longueur API (mm selon documentation):", geometry.get_length(element_id))
+    print("Une dimension nulle peut également signaler un ID invalide.")
     print("Lecture seule: aucun élément ni attribut n'a été modifié par ce script.")
 
 
