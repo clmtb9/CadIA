@@ -1,10 +1,11 @@
 # Préparation de la Phase 0 — Cadwork 2025
 
 Ces scripts sont des outils de collecte, pas un plugin CadIA ni une validation de Cadwork.
-Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. Seuls les essais qui doivent
-agir sur Cadwork importent les quelques fonctions déjà répertoriées dans
-[`docs/CADWORK_API.md`](../docs/CADWORK_API.md); toutes les autres fonctions sont seulement
-inspectées, jamais appelées.
+Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. P0-03 et P0-05 tentent
+d'importer les modules contrôleurs décrits dans la [documentation Cadwork](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/)
+pour inspecter leurs noms, sans appeler leurs fonctions; leur disponibilité en version 2025
+reste à confirmer. Les essais qui agissent sur Cadwork utilisent uniquement les fonctions
+répertoriées dans [`docs/CADWORK_API.md`](../docs/CADWORK_API.md).
 
 ## Avant chaque essai réel
 
@@ -36,9 +37,9 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 |---|---|---|
 | P0-01 | `P0-01\P0-01.py` | Python embarqué, chemin, version, modules standard présents |
 | P0-02 | `P0-02\P0-02.py` | Horodatage, chemin, sortie console; relever lancement/rechargement manuellement |
-| P0-03 | `P0-03\P0-03.py` | Liste les contrôleurs déjà chargés et leurs noms de méthodes, sans appel |
+| P0-03 | `P0-03\P0-03.py` | Importe et inspecte les contrôleurs de lecture, sans appel de méthode |
 | P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; activation explicite |
-| P0-05 | `P0-05\P0-05.py` | Inspection des méthodes candidates de marquage/recherche, sans appel |
+| P0-05 | `P0-05\P0-05.py` | Importe les contrôleurs et inspecte les noms candidats, sans appel de méthode |
 | P0-06 | `P0-06\P0-06.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
 | P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi manuellement après chaque réouverture |
 | P0-08 | `P0-08\P0-08.py` | Mesure socket loopback et file temporaire locale; aucun accès externe |
