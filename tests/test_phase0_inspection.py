@@ -533,15 +533,34 @@ def test_p0_08_thread_returns_before_worker_finishes(transport_script, capsys, m
         main()
         assert worker_started.wait(timeout=2)
         result_path = next(tmp_path.iterdir())
-        assert result_path.read_text(encoding="utf-8").startswith("EN ATTENTE")
+        assert result_path.read_text(encoding="utf-8").startswith("DÉMARRÉ")
         assert "fin du fil non confirmée" in result_path.read_text(encoding="utf-8")
-        assert "Fil séparé démarré" in capsys.readouterr().out
+        assert "Démarrage du fil confirmé" in capsys.readouterr().out
     finally:
         release_worker.set()
         for worker in workers:
             worker.join(timeout=3)
     assert not workers[0].is_alive()
     assert result_path.read_text(encoding="utf-8").startswith("TERMINÉ")
+
+
+def test_p0_08_thread_reports_unconfirmed_start(transport_script, capsys, monkeypatch, tmp_path):
+    main = transport_script["main"]
+    main.__globals__["ESSAI"] = "THREAD"
+    started = Mock()
+    started.wait.return_value = False
+    worker = Mock()
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    monkeypatch.setattr("threading.Event", Mock(return_value=started))
+    monkeypatch.setattr("threading.Thread", Mock(return_value=worker))
+
+    main()
+
+    started.wait.assert_called_once_with(timeout=2)
+    assert next(tmp_path.iterdir()).read_text(encoding="utf-8").startswith("EN ATTENTE")
+    output = capsys.readouterr().out
+    assert "démarrage du fil non confirmé" in output
+    assert "Démarrage du fil confirmé" not in output
 
 
 def test_p0_08_process_test_uses_a_separate_process(transport_script, capsys):

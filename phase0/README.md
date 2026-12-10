@@ -142,6 +142,9 @@ console n'est utilisée sans documentation et vérification.
    Elle ne teste ni les contrôleurs Cadwork ni un transport. Dans un essai, le script a affiché sa
    fin et l'utilisateur a rapporté une rotation sans gel, mais le fichier était encore `EN ATTENTE`
    après cinq secondes : la fin du fil n'est pas confirmée et la cause n'est pas connue.
+   Une variante diagnostique écrit `DÉMARRÉ` dans le fil séparé, puis `TERMINÉ` après cinq
+   secondes; le script attend au maximum deux secondes la confirmation du démarrage. Elle n'a
+   pas encore été testée dans Cadwork; `DÉMARRÉ` ne prouve pas que le fil a terminé.
    Enregistrer le document avant l'essai et ne pas fermer Cadwork pendant les cinq secondes.
    Après l'essai, remettre `ESSAI = "LOCAL"`, `PYTHON_EXTERNE = ""` et `ATTENTE_SECONDES = 0`
    dans la copie installée.

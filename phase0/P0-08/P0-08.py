@@ -63,7 +63,9 @@ def _external_client(port, token, delay):
             raise RuntimeError("Réponse du test interprocessus invalide.")
 
 
-def _thread_worker(result_path):
+def _thread_worker(result_path, started):
+    result_path.write_text("DÉMARRÉ : fin du fil non confirmée.\n", encoding="utf-8")
+    started.set()
     time.sleep(5)
     result_path.write_text("TERMINÉ : attente de 5 secondes dans le fil séparé.\n", encoding="utf-8")
 
@@ -71,14 +73,18 @@ def _thread_worker(result_path):
 def _test_thread():
     descriptor, filename = tempfile.mkstemp(prefix="cadia_p0_08_thread_", suffix=".txt")
     with os.fdopen(descriptor, "w", encoding="utf-8") as result:
-        result.write("EN ATTENTE : fin du fil non confirmée.\n")
+        result.write("EN ATTENTE : démarrage du fil non confirmé.\n")
     result_path = Path(filename)
-    worker = threading.Thread(target=_thread_worker, args=(result_path,), daemon=True)
+    started = threading.Event()
+    worker = threading.Thread(target=_thread_worker, args=(result_path, started), daemon=True)
     worker.start()
-    print("Fil séparé démarré : essayez de faire pivoter la vue pendant 5 secondes.")
+    if started.wait(timeout=2):
+        print("Démarrage du fil confirmé : essayez de faire pivoter la vue pendant 5 secondes.")
+    else:
+        print("ATTENTION : démarrage du fil non confirmé après 2 secondes ; consultez la console.")
     print("Après 5 secondes, ouvrez ce fichier de résultat :", result_path)
     print("Ne fermez pas Cadwork avant la fin de l'essai.")
-    print("EN ATTENTE ne confirme pas la fin : le fil peut avoir été interrompu ou échoué.")
+    print("DÉMARRÉ ne confirme pas la fin : le fil peut avoir été interrompu ou échoué.")
     print("Aucun contrôleur Cadwork ni transport entre processus n'est testé.")
 
 
