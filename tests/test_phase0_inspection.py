@@ -1,5 +1,6 @@
 import importlib
 import runpy
+import socket
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -442,3 +443,54 @@ def test_p0_07_rejects_invalid_guid(identifier_script, guid):
 def test_p0_07_repository_copies_match():
     root = Path(__file__).resolve().parents[1] / "phase0"
     assert (root / "P0-07.py").read_bytes() == (root / "P0-07" / "P0-07.py").read_bytes()
+
+
+@pytest.fixture
+def transport_script():
+    path = Path(__file__).resolve().parents[1] / "phase0" / "P0-08" / "P0-08.py"
+    return runpy.run_path(str(path))
+
+
+def test_p0_08_receives_fragmented_message_and_rejects_early_close(transport_script):
+    receive = transport_script["_receive_exact"]
+    connection = Mock()
+    connection.recv.side_effect = [b"ab", b"cd"]
+    assert receive(connection, 4) == b"abcd"
+    connection.recv.side_effect = [b"a", b""]
+    with pytest.raises(ConnectionError, match="message complet"):
+        receive(connection, 4)
+
+
+def test_p0_08_reports_success_only_for_verified_exchange(transport_script, monkeypatch, capsys):
+    create_connection = socket.create_connection
+
+    class CorruptReply:
+        def __init__(self, connection):
+            self.connection = connection
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.connection.close()
+
+        def sendall(self, data):
+            self.connection.sendall(data)
+
+        def recv(self, length):
+            data = self.connection.recv(length)
+            return b"X" * len(data)
+
+    monkeypatch.setattr(
+        socket,
+        "create_connection",
+        lambda *args, **kwargs: CorruptReply(create_connection(*args, **kwargs)),
+    )
+    with pytest.raises(RuntimeError, match="Échange socket local invalide"):
+        transport_script["main"]()
+    assert "Latence aller-retour locale" not in capsys.readouterr().out
+
+
+def test_p0_08_repository_copies_match():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-08.py").read_bytes() == (root / "P0-08" / "P0-08.py").read_bytes()

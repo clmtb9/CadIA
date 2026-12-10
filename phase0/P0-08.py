@@ -3,12 +3,23 @@
 import json
 import socket
 import tempfile
-import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
 MESSAGE = b"CADIA_P0_08_LOCAL_TEST"
+ACK = b"CADIA_P0_08_ACK"
+
+
+def _receive_exact(connection, length):
+    received = bytearray()
+    while len(received) < length:
+        chunk = connection.recv(length - len(received))
+        if not chunk:
+            raise ConnectionError("Connexion locale fermée avant réception du message complet.")
+        received.extend(chunk)
+    return bytes(received)
 
 
 def _with_test_log(title):
@@ -40,26 +51,25 @@ def main():
         listener.listen(1)
         listener.settimeout(3.0)
         port = listener.getsockname()[1]
-        received = []
-
         def serve_one_message():
             with listener.accept()[0] as connection:
                 connection.settimeout(3.0)
-                received.append(connection.recv(1024))
-                connection.sendall(b"CADIA_P0_08_ACK")
+                received = _receive_exact(connection, len(MESSAGE))
+                connection.sendall(ACK)
+                return received
 
-        worker = threading.Thread(target=serve_one_message)
-        worker.start()
-        started = time.perf_counter()
-        with socket.create_connection(("127.0.0.1", port), timeout=3.0) as client:
-            client.sendall(MESSAGE)
-            reply = client.recv(1024)
-        worker.join(timeout=3.0)
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            worker = executor.submit(serve_one_message)
+            started = time.perf_counter()
+            with socket.create_connection(("127.0.0.1", port), timeout=3.0) as client:
+                client.sendall(MESSAGE)
+                reply = _receive_exact(client, len(ACK))
+            received = worker.result(timeout=7.0)
         elapsed_ms = (time.perf_counter() - started) * 1000.0
-        if worker.is_alive():
-            raise RuntimeError("Le test socket local n'a pas terminé dans le délai.")
+        if received != MESSAGE or reply != ACK:
+            raise RuntimeError("Échange socket local invalide : message ou réponse inattendu.")
         print("Socket lié à 127.0.0.1 uniquement; port temporaire:", port)
-        print("Message reçu:", received[0])
+        print("Message reçu:", received)
         print("Réponse:", reply)
         print("Latence aller-retour locale (ms):", round(elapsed_ms, 3))
 

@@ -110,6 +110,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   étapes confirmées par l'utilisateur, les nouvelles lectures retournent le même ID et le même GUID.
   Résultat limité à cette pièce; stabilité générale non démontrée. La copie installée a été remise
   à `ELEMENT_ID = 0` et vérifiée identique au dépôt.
+- P0-08 : hors Cadwork, un test avec Python de développement 3.12.3 a vérifié l'échange local
+  et un fichier temporaire; latence affichée `11,704 ms` pour un seul essai. Cela ne teste ni
+  le Python embarqué ni une communication entre processus.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -133,7 +136,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. Examiner les précautions du prochain
-essai Phase 0 avant toute manipulation Cadwork.
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est préparé mais non exécuté
+dans Cadwork : son premier test ne vérifie qu'un échange socket et un fichier dans le même
+processus, sans appel à l'API Cadwork. Obtenir l'accord avant son installation et son lancement.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

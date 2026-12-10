@@ -121,9 +121,12 @@ console n'est utilisée sans documentation et vérification.
    lecture peut créer et enregistrer un GUID absent : ce n'est pas nécessairement une lecture seule.
    Si la sélection ne correspond plus à l'ID, le script s'arrête; cela ne prouve pas à lui seul un
    changement d'ID. Ne pas modifier l'ID automatiquement; relever le contexte et toute la sortie.
-8. **P0-08** — Lancer `P0-08\P0-08.py` depuis le Python embarqué pour mesurer le loopback.
-   Ensuite tester séparément socket/file/déclenchement manuel dans Cadwork; ne pas interpréter le
-   test local comme une preuve de sûreté des threads ou de fluidité.
+8. **P0-08** — Après accord explicite, installer puis lancer `P0-08\P0-08.py` dans Cadwork pour
+   mesurer un échange socket `127.0.0.1` au sein du même processus et une écriture/lecture de
+   fichier temporaire. Le test vérifie les messages reçus mais ne communique pas avec un autre
+   processus et ne teste aucune fonction Cadwork. Tester ensuite séparément les options
+   socket/file/déclenchement manuel; ne pas interpréter ce premier test comme une preuve de
+   transport entre processus, de sûreté des threads ou de fluidité.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.
