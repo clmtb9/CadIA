@@ -52,7 +52,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
   une capture affiche `(1000, 0, 3000)` mm. C'est compatible avec un axe centré au sommet de cette
   barre, sans prouver les arêtes au pied. Sur l'extrémité de la barre X, une mesure du milieu
   affiche `(3000, 0, 0)` mm; sur celle de la barre Y, `(0, 4000, 0)` mm. Ces mesures sont
-  compatibles avec un axe centré à une extrémité de chacune; les autres extrémités restent à vérifier.
+  compatibles avec un axe centré à une extrémité de chacune. Sur l'autre extrémité de Y,
+  l'utilisateur confirme la mesure par `Point milieu` : `(0, 1000, 0)` mm. Ses arêtes mesurées
+  affichent 200 mm (DX -200, DY 0, DZ 0) et 400 mm (DX 0, DY 0, DZ 400).
+  Les autres extrémités de X et Z restent à vérifier.
   Les mesures directes de la face Y affichent 200 mm pour l'arête supérieure (DX -200, DY 0,
   DZ 0) et 400 mm pour l'arête verticale (DX 0, DY 0, DZ -400). Celles de la face X affichent
   200 mm (DX 0, DY 200, DZ 0) et 400 mm (DX 0, DY 0, DZ -400). Sur le dessus de la barre Z,
