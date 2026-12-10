@@ -1,14 +1,28 @@
-# Script 2 : Cycle de vie d'une poutre (Création, Marquage, Relecture, Suppression)
-# Ce script sert de modèle squelette pour le test réel dans Cadwork 2026.
+# Script 2 : Test réel du cycle de vie d'une poutre dans Cadwork
+# À exécuter dans Cadwork pour identifier et tester les fonctions CwAPI3D réelles.
 
-def run_beam_lifecycle_test():
-    print("=== CADIA PHASE 0 : TEST DU CYCLE DE VIE D'UNE POUTRE ===")
-    print("1. Connexion à Cadwork / Initialisation...")
-    print("2. Création d'une poutre (ex: point 0,0,0 vers 3000,0,0, section 200x400)...")
-    print("3. Application d'un marqueur (ex: 'cadia:test:op1')...")
-    print("4. Relecture de l'élément créé (vérification des coordonnées et du marqueur)...")
-    print("5. Suppression de l'élément créé...")
-    print("Test simulé / squelette prêt pour exécution réelle dans Cadwork.")
+import sys
+
+def main():
+    print("=== CADIA PHASE 0 : TEST DE CRÉATION D'UNE POUTRE ===")
+    
+    try:
+        import cadwork
+        print("Module 'cadwork' importé.")
+        
+        # Inspection rapide des attributs/fonctions disponibles dans le module cadwork
+        print("\n--- Inspection du module cadwork ---")
+        attributes = [attr for attr in dir(cadwork) if not attr.startswith('_')]
+        print(f"Nombre d'attributs/fonctions trouvés : {len(attributes)}")
+        # Afficher quelques fonctions liées aux éléments ou poutres (beam)
+        beam_related = [attr for attr in attributes if 'beam' in attr.lower() or 'element' in attr.lower() or 'create' in attr.lower()]
+        print(f"Fonctions potentielles (beam/element/create) : {beam_related[:30]}")
+        
+    except ImportError:
+        print("Erreur : Impossible d'importer le module 'cadwork'.")
+    except Exception as e:
+        print(f"Erreur lors de l'exécution : {e}")
 
 if __name__ == "__main__":
-    run_beam_lifecycle_test()
+    main()
+
