@@ -45,6 +45,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
   `414780019` et l'axe `(1, 0, 0)` pour la deuxième, correspondant au cas X; elle confirme l'ID
   `414780017` et l'axe `(0, 0, 1)` pour la barre verticale, correspondant au cas Z. Les fiches
   indiquent `Verre` : le script ne définit pas de matériau et l'origine de cette valeur reste inconnue.
+  Un premier point au pied apparent de la barre verticale affiche `(1200, 100, 0)` mm; l'utilisateur
+  indique avoir cliqué sur le coin, mais l'accrochage exact reste à confirmer à cause d'une superposition.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
