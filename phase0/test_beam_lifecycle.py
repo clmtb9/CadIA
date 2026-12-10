@@ -2,21 +2,15 @@
 import sys
 
 def main():
-    HEADER = '\033[95m'
-    OKGREEN = '\033[92m'
-    WARNING = '\033[93m'
-    FAIL = '\033[91m'
-    ENDC = '\033[0m'
-    BOLD = '\033[1m'
-
-    print(f"{HEADER}{BOLD}=== [CADIA PHASE 0] : TEST CYCLE DE VIE D'UNE POUTRE ==={ENDC}")
+    print("==================================================")
+    print("=== [CADIA PHASE 0] TEST CYCLE DE VIE D'UNE POUTRE ===")
+    print("==================================================")
     
     try:
         import element_controller
         import cadwork
         
-        print(f"{OKGREEN}1. Recherche et instanciation des points via cadwork.point...{ENDC}")
-        # Testons cadwork.point ou cadwork.point_3d
+        print("[INFO] 1. Instanciation des points de départ et de fin...")
         if hasattr(cadwork, 'point'):
             p1 = cadwork.point(0.0, 0.0, 0.0)
             p2 = cadwork.point(3000.0, 0.0, 0.0)
@@ -26,31 +20,32 @@ def main():
         else:
             raise Exception("Aucune classe point ou point_3d trouvée dans cadwork")
             
-        print(f"{OKGREEN}Points créés avec succès.{ENDC}")
+        print("[SUCCÈS] Points créés avec succès.")
         
         if hasattr(element_controller, 'create_rectangular_beam_points'):
-            print(f"{OKGREEN}2. Appel de create_rectangular_beam_points...{ENDC}")
+            print("[INFO] 2. Appel de create_rectangular_beam_points (100x200 mm)...")
             element_ids = element_controller.create_rectangular_beam_points(p1, p2, 100.0, 200.0)
-            print(f"{OKGREEN}Poutre(s) créée(s) avec ID : {element_ids}{ENDC}")
+            print(f"[SUCCÈS] Poutre(s) créée(s) avec ID : {element_ids}")
             
             if element_ids:
                 beam_id = element_ids[0]
                 
-                print(f"{OKGREEN}3. Lecture des propriétés de la poutre ID {beam_id}...{ENDC}")
+                print(f"[INFO] 3. Lecture des propriétés de la poutre ID {beam_id}...")
                 guid = element_controller.get_element_cadwork_guid(beam_id)
                 print(f"   -> GUID Cadwork : {guid}")
                 
-                print(f"{OKGREEN}4. Suppression de la poutre de test...{ENDC}")
+                print(f"[INFO] 4. Suppression de la poutre de test ID {beam_id}...")
                 element_controller.delete_elements([beam_id])
-                print(f"{OKGREEN}Poutre supprimée avec succès ! Phase 0 validée.{ENDC}")
+                print("[SUCCÈS] Poutre supprimée avec succès ! Phase 0 validée à 100%.")
             else:
-                print(f"{WARNING}Aucun ID retourné par la création.{ENDC}")
+                print("[ATTENTION] Aucun ID retourné par la création.")
         else:
-            print(f"{FAIL}La méthode create_rectangular_beam_points n'existe pas dans element_controller.{ENDC}")
+            print("[ERREUR] La méthode create_rectangular_beam_points n'existe pas dans element_controller.")
             
     except Exception as e:
-        print(f"{FAIL}Erreur lors du test du cycle de vie : {e}{ENDC}")
+        print(f"[ERREUR CRITIQUE] Une exception est survenue : {e}")
 
 if __name__ == "__main__":
     main()
+
 
