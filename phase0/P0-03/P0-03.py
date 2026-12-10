@@ -1,4 +1,4 @@
-"""P0-03: inspect documented controllers without invoking Cadwork functions."""
+"""P0-03: inspect controllers and read one selected test element."""
 
 import importlib
 
@@ -28,23 +28,36 @@ def _with_test_log(title):
     return decorate
 
 
-@_with_test_log("CADIA PHASE 0 / P0-03 - INSPECTION SANS APPEL")
+@_with_test_log("CADIA PHASE 0 / P0-03 - LECTURE SEULE")
 def main():
+    modules = {}
     for name in CONTROLLERS:
         try:
             module = importlib.import_module(name)
         except ImportError as error:
             print("Import impossible pour {}: {}: {}".format(name, type(error).__name__, error))
             continue
+        modules[name] = module
         print("Module:", name)
         public_names = [member for member in dir(module) if not member.startswith("_")]
         for member in public_names:
             print("  ", member)
-    print("Aucune fonction Cadwork n'a été appelée.")
-    print(
-        "Dans Cadwork, sélectionnez manuellement une pièce de test puis relevez dans "
-        "l'interface ses IDs, dimensions, axes, matériau, attributs, unité et repère."
-    )
+    if "element_controller" not in modules or "attribute_controller" not in modules:
+        print("BLOQUÉ: les contrôleurs de sélection et d'attributs sont requis.")
+        return
+
+    ids = modules["element_controller"].get_active_identifiable_element_ids()
+    print("Nombre d'éléments actifs identifiables:", len(ids))
+    if len(ids) != 1:
+        print("BLOQUÉ: sélectionnez exactement une pièce de test, puis relancez.")
+        return
+
+    element_id = ids[0]
+    print("ID de la pièce sélectionnée:", element_id)
+    value = modules["attribute_controller"].get_user_attribute(element_id, 1)
+    print("Attribut utilisateur 1:", repr(value))
+    print("Une valeur vide peut aussi signaler un ID invalide ou un attribut non défini.")
+    print("Lecture seule: aucun élément ni attribut n'a été modifié par ce script.")
 
 
 if __name__ == "__main__":

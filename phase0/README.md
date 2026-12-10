@@ -3,9 +3,9 @@
 Ces scripts sont des outils de collecte, pas un plugin CadIA ni une validation de Cadwork.
 Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. P0-03 et P0-05 tentent
 d'importer les modules contrôleurs décrits dans la [documentation Cadwork](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/)
-pour inspecter leurs noms, sans appeler leurs fonctions; leur disponibilité en version 2025
-reste à confirmer. Les essais qui agissent sur Cadwork utilisent uniquement les fonctions
-répertoriées dans [`docs/CADWORK_API.md`](../docs/CADWORK_API.md).
+pour inspecter leurs noms. P0-03 appelle deux fonctions documentées en lecture seule sur
+une unique pièce sélectionnée; leur fonctionnement en version 2025 reste à confirmer.
+Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs/CADWORK_API.md).
 
 ## Avant chaque essai réel
 
@@ -37,11 +37,11 @@ le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 |---|---|---|
 | P0-01 | `P0-01\P0-01.py` | Python embarqué, chemin, version, modules standard présents |
 | P0-02 | `P0-02\P0-02.py` | Horodatage, chemin, sortie console; relever lancement/rechargement manuellement |
-| P0-03 | `P0-03\P0-03.py` | Importe et inspecte les contrôleurs de lecture, sans appel de méthode |
+| P0-03 | `P0-03\P0-03.py` | Inspecte les contrôleurs, lit l'ID et l'attribut utilisateur 1 d'une pièce sélectionnée |
 | P0-04 | `P0-04\P0-04.py` | Trois poutres de test X/Y/Z, section 200 × 400; activation explicite |
 | P0-05 | `P0-05\P0-05.py` | Importe les contrôleurs et inspecte les noms candidats, sans appel de méthode |
 | P0-06 | `P0-06\P0-06.py` | Crée puis supprime uniquement sa poutre; Ctrl+Z est observé manuellement |
-| P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi manuellement après chaque réouverture |
+| P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi manuellement; peut créer un GUID absent selon la documentation |
 | P0-08 | `P0-08\P0-08.py` | Mesure socket loopback et file temporaire locale; aucun accès externe |
 | P0-09 | `P0-09\P0-09.py` | Dimensions nulles (activation explicite) et ID inexistant |
 | P0-10 | `P0-10\P0-10.py` | Crée/lit/supprime 100 poutres; identifie les limites du test à 1000 éléments |
@@ -66,9 +66,9 @@ console n'est utilisée sans documentation et vérification.
    Reporter la version Cadwork relevée dans l'interface et toute la sortie du script.
 2. **P0-02** — Lancer `P0-02\P0-02.py` deux fois. Noter le menu/chemin exact, la sortie,
    les erreurs, le rechargement, puis répéter après fermeture et avec une boîte de dialogue ouverte.
-3. **P0-03** — Ouvrir/sélectionner une pièce de test, lancer `P0-03\P0-03.py`, puis
-   relever dans l'interface ses IDs, dimensions, orientation, unités, repère et attributs.
-   Ne pas appeler de fonction listée seulement comme candidate.
+3. **P0-03** — Sélectionner une seule pièce de test et lancer `P0-03\P0-03.py`. Comparer
+   l'attribut utilisateur 1 affiché avec l'interface. Relever dimensions, orientation, unités
+   et repère dans l'interface. Ne pas appeler de fonction listée seulement comme candidate.
 4. **P0-04** — Vérifier sauvegarde et fichier vide; modifier la constante `CONFIRMATION` au début
    du script; lancer `P0-04\P0-04.py`. Noter chaque ID, mesurer les trois axes et les
    arêtes de section. Les éléments ne sont pas automatiquement supprimés pour permettre la lecture.

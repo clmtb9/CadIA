@@ -2,6 +2,7 @@ import importlib
 import runpy
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import Mock
 
 import pytest
 
@@ -38,6 +39,34 @@ def test_inspection_imports_controllers_without_calling_methods(
     assert tuple(imported) == expected_modules
     assert "Import impossible pour element_controller: ImportError: contrôleur indisponible" in output
     assert "get_user_attribute" in output
-    assert "Aucune fonction Cadwork n'a été appelée." in output or (
-        "Aucune méthode candidate n'a été appelée." in output
-    )
+    if name == "P0-03":
+        assert "BLOQUÉ: les contrôleurs de sélection et d'attributs sont requis." in output
+    else:
+        assert "Aucune méthode candidate n'a été appelée." in output
+
+
+@pytest.mark.parametrize("ids", [[], [10, 11], [10]])
+def test_p0_03_reads_only_one_selected_element(ids, monkeypatch, capsys):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=ids)
+    attributes.get_user_attribute = Mock(return_value="Test")
+    modules = {
+        "element_controller": elements,
+        "attribute_controller": attributes,
+        "geometry_controller": geometry,
+    }
+    script = Path(__file__).resolve().parents[1] / "phase0" / "P0-03" / "P0-03.py"
+    monkeypatch.setattr(importlib, "import_module", modules.__getitem__)
+    runpy.run_path(str(script), run_name="__main__")
+
+    output = capsys.readouterr().out
+    elements.get_active_identifiable_element_ids.assert_called_once_with()
+    if len(ids) == 1:
+        attributes.get_user_attribute.assert_called_once_with(10, 1)
+        assert "ID de la pièce sélectionnée: 10" in output
+        assert "Attribut utilisateur 1: 'Test'" in output
+    else:
+        attributes.get_user_attribute.assert_not_called()
+        assert "BLOQUÉ: sélectionnez exactement une pièce de test" in output
