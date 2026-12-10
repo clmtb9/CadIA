@@ -102,6 +102,11 @@ et leurs résultats consignés dans `phase0/rapports/`.
   été bloquée et vérifiée identique au dépôt. Après un premier puis un deuxième Ctrl+Z pour ce
   second essai, l'utilisateur ne constate aucun changement visible; l'historique contient aussi
   les opérations du premier. Leur cible exacte et le regroupement des opérations ne sont pas prouvés.
+- P0-07 : dans une copie de travail et avec une sauvegarde distincte confirmées par l'utilisateur,
+  P0-03 a lu l'ID `414780018` avant et après redémarrage. Le premier lancement P0-07 sur la
+  pièce sélectionnée a retourné le GUID `{0A666394-5B44-4C21-9FA4-721AE5DE9C37}` avant la
+  prochaine sauvegarde. Cet appel peut enregistrer un GUID absent; on ignore s'il existait déjà.
+  Les comparaisons après sauvegarde, réouverture et changement de fichier restent à faire.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -125,9 +130,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel. Examiner les précautions et prérequis du prochain essai Phase 0 avant toute
-manipulation Cadwork. P0-07 est préparé mais non exécuté : il peut enregistrer un GUID absent.
-Préparer une copie de travail d'un fichier contenant une pièce de test et une sauvegarde séparée,
-puis relever l'ID dans la copie avec P0-03 avant toute installation et tout accord de lancement.
+P0-06 reste partiel. Pour P0-07, enregistrer uniquement la copie de travail puis comparer le GUID
+de la même pièce; poursuivre les étapes de fermeture et changement de fichier séparément.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
