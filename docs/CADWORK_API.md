@@ -15,13 +15,17 @@
 | `geometry_controller.get_length` | `(element_id: int) -> float` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : 2150,0, correspondant à 2150 mm dans l'interface; autres cas non testés | 2025 build 533 |
 | `attribute_controller.get_name` | `(element_id: int) -> str` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/attribute_controller/); essai réel P0-03 | Vérifié pour une pièce : `Chevron`, correspondant à l'interface; autres cas non testés | 2025 build 533 |
 | `attribute_controller.get_element_material_name` | `(element_id: int) -> str` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/attribute_controller/); essai réel P0-03 | Vérifié pour une pièce : `Contre-collé`, correspondant à l'interface; autres cas non testés | 2025 build 533 |
-| `geometry_controller.get_p1` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); nom observé en P0-03 | Non vérifié : lecture, coordonnées et unités non testées sur 2025 | Cible 2025 |
-| `geometry_controller.get_xl` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); nom observé en P0-03 | Non vérifié : lecture et convention de l'axe non testées sur 2025 | Cible 2025 |
-| `geometry_controller.get_yl` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); nom observé en P0-03 | Non vérifié : lecture et convention de l'axe non testées sur 2025 | Cible 2025 |
-| `geometry_controller.get_zl` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); nom observé en P0-03 | Non vérifié : lecture et convention de l'axe non testées sur 2025 | Cible 2025 |
+| `geometry_controller.get_p1` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : `(0, 0, 0)`; signification et unités non comparées à l'interface | 2025 build 533 |
+| `geometry_controller.get_xl` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : `(1, 0, 0)`; convention non comparée à l'interface | 2025 build 533 |
+| `geometry_controller.get_yl` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : `(0, 1, 0)`; convention non comparée à l'interface | 2025 build 533 |
+| `geometry_controller.get_zl` | `(element_id: int) -> cadwork.point_3d` | [Documentation officielle, version courante](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/geometry_controller/); essai réel P0-03 | Vérifié pour une pièce : `(0, 0, 1)`; convention non comparée à l'interface | 2025 build 533 |
 
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. P0-03
 effectue uniquement les lectures documentées ci-dessus; les noms inspectés ne prouvent pas
 le fonctionnement d'une fonction.
+
+Lors de P0-03 sur Cadwork 2025 build 533, les appels renvoyant `point_3d` ont échoué
+avec une erreur de conversion avant l'import du module `cadwork`, puis ont renvoyé leurs
+coordonnées après cet import. Aucun autre environnement n'a été testé.
 

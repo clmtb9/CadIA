@@ -5,7 +5,7 @@ Ils n'utilisent aucun paquet tiers et n'accèdent pas à Internet. P0-03 et P0-0
 d'importer les modules contrôleurs décrits dans la [documentation Cadwork](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/)
 pour inspecter leurs noms. P0-03 appelle des fonctions documentées en lecture seule sur
 une unique pièce sélectionnée. Pour les points et axes, il importe également le module
-`cadwork`; la conversion des points doit être revérifiée sur Cadwork 2025.
+`cadwork`; la conversion des points a fonctionné sur une pièce avec Cadwork 2025 build 533.
 Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs/CADWORK_API.md).
 
 ## Avant chaque essai réel
