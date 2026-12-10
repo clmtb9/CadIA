@@ -131,6 +131,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
   tourné la vue sans gel. Le fichier temporaire était encore en attente après cinq secondes :
   la fin du fil n'est pas confirmée et la cause est inconnue. Aucun contrôleur Cadwork ni
   transport n'était testé. La copie installée a été remise en mode `LOCAL`, identique au dépôt.
+  Au second essai, le démarrage du fil a été confirmé et l'utilisateur indique avoir pu tourner
+  la vue; après cinq secondes, le fichier indiquait encore `DÉMARRÉ`. La fin du fil et la cause
+  restent inconnues; aucun contrôleur ni transport n'était testé. La copie installée a été remise
+  en mode `LOCAL` et vérifiée identique au dépôt.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
