@@ -127,6 +127,10 @@ et leurs résultats consignés dans `phase0/rapports/`.
   La copie installée a de nouveau été remise aux réglages par défaut, identique au dépôt. Un
   processus autonome tel que Link, les appels de contrôleurs depuis un autre thread et la fluidité
   avec d'autres mécanismes restent non vérifiés.
+  Variante `THREAD` : le script a annoncé le lancement et sa fin; l'utilisateur rapporte avoir
+  tourné la vue sans gel. Le fichier temporaire était encore en attente après cinq secondes :
+  la fin du fil n'est pas confirmée et la cause est inconnue. Aucun contrôleur Cadwork ni
+  transport n'était testé. La copie installée a été remise en mode `LOCAL`, identique au dépôt.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 

@@ -139,8 +139,9 @@ console n'est utilisée sans documentation et vérification.
    d'autres mécanismes.
    Une variante expérimentale `ESSAI = "THREAD"` démarre un fil Python séparé qui attend cinq
    secondes avant d'écrire un résultat dans un fichier temporaire dont le chemin est affiché.
-   Elle ne teste ni les contrôleurs Cadwork ni un transport. Le retour du script, la survie du fil
-   et la fluidité de Cadwork restent à vérifier; un résultat `EN ATTENTE` ne confirme pas la fin.
+   Elle ne teste ni les contrôleurs Cadwork ni un transport. Dans un essai, le script a affiché sa
+   fin et l'utilisateur a rapporté une rotation sans gel, mais le fichier était encore `EN ATTENTE`
+   après cinq secondes : la fin du fil n'est pas confirmée et la cause n'est pas connue.
    Enregistrer le document avant l'essai et ne pas fermer Cadwork pendant les cinq secondes.
    Après l'essai, remettre `ESSAI = "LOCAL"`, `PYTHON_EXTERNE = ""` et `ATTENTE_SECONDES = 0`
    dans la copie installée.
