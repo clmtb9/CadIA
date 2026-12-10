@@ -47,8 +47,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
   indiquent `Verre` : le script ne définit pas de matériau et l'origine de cette valeur reste inconnue.
   Un premier point au pied apparent de la barre verticale affiche `(1200, 100, 0)` mm; l'utilisateur
   indique avoir cliqué sur le coin, mais l'accrochage exact reste à confirmer à cause d'une superposition.
-  Trois captures de coins du haut affichent `(1200, 100, 3000)`, `(800, -100, 3000)` et
-  `(1200, -100, 3000)` mm; les accrochages et la référence de section restent à confirmer.
+  Quatre captures de coins du haut affichent `(1200, 100, 3000)`, `(800, -100, 3000)`,
+  `(1200, -100, 3000)` et `(800, 100, 3000)` mm; les accrochages et la référence de section
+  restent à confirmer.
 - P0-05 : marqueur retrouvé sur une pièce après sauvegarde et réouverture; exhaustivité de la
   recherche et stabilité générale des IDs non démontrées. Usage de l'attribut 2 en production
   non décidé. Le fichier P0-05 contient une pièce et n'est pas vide.
