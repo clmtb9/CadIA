@@ -19,15 +19,13 @@ Non validé : test réel de `RealCadwork` dans Cadwork 2026, fournisseur LLM, in
 `src/`, `src-tauri/` (sans `target/`, régénérable), `package.json`, `package-lock.json`, `index.html`, `svelte.config.js`, `tsconfig.json`, `vite.config.ts`, `README_LiteLLm.md`, `LiteLLM_Prompt.md`, `rustup-init.exe`. Copie vérifiée fichier par fichier (empreinte SHA-256, 85 fichiers, 0 écart). `node_modules/` et `src-tauri/target/` ont été supprimés sans copie.
 
 ## 3. Situation Git
-- **Dépôt distant** : `https://github.com/clmtb9/KeyCycle.git`, branche `main`. C'est le dépôt d'origine de KeyCycle, réutilisé pour CadIA : le nom du dépôt ne correspond donc pas au contenu actuel.
-- **Historique** : le distant contenait une copie parallèle de l'historique CadIA (mêmes commits, empreintes différentes), d'où un refus de push initial. Le local a été réaligné sur `origin/main` (sans push forcé), puis le commit `RealCadwork` a été ajouté dessus.
-- **Branche `backup-local-main`** (locale uniquement) : ancien historique local, conservé par précaution. Elle contient aussi des artefacts de build KeyCycle. À supprimer quand tu veux.
-- **Le dépôt contient encore l'historique KeyCycle** : les fichiers retirés restent récupérables via Git.
-- **Suppression** : la suppression des fichiers KeyCycle est faite dans la copie de travail et dans l'index Git.
+- **Dépôt CadIA** : `https://github.com/clmtb9/CadIA.git`, branche `main` (remote `origin` de ce dossier).
+- **Dépôt KeyCycle** : `https://github.com/clmtb9/KeyCycle`, restauré à son historique propre (`f57185b`) depuis `D:\Data\VS CODE\KeyCycle`. Le mélange CadIA/KeyCycle y est supprimé.
+- **Historique CadIA** : il contient encore d'anciens commits KeyCycle (avant `bc2e2a5`), puis les commits CadIA ; les fichiers KeyCycle y sont retirés par le dernier commit de nettoyage.
+- **Branche `backup-local-main`** (locale uniquement) : ancien historique local, avec des artefacts de build KeyCycle. À supprimer quand tu veux.
 
 ## 4. Points d'attention
-1. Prévoir un dépôt dédié à CadIA (ou renommer `KeyCycle`) pour lever l'ambiguïté.
-2. Lancer `pytest tests` et non `pytest` seul.
+1. Lancer `pytest tests` et non `pytest` seul.
 3. `docs/STATE.md` annonce « 16 tests » ; il y en a maintenant 17.
 4. `set_color` : `RealCadwork` attend un identifiant de couleur Cadwork (entier), `FakeCadwork` un RGB. À unifier dans le contrat.
 
