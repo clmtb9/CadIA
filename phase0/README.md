@@ -35,6 +35,16 @@ python phase0\P0-08\P0-08.py
 Cette commande locale ne teste pas l'intégration à Cadwork. Pour les essais Cadwork, sélectionner
 le fichier `.py` depuis le mécanisme de lancement identifié en P0-02.
 
+### Diagnostic d'export 2D
+
+`export_2d_diagnostic.py` est un essai limité, distinct d'un export final. Après confirmation
+explicite dans le script, il demande l'export natif de la vue visible vers le presse-papiers 2D
+n° 5, dont le contenu précédent est remplacé. L'export n'est pas limité automatiquement à la
+sélection : masquer manuellement les autres éléments dans une copie de test sauvegardée. L'appel
+ne confirme pas que le dessin a été créé; le vérifier dans Cadwork 2D. La conservation des
+couleurs, remplissages, opacité, noms et longueurs reste à vérifier. L'essai n'a pas été lancé
+dans Cadwork 2025.
+
 ## Essais et scripts
 
 | Essai | Script | Action |
