@@ -10,32 +10,14 @@ from unittest.mock import Mock
 import pytest
 
 
-@pytest.mark.parametrize(("confirmation", "ids", "expected"), [
-    ("", [42], False),
-    ("REMPLACER_PRESSE_PAPIERS_5", [], False),
-    ("REMPLACER_PRESSE_PAPIERS_5", [42], True),
-])
-def test_export_2d_diagnostic_requires_confirmation_and_selection(
-    confirmation, ids, expected, monkeypatch, capsys
-):
-    elements = ModuleType("element_controller")
+def test_export_2d_diagnostic_is_suspended(monkeypatch, capsys):
     shop = ModuleType("shop_drawing_controller")
-    elements.get_active_identifiable_element_ids = Mock(return_value=ids)
     shop.export_2d_hidden_lines_with_clipboard = Mock()
-    monkeypatch.setitem(sys.modules, "element_controller", elements)
     monkeypatch.setitem(sys.modules, "shop_drawing_controller", shop)
     script = Path(__file__).resolve().parents[1] / "phase0" / "export_2d_diagnostic.py"
-    main = runpy.run_path(str(script))["main"]
-    main.__globals__["CONFIRMATION"] = confirmation
-
-    main()
-
-    if expected:
-        shop.export_2d_hidden_lines_with_clipboard.assert_called_once_with(5, False)
-        assert "Résultat non confirmé" in capsys.readouterr().out
-    else:
-        shop.export_2d_hidden_lines_with_clipboard.assert_not_called()
-        assert "BLOQUÉ" in capsys.readouterr().out
+    runpy.run_path(str(script), run_name="__main__")
+    shop.export_2d_hidden_lines_with_clipboard.assert_not_called()
+    assert "BLOQUÉ" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
