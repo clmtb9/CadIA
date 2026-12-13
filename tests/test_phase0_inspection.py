@@ -561,6 +561,103 @@ def test_p0_08_tk_loop_reports_how_window_closed(
     assert expected in capsys.readouterr().out
 
 
+@pytest.fixture
+def tk_auto_script(transport_script, tmp_path, monkeypatch):
+    tkinter = ModuleType("tkinter")
+    root = Mock()
+    tkinter.Tk = Mock(return_value=root)
+    tkinter.Label = Mock()
+    monkeypatch.setitem(sys.modules, "tkinter", tkinter)
+    (tmp_path / "configuration.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_AUTO", "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="FENETRE_AUTO", DOSSIER_FICHIER=str(tmp_path))
+    return main, root, tmp_path
+
+
+def test_p0_08_tk_auto_responds_to_request_during_loop(tk_auto_script, capsys):
+    main, root, directory = tk_auto_script
+
+    def run_loop():
+        assert (directory / "plugin.pret").exists()
+        (directory / "demande.json").write_text(json.dumps({
+            "essai": "CADIA_P0_08_AUTO", "identifiant": "a" * 32,
+        }), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        callbacks = {call.args[0]: call.args[1] for call in root.after.call_args_list}
+        callbacks[200]()
+        callbacks[8000]()
+
+    root.mainloop.side_effect = run_loop
+    main()
+    assert json.loads((directory / "reponse.json").read_text(encoding="utf-8")) == {
+        "essai": "CADIA_P0_08_AUTO", "identifiant": "a" * 32, "reponse": "RECU",
+    }
+    assert (directory / "reponse.prete").exists()
+    root.destroy.assert_called_once_with()
+    assert "Demande automatique lue" in capsys.readouterr().out
+    with pytest.raises(FileExistsError):
+        main()
+
+
+def test_p0_08_tk_auto_rejects_mismatched_request_and_closes(tk_auto_script):
+    main, root, directory = tk_auto_script
+
+    def run_loop():
+        (directory / "demande.json").write_text(json.dumps({
+            "essai": "CADIA_P0_08_AUTO", "identifiant": "b" * 32,
+        }), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        root.after.call_args_list[0].args[1]()
+
+    root.mainloop.side_effect = run_loop
+    with pytest.raises(ValueError, match="ne correspond pas"):
+        main()
+    root.quit.assert_called_once_with()
+    root.destroy.assert_called_once_with()
+    assert not (directory / "reponse.prete").exists()
+
+
+def test_p0_08_tk_auto_reports_no_response_if_window_closes(tk_auto_script):
+    main, root, directory = tk_auto_script
+    root.mainloop.side_effect = lambda: root.protocol.call_args.args[1]()
+    with pytest.raises(TimeoutError, match="Aucune demande automatique"):
+        main()
+    root.destroy.assert_called_once_with()
+    assert not (directory / "reponse.prete").exists()
+
+
+def test_p0_08_auto_observer_sends_after_plugin_ready_and_checks_response(
+    tk_auto_script, monkeypatch, capsys
+):
+    main, _, directory = tk_auto_script
+
+    def simulate_plugin(_delay):
+        if not (directory / "plugin.pret").exists():
+            assert not (directory / "demande.json").exists()
+            (directory / "plugin.pret").touch()
+        elif (directory / "demande.prete").exists():
+            request = json.loads((directory / "demande.json").read_text(encoding="utf-8"))
+            response = dict(request, reponse="RECU")
+            (directory / "reponse.json").write_text(json.dumps(response), encoding="utf-8")
+            (directory / "reponse.prete").touch()
+
+    monkeypatch.setattr("time.sleep", simulate_plugin)
+    main.__globals__["_wait_for_tk_auto"](directory)
+    output = capsys.readouterr().out
+    assert "Demande déposée après préparation du plugin" in output
+    assert "Réponse automatique vérifiée" in output
+    with pytest.raises(FileExistsError):
+        main.__globals__["_wait_for_tk_auto"](directory)
+
+
+def test_p0_08_auto_observer_times_out_without_plugin(tk_auto_script):
+    main, _, directory = tk_auto_script
+    with pytest.raises(TimeoutError, match="Plugin non détecté"):
+        main.__globals__["_wait_for_tk_auto"](directory, start_timeout=0)
+
+
 def test_p0_08_thread_diagnostic_records_stages_without_overwriting(transport_script, tmp_path, monkeypatch):
     worker = transport_script["_thread_diagnostic_worker"]
     stages = transport_script["ETAPES_THREAD"]

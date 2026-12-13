@@ -197,6 +197,9 @@ Un essai de fenêtre Tk sans contrôleur ni transport s'est fermé par minuteur 
 pour une durée prévue de 3 secondes; l'utilisateur a pu tourner la vue. C'est une observation
 isolée et un délai maximal n'est pas garanti. La copie installée est revenue en mode `LOCAL` et a
 été vérifiée identique au dépôt.
+Un essai d'échange par fichier pendant une boucle Tk est préparé, sans contrôleur Cadwork ni code
+reçu; la fermeture prévue après 8 secondes peut prendre plus longtemps. Il n'a pas été installé ni
+testé dans Cadwork et exige un accord explicite avant installation et activation.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur

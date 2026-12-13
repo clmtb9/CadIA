@@ -93,8 +93,8 @@ def _test_thread():
     print("Aucun contrôleur Cadwork ni transport entre processus n'est testé.")
 
 
-def _read_file_request(directory, test_name="CADIA_P0_08_FICHIER"):
-    request = json.loads((directory / "demande.json").read_text(encoding="utf-8"))
+def _read_file_request(directory, test_name="CADIA_P0_08_FICHIER", filename="demande.json"):
+    request = json.loads((directory / filename).read_text(encoding="utf-8"))
     if not isinstance(request, dict) or set(request) != {"essai", "identifiant"}:
         raise ValueError("Format de demande invalide.")
     identifier = request["identifiant"]
@@ -209,6 +209,114 @@ def _test_tk_loop():
     print("Fin de la fenêtre :", outcome["closed"])
     print("Durée de la boucle (secondes) :", round(time.monotonic() - started, 3))
     print("Aucun contrôleur Cadwork, transport automatique ou autre fil n'est testé.")
+
+
+def _prepare_auto_test():
+    directory = Path(tempfile.mkdtemp(prefix="cadia_p0_08_auto_"))
+    request = {"essai": "CADIA_P0_08_AUTO", "identifiant": secrets.token_hex(16)}
+    with (directory / "configuration.json").open("x", encoding="utf-8") as file:
+        json.dump(request, file)
+    print("Dossier de l'essai :", directory)
+    print("Identifiant de l'essai :", request["identifiant"])
+    print("Processus externe (PID) :", os.getpid())
+    return directory
+
+
+def _test_tk_auto():
+    if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
+        raise ValueError("Dossier de l'essai automatique absent ou invalide.")
+    directory = Path(DOSSIER_FICHIER)
+    test_name = "CADIA_P0_08_AUTO"
+    identifier = _read_file_request(directory, test_name, "configuration.json")
+    if any((directory / name).exists() for name in (
+        "plugin.pret", "demande.json", "demande.prete", "reponse.json", "reponse.prete",
+    )):
+        raise FileExistsError("L'essai automatique a déjà commencé ou contient une réponse.")
+    import tkinter
+
+    root = tkinter.Tk()
+    outcome = {"closed": "non confirme", "answered": False, "error": None}
+
+    def close_window(reason):
+        outcome["closed"] = reason
+        root.quit()
+
+    def check_request():
+        try:
+            if not (directory / "demande.prete").exists():
+                root.after(200, check_request)
+                return
+            if _read_file_request(directory, test_name) != identifier:
+                raise ValueError("La demande automatique ne correspond pas à la configuration.")
+            response = {"essai": test_name, "identifiant": identifier, "reponse": "RECU"}
+            with (directory / "reponse.json").open("x", encoding="utf-8") as file:
+                json.dump(response, file)
+            with (directory / "reponse.prete").open("x", encoding="utf-8"):
+                pass
+            outcome["answered"] = True
+            print("Demande automatique lue et réponse écrite pendant la fenêtre.", flush=True)
+        except (OSError, ValueError) as error:
+            outcome["error"] = error
+            close_window("erreur")
+
+    try:
+        root.title("CadIA P0-08 - échange automatique")
+        root.geometry("360x120")
+        tkinter.Label(
+            root, text="Essai automatique de 8 secondes.\nEssayez de tourner la vue Cadwork.",
+            padx=12, pady=12,
+        ).pack()
+        root.protocol("WM_DELETE_WINDOW", lambda: close_window("utilisateur"))
+        root.after(200, check_request)
+        root.after(8000, lambda: close_window("minuteur"))
+        with (directory / "plugin.pret").open("x", encoding="utf-8"):
+            pass
+        print("Fenêtre prête : attente automatique; essayez de tourner la vue.", flush=True)
+        started = time.monotonic()
+        root.mainloop()
+        print("Fin de la fenêtre :", outcome["closed"])
+        print("Durée de la boucle (secondes) :", round(time.monotonic() - started, 3))
+    finally:
+        root.destroy()
+    if outcome["error"] is not None:
+        raise outcome["error"]
+    if not outcome["answered"]:
+        raise TimeoutError("Aucune demande automatique traitée avant la fin de la fenêtre.")
+    print("Aucun contrôleur Cadwork, autre fil ou code reçu n'a été exécuté.")
+    print("La réponse doit être vérifiée par le processus externe.")
+
+
+def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30):
+    test_name = "CADIA_P0_08_AUTO"
+    identifier = _read_file_request(directory, test_name, "configuration.json")
+    if any((directory / name).exists() for name in (
+        "plugin.pret", "demande.json", "demande.prete", "reponse.json", "reponse.prete",
+    )):
+        raise FileExistsError("L'essai automatique a déjà commencé.")
+    print("Attente du plugin : 15 minutes au maximum.", flush=True)
+    deadline = time.monotonic() + start_timeout
+    while not (directory / "plugin.pret").exists():
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Plugin non détecté avant le délai.")
+        time.sleep(0.1)
+    request = {"essai": test_name, "identifiant": identifier}
+    started = time.monotonic()
+    with (directory / "demande.json").open("x", encoding="utf-8") as file:
+        json.dump(request, file)
+    with (directory / "demande.prete").open("x", encoding="utf-8"):
+        pass
+    print("Demande déposée après préparation du plugin.", flush=True)
+    deadline = time.monotonic() + response_timeout
+    while not (directory / "reponse.prete").exists():
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Aucune réponse automatique complète avant le délai.")
+        time.sleep(0.1)
+    response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
+    if response != {"essai": test_name, "identifiant": identifier, "reponse": "RECU"}:
+        raise ValueError("Réponse automatique invalide ou différente de la demande.")
+    print("Réponse automatique vérifiée pour l'identifiant :", identifier)
+    print("Temps externe depuis le dépôt de la demande (ms) :", round((time.monotonic() - started) * 1000, 3))
+    print("Un seul essai; contrôleurs Cadwork et sécurité du transport non vérifiés.")
 
 
 def _wait_for_thread_diagnostic(directory, start_timeout=900, observation_timeout=10):
@@ -610,6 +718,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FENETRE_AUTO":
+        _test_tk_auto()
+        return
     if ESSAI == "FENETRE_TK":
         _test_tk_loop()
         return
@@ -643,7 +754,7 @@ def main():
     if ESSAI != "LOCAL":
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
               "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
-              "FICHIER_SUPPRESSION ou FENETRE_TK.")
+              "FICHIER_SUPPRESSION, FENETRE_TK ou FENETRE_AUTO.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -685,7 +796,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--p0-08-attendre-suppression":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto":
+        _wait_for_tk_auto(_prepare_auto_test())
+    elif len(sys.argv) == 3 and sys.argv[1] == "--p0-08-attendre-suppression":
         _wait_for_file_response(
             _prepare_delete_test(Path(sys.argv[2])),
             "CADIA_P0_08_SUPPRESSION",
