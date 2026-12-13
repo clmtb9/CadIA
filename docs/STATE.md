@@ -208,6 +208,8 @@ Python que le plugin; l'utilisateur confirme les dimensions et la rotation de la
 Le temps externe observé est `312,0 ms` pour un essai; la fenêtre s'est fermée après `8,031 s`.
 La sûreté générale des contrôleurs dans ce contexte n'est pas établie. La copie installée est
 revenue en mode `LOCAL`, dossier vidé et identique au dépôt.
+Un essai de trois lectures automatiques successives pendant une fenêtre unique est préparé; il n'a
+pas été installé ni testé dans Cadwork et exige un accord explicite avant installation et activation.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur

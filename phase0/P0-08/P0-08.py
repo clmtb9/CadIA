@@ -222,21 +222,38 @@ def _prepare_auto_test(test_name="CADIA_P0_08_AUTO"):
     return directory
 
 
-def _test_tk_auto(read_piece=False):
+def _auto_test_name(read_piece, repetitions):
+    if repetitions == 3 and read_piece:
+        return "CADIA_P0_08_AUTO_LECTURES"
+    if repetitions == 1:
+        return "CADIA_P0_08_AUTO_LECTURE" if read_piece else "CADIA_P0_08_AUTO"
+    raise ValueError("Nombre de demandes automatiques invalide.")
+
+
+def _auto_file_names(index, repetitions):
+    suffix = "_{:02d}".format(index) if repetitions > 1 else ""
+    return (
+        "demande{}.json".format(suffix), "demande{}.prete".format(suffix),
+        "reponse{}.json".format(suffix), "reponse{}.prete".format(suffix),
+    )
+
+
+def _test_tk_auto(read_piece=False, repetitions=1):
     if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
         raise ValueError("Dossier de l'essai automatique absent ou invalide.")
     directory = Path(DOSSIER_FICHIER)
-    test_name = "CADIA_P0_08_AUTO_LECTURE" if read_piece else "CADIA_P0_08_AUTO"
+    test_name = _auto_test_name(read_piece, repetitions)
     identifier = _read_file_request(directory, test_name, "configuration.json")
-    if any((directory / name).exists() for name in (
-        "plugin.pret", "demande.json", "demande.prete", "reponse.json", "reponse.prete",
-    )):
+    names = ["plugin.pret"]
+    for index in range(1, repetitions + 1):
+        names.extend(_auto_file_names(index, repetitions))
+    if any((directory / name).exists() for name in names):
         raise FileExistsError("L'essai automatique a déjà commencé ou contient une réponse.")
     import tkinter
 
     plugin_thread = threading.get_ident()
     root = tkinter.Tk()
-    outcome = {"closed": "non confirme", "answered": False, "error": None}
+    outcome = {"closed": "non confirme", "count": 0, "last_read": None, "error": None}
 
     def close_window(reason):
         outcome["closed"] = reason
@@ -244,10 +261,12 @@ def _test_tk_auto(read_piece=False):
 
     def check_request():
         try:
-            if not (directory / "demande.prete").exists():
+            index = outcome["count"] + 1
+            request_file, request_ready, response_file, response_ready = _auto_file_names(index, repetitions)
+            if not (directory / request_ready).exists():
                 root.after(200, check_request)
                 return
-            if _read_file_request(directory, test_name) != identifier:
+            if _read_file_request(directory, test_name, request_file) != identifier:
                 raise ValueError("La demande automatique ne correspond pas à la configuration.")
             response = {"essai": test_name, "identifiant": identifier, "reponse": "RECU"}
             if read_piece:
@@ -255,14 +274,26 @@ def _test_tk_auto(read_piece=False):
                     raise RuntimeError("La lecture n'est pas exécutée dans le fil du plugin.")
                 print("Début de la lecture automatique; ne manipulez pas la vue.", flush=True)
                 element_id, dimensions = _read_selected_dimensions()
+                current_read = (element_id, dimensions)
+                if outcome["last_read"] is not None and current_read != outcome["last_read"]:
+                    raise ValueError("Pièce ou dimensions modifiées entre les lectures; arrêt.")
+                outcome["last_read"] = current_read
                 response.update(element_id=element_id, dimensions_mm=dimensions)
-                print("Lecture automatique terminée :", element_id, dimensions, flush=True)
-            with (directory / "reponse.json").open("x", encoding="utf-8") as file:
+                if repetitions > 1:
+                    print("Lecture {} sur {} terminée :".format(index, repetitions),
+                          element_id, dimensions, flush=True)
+                else:
+                    print("Lecture automatique terminée :", element_id, dimensions, flush=True)
+            with (directory / response_file).open("x", encoding="utf-8") as file:
                 json.dump(response, file)
-            with (directory / "reponse.prete").open("x", encoding="utf-8"):
+            with (directory / response_ready).open("x", encoding="utf-8"):
                 pass
-            outcome["answered"] = True
+            outcome["count"] += 1
             print("Demande automatique lue et réponse écrite pendant la fenêtre.", flush=True)
+            if outcome["count"] < repetitions:
+                root.after(200, check_request)
+            elif repetitions > 1:
+                print("Les 3 lectures sont terminées; vous pouvez tourner la vue.", flush=True)
         except (OSError, ValueError, RuntimeError, TypeError) as error:
             outcome["error"] = error
             close_window("erreur")
@@ -271,17 +302,18 @@ def _test_tk_auto(read_piece=False):
         root.title("CadIA P0-08 - échange automatique")
         root.geometry("360x120")
         instructions = (
-            "Attendez la fin de la lecture dans la console,\npuis essayez de tourner la vue."
-            if read_piece else
-            "Essai automatique de 8 secondes.\nEssayez de tourner la vue Cadwork."
+            "Attendez la fin des lectures dans la console,\npuis essayez de tourner la vue."
+            if read_piece else "Essai automatique de 8 secondes.\nEssayez de tourner la vue Cadwork."
         )
         tkinter.Label(root, text=instructions, padx=12, pady=12).pack()
         root.protocol("WM_DELETE_WINDOW", lambda: close_window("utilisateur"))
         root.after(200, check_request)
-        root.after(8000, lambda: close_window("minuteur"))
+        root.after(15000 if repetitions > 1 else 8000, lambda: close_window("minuteur"))
         with (directory / "plugin.pret").open("x", encoding="utf-8"):
             pass
-        if read_piece:
+        if repetitions > 1:
+            print("Fenêtre prête : attendez la fin des 3 lectures avant de tourner la vue.", flush=True)
+        elif read_piece:
             print("Fenêtre prête : attendez la fin de la lecture avant de tourner la vue.", flush=True)
         else:
             print("Fenêtre prête : attente automatique; essayez de tourner la vue.", flush=True)
@@ -293,8 +325,8 @@ def _test_tk_auto(read_piece=False):
         root.destroy()
     if outcome["error"] is not None:
         raise outcome["error"]
-    if not outcome["answered"]:
-        raise TimeoutError("Aucune demande automatique traitée avant la fin de la fenêtre.")
+    if outcome["count"] != repetitions:
+        raise TimeoutError("Demandes automatiques incomplètes avant la fin de la fenêtre.")
     if read_piece:
         print("Lecture seule dans le fil du plugin; aucun code reçu n'a été exécuté.")
     else:
@@ -302,12 +334,13 @@ def _test_tk_auto(read_piece=False):
     print("La réponse doit être vérifiée par le processus externe.")
 
 
-def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30, read_piece=False):
-    test_name = "CADIA_P0_08_AUTO_LECTURE" if read_piece else "CADIA_P0_08_AUTO"
+def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30, read_piece=False, repetitions=1):
+    test_name = _auto_test_name(read_piece, repetitions)
     identifier = _read_file_request(directory, test_name, "configuration.json")
-    if any((directory / name).exists() for name in (
-        "plugin.pret", "demande.json", "demande.prete", "reponse.json", "reponse.prete",
-    )):
+    names = ["plugin.pret"]
+    for index in range(1, repetitions + 1):
+        names.extend(_auto_file_names(index, repetitions))
+    if any((directory / name).exists() for name in names):
         raise FileExistsError("L'essai automatique a déjà commencé.")
     print("Attente du plugin : 15 minutes au maximum.", flush=True)
     deadline = time.monotonic() + start_timeout
@@ -315,34 +348,43 @@ def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30, read_pi
         if time.monotonic() >= deadline:
             raise TimeoutError("Plugin non détecté avant le délai.")
         time.sleep(0.1)
-    request = {"essai": test_name, "identifiant": identifier}
-    started = time.monotonic()
-    with (directory / "demande.json").open("x", encoding="utf-8") as file:
-        json.dump(request, file)
-    with (directory / "demande.prete").open("x", encoding="utf-8"):
-        pass
-    print("Demande déposée après préparation du plugin.", flush=True)
-    deadline = time.monotonic() + response_timeout
-    while not (directory / "reponse.prete").exists():
-        if time.monotonic() >= deadline:
-            raise TimeoutError("Aucune réponse automatique complète avant le délai.")
-        time.sleep(0.1)
-    response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
-    expected_keys = {"essai", "identifiant", "reponse"}
+    previous_read = None
+    for index in range(1, repetitions + 1):
+        request_file, request_ready, response_file, response_ready = _auto_file_names(index, repetitions)
+        request = {"essai": test_name, "identifiant": identifier}
+        started = time.monotonic()
+        with (directory / request_file).open("x", encoding="utf-8") as file:
+            json.dump(request, file)
+        with (directory / request_ready).open("x", encoding="utf-8"):
+            pass
+        print("Demande déposée après préparation du plugin :", index, flush=True)
+        deadline = time.monotonic() + response_timeout
+        while not (directory / response_ready).exists():
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Aucune réponse automatique complète avant le délai.")
+            time.sleep(0.1)
+        response = json.loads((directory / response_file).read_text(encoding="utf-8"))
+        expected_keys = {"essai", "identifiant", "reponse"}
+        if read_piece:
+            expected_keys.update(("element_id", "dimensions_mm"))
+        if (not isinstance(response, dict) or set(response) != expected_keys
+                or response["essai"] != test_name or response["identifiant"] != identifier
+                or response["reponse"] != "RECU"):
+            raise ValueError("Réponse automatique invalide ou différente de la demande.")
+        if read_piece:
+            _validate_element_dimensions(response["element_id"], response["dimensions_mm"])
+            current_read = (response["element_id"], response["dimensions_mm"])
+            if previous_read is not None and current_read != previous_read:
+                raise ValueError("Pièce ou dimensions différentes entre les réponses.")
+            previous_read = current_read
+            print("ID pièce :", response["element_id"], "; dimensions en mm :", response["dimensions_mm"])
+            print("Comparez les dimensions aux propriétés affichées dans Cadwork.")
+        print("Réponse automatique vérifiée pour l'identifiant :", identifier)
+        print("Temps externe depuis le dépôt de la demande (ms) :", round((time.monotonic() - started) * 1000, 3))
+        if index < repetitions:
+            time.sleep(1)
     if read_piece:
-        expected_keys.update(("element_id", "dimensions_mm"))
-    if (not isinstance(response, dict) or set(response) != expected_keys
-            or response["essai"] != test_name or response["identifiant"] != identifier
-            or response["reponse"] != "RECU"):
-        raise ValueError("Réponse automatique invalide ou différente de la demande.")
-    if read_piece:
-        _validate_element_dimensions(response["element_id"], response["dimensions_mm"])
-        print("ID pièce :", response["element_id"], "; dimensions en mm :", response["dimensions_mm"])
-        print("Comparez les dimensions aux propriétés affichées dans Cadwork.")
-    print("Réponse automatique vérifiée pour l'identifiant :", identifier)
-    print("Temps externe depuis le dépôt de la demande (ms) :", round((time.monotonic() - started) * 1000, 3))
-    if read_piece:
-        print("Un seul essai de lecture; sûreté générale et sécurité du transport non vérifiées.")
+        print("{} lecture(s); sûreté générale et sécurité du transport non vérifiées.".format(repetitions))
     else:
         print("Un seul essai; contrôleurs Cadwork et sécurité du transport non vérifiés.")
 
@@ -753,6 +795,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FENETRE_AUTO_LECTURES":
+        _test_tk_auto(read_piece=True, repetitions=3)
+        return
     if ESSAI == "FENETRE_AUTO_LECTURE":
         _test_tk_auto(read_piece=True)
         return
@@ -792,7 +837,8 @@ def main():
     if ESSAI != "LOCAL":
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
               "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
-              "FICHIER_SUPPRESSION, FENETRE_TK, FENETRE_AUTO ou FENETRE_AUTO_LECTURE.")
+              "FICHIER_SUPPRESSION, FENETRE_TK, FENETRE_AUTO, FENETRE_AUTO_LECTURE "
+              "ou FENETRE_AUTO_LECTURES.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -834,7 +880,11 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-lecture":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-lectures":
+        _wait_for_tk_auto(
+            _prepare_auto_test("CADIA_P0_08_AUTO_LECTURES"), read_piece=True, repetitions=3,
+        )
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-lecture":
         _wait_for_tk_auto(_prepare_auto_test("CADIA_P0_08_AUTO_LECTURE"), read_piece=True)
     elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto":
         _wait_for_tk_auto(_prepare_auto_test())

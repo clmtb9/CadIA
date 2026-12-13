@@ -622,7 +622,7 @@ def test_p0_08_tk_auto_rejects_mismatched_request_and_closes(tk_auto_script):
 def test_p0_08_tk_auto_reports_no_response_if_window_closes(tk_auto_script):
     main, root, directory = tk_auto_script
     root.mainloop.side_effect = lambda: root.protocol.call_args.args[1]()
-    with pytest.raises(TimeoutError, match="Aucune demande automatique"):
+    with pytest.raises(TimeoutError, match="Demandes automatiques incomplètes"):
         main()
     root.destroy.assert_called_once_with()
     assert not (directory / "reponse.prete").exists()
@@ -696,6 +696,49 @@ def test_p0_08_tk_auto_read_rejects_different_thread(tk_auto_script, monkeypatch
     assert not (directory / "reponse.prete").exists()
 
 
+@pytest.mark.parametrize("change_last", [False, True])
+def test_p0_08_tk_auto_processes_repeated_reads_and_rejects_changed_piece(
+    tk_auto_script, monkeypatch, change_last
+):
+    main, root, directory = tk_auto_script
+    test_name = "CADIA_P0_08_AUTO_LECTURES"
+    (directory / "configuration.json").write_text(json.dumps({
+        "essai": test_name, "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    elements = ModuleType("element_controller")
+    elements.get_active_identifiable_element_ids = Mock(side_effect=[[10], [10], [11] if change_last else [10]])
+    geometry = ModuleType("geometry_controller")
+    geometry.get_width = Mock(return_value=100.0)
+    geometry.get_height = Mock(return_value=200.0)
+    geometry.get_length = Mock(return_value=1500.0)
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "geometry_controller", geometry)
+    main.__globals__["ESSAI"] = "FENETRE_AUTO_LECTURES"
+
+    def run_loop():
+        timer = root.after.call_args_list[1].args[1]
+        for index in range(1, 4):
+            (directory / f"demande_{index:02}.json").write_text(json.dumps({
+                "essai": test_name, "identifiant": "a" * 32,
+            }), encoding="utf-8")
+            (directory / f"demande_{index:02}.prete").touch()
+            callback = root.after.call_args_list[0 if index == 1 else -1].args[1]
+            callback()
+        if not change_last:
+            timer()
+
+    root.mainloop.side_effect = run_loop
+    if change_last:
+        with pytest.raises(ValueError, match="modifiées entre les lectures"):
+            main()
+        assert not (directory / "reponse_03.prete").exists()
+    else:
+        main()
+        assert all((directory / f"reponse_{index:02}.prete").exists() for index in range(1, 4))
+        assert root.after.call_args_list[1].args[0] == 15000
+    root.destroy.assert_called_once_with()
+
+
 def test_p0_08_auto_observer_sends_after_plugin_ready_and_checks_response(
     tk_auto_script, monkeypatch, capsys
 ):
@@ -747,6 +790,43 @@ def test_p0_08_auto_read_observer_validates_response(tk_auto_script, monkeypatch
     else:
         with pytest.raises(ValueError, match="dimensions"):
             wait(directory, read_piece=True)
+
+
+@pytest.mark.parametrize("different_last", [False, True])
+def test_p0_08_auto_observer_verifies_all_repeated_reads(
+    tk_auto_script, monkeypatch, capsys, different_last
+):
+    main, _, directory = tk_auto_script
+    test_name = "CADIA_P0_08_AUTO_LECTURES"
+    (directory / "configuration.json").write_text(json.dumps({
+        "essai": test_name, "identifiant": "a" * 32,
+    }), encoding="utf-8")
+
+    def simulate_plugin(_delay):
+        if not (directory / "plugin.pret").exists():
+            (directory / "plugin.pret").touch()
+            return
+        for index in range(1, 4):
+            if (directory / f"demande_{index:02}.prete").exists() and not (
+                directory / f"reponse_{index:02}.prete"
+            ).exists():
+                response = {
+                    "essai": test_name, "identifiant": "a" * 32, "reponse": "RECU",
+                    "element_id": 11 if different_last and index == 3 else 10,
+                    "dimensions_mm": {"largeur": 100.0, "hauteur": 200.0, "longueur": 1500.0},
+                }
+                (directory / f"reponse_{index:02}.json").write_text(json.dumps(response), encoding="utf-8")
+                (directory / f"reponse_{index:02}.prete").touch()
+                return
+
+    monkeypatch.setattr("time.sleep", simulate_plugin)
+    wait = main.__globals__["_wait_for_tk_auto"]
+    if different_last:
+        with pytest.raises(ValueError, match="différentes entre les réponses"):
+            wait(directory, read_piece=True, repetitions=3)
+    else:
+        wait(directory, read_piece=True, repetitions=3)
+        assert capsys.readouterr().out.count("Réponse automatique vérifiée") == 3
 
 
 def test_p0_08_auto_observer_times_out_without_plugin(tk_auto_script):
