@@ -74,5 +74,8 @@ et types TypeScript se régénèrent avec `python -m contracts.generate` ; les t
 qu'ils correspondent aux modèles Python.
 Le modèle Python refuse un statut `approved` sans hash, signataire et signature renseignés ;
 le plan et son approbation ne peuvent pas être réaffectés directement. Ce contrôle vérifie
-uniquement la présence des données, pas leur validité ni leur expiration ; il n'est pas
-exprimé par le schéma JSON généré et ne remplace pas les contrôles métier et de sécurité.
+uniquement la présence des données, pas leur validité ni leur expiration. Il est également
+exprimé dans le schéma JSON généré (JSON Schema 2020-12), mais pas dans les types TypeScript,
+qui ne vérifient pas cette condition. D'autres règles Python, notamment celles des résultats,
+des messages et de la géométrie, ne sont pas toutes exprimées par le schéma JSON. Ces contrats
+ne remplacent pas les contrôles métier et de sécurité.

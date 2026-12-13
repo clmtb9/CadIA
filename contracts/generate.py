@@ -39,6 +39,7 @@ def typescript_type(schema: dict[str, Any]) -> str:
 
 def generate() -> tuple[str, str]:
     schema = ContractSchemas.model_json_schema()
+    schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     schema_json = json.dumps(schema, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     definitions = schema["$defs"]
     lines = ["// Généré par python -m contracts.generate. Ne pas modifier manuellement."]

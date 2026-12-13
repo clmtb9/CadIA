@@ -5,6 +5,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from contracts.beam import BeamCreateContract
 
+# Match Python's str.strip() whitespace rather than ECMAScript's different \s set.
+_NON_BLANK_PATTERN = (
+    r"[^\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680"
+    r"\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
+)
+
 
 class ContractModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -29,7 +35,28 @@ class Operation(ContractModel):
 
 
 class Plan(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={
+            "allOf": [{
+                "if": {"properties": {"status": {"const": "approved"}}, "required": ["status"]},
+                "then": {
+                    "required": ["plan_hash", "approval"],
+                    "properties": {
+                        "plan_hash": {"type": "string", "pattern": _NON_BLANK_PATTERN},
+                        "approval": {
+                            "type": "object",
+                            "properties": {
+                                "approved_by": {"type": "string", "pattern": _NON_BLANK_PATTERN},
+                                "signature": {"type": "string", "pattern": _NON_BLANK_PATTERN},
+                            },
+                        },
+                    },
+                },
+            }],
+        },
+    )
 
     schema_version: Literal["2.0.0"] = "2.0.0"
     plan_id: str = Field(min_length=1)

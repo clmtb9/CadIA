@@ -1,6 +1,9 @@
-import pytest
+import json
 from datetime import datetime, timezone
 from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import ValidationError
 
 from contracts.beam import BeamCreateContract, Point3DModel
@@ -97,6 +100,65 @@ def test_approved_plan_requires_hash_and_nonempty_approval():
     with pytest.raises(ValidationError):
         draft.status = "approved"
     assert draft.status == "draft"
+
+
+def test_generated_json_schema_matches_approved_plan_presence_rules():
+    beam = BeamCreateContract(width=100, height=200, p1=Point3DModel(),
+                              p2=Point3DModel(x=1000), p3=Point3DModel(z=1))
+    operation = Operation(operation_id="op", idempotency_key="p:op", parameters=beam)
+    approval = Approval(approved_by="user", approved_at=datetime.now(timezone.utc),
+                        expires_at=datetime.now(timezone.utc), signature="signature")
+    base = {"plan_id": "p", "project_id": "project", "operations": [operation.model_dump(mode="json")]}
+    approval_data = approval.model_dump(mode="json")
+    cases = [
+        ({**base}, True),
+        ({**base, "status": "draft", "plan_hash": None, "approval": None}, True),
+        ({**base, "status": "draft", "plan_hash": " ", "approval": approval_data}, True),
+        ({**base, "status": "approved"}, False),
+        ({**base, "status": "approved", "plan_hash": "hash"}, False),
+        ({**base, "status": "approved", "approval": approval_data}, False),
+        ({**base, "status": "approved", "plan_hash": None, "approval": approval_data}, False),
+        ({**base, "status": "approved", "plan_hash": "", "approval": approval_data}, False),
+        ({**base, "status": "approved", "plan_hash": " \t", "approval": approval_data}, False),
+        ({**base, "status": "approved", "plan_hash": "\u0085", "approval": approval_data}, False),
+        ({**base, "status": "approved", "plan_hash": "hash", "approval": None}, False),
+        ({**base, "status": "approved", "plan_hash": "hash",
+          "approval": {key: value for key, value in approval_data.items() if key != "signature"}}, False),
+        ({**base, "status": "approved", "plan_hash": "hash",
+          "approval": {key: value for key, value in approval_data.items() if key != "approved_by"}}, False),
+        ({**base, "status": "approved", "plan_hash": "hash",
+          "approval": {**approval_data, "approved_by": "\u001c"}}, False),
+        ({**base, "status": "approved", "plan_hash": "hash",
+          "approval": {**approval_data, "signature": ""}}, False),
+        ({**base, "status": "approved", "plan_hash": "\ufeff", "approval": approval_data}, True),
+        ({**base, "status": "approved", "plan_hash": "hash", "approval": approval_data}, True),
+    ]
+    schema_path = Path(__file__).resolve().parents[1] / "contracts" / "generated" / "protocol.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    full_validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    plan_schema = {"$ref": "#/$defs/Plan", "$defs": schema["$defs"]}
+    Draft202012Validator.check_schema(plan_schema)
+    validator = Draft202012Validator(plan_schema, format_checker=FormatChecker())
+    standalone_schema = Plan.model_json_schema()
+    Draft202012Validator.check_schema(standalone_schema)
+    standalone_validator = Draft202012Validator(standalone_schema, format_checker=FormatChecker())
+    for data, expected in cases:
+        assert validator.is_valid(data) == expected
+        assert standalone_validator.is_valid(data) == expected
+        envelope = {
+            "message": {"message_id": "m", "correlation_id": "c", "type": "plan",
+                        "sent_at": "2026-12-13T20:00:00Z", "payload": data},
+            "plan": data,
+            "result": {"operation_id": "op", "status": "failed", "error_code": "E_VALIDATION_FAILED"},
+        }
+        assert full_validator.is_valid(envelope) == expected
+        try:
+            Plan.model_validate(data)
+            python_valid = True
+        except ValidationError:
+            python_valid = False
+        assert python_valid == expected
 
 
 def test_generated_contracts_are_up_to_date():

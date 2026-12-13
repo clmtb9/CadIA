@@ -184,9 +184,9 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   inclinées/verticales dans les deux sens.
 - Une section supérieure à la longueur produit l'avertissement non bloquant
   `W_SECTION_EXCEEDS_LENGTH` en validation, exécution et journal de simulation.
-- Un plan Python déclaré `approved` exige un hash, un signataire et une signature renseignés.
-  Leur authenticité et leur expiration ne sont pas contrôlées ; cette règle de présence
-  n'est pas exprimée dans le schéma JSON généré.
+- Un plan déclaré `approved` exige un hash, un signataire et une signature renseignés dans le
+  modèle Python et le schéma JSON généré. Les types TypeScript ne vérifient pas cette condition ;
+  l'authenticité et l'expiration ne sont pas contrôlées.
 - Deux propriétés de collision (symétrie et translation commune) sont testées avec
   Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
 - Filtrage géométrique des collisions : `python -m tests.benchmark_collision` mesure trois
