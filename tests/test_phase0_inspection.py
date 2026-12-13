@@ -756,6 +756,117 @@ def test_p0_08_create_verifier_rejects_mismatched_marker(file_create_script):
 
 
 @pytest.fixture
+def file_delete_script(transport_script, tmp_path, monkeypatch):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
+    elements.get_all_identifiable_element_ids = Mock(side_effect=[[10], []])
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10])
+    elements.delete_elements = Mock()
+    attributes.get_user_attribute = Mock(return_value="cadia:CADIA_TEST:" + "a" * 32)
+    geometry.get_width = Mock(return_value=100.0)
+    geometry.get_height = Mock(return_value=200.0)
+    geometry.get_length = Mock(return_value=1500.0)
+    for module in (elements, attributes, geometry):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    (tmp_path / "demande.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_SUPPRESSION", "identifiant": "b" * 32,
+        "creation": "a" * 32, "element_id": 10,
+    }), encoding="utf-8")
+    main = transport_script["main"]
+    main.__globals__.update(
+        ESSAI="FICHIER_SUPPRESSION", DOSSIER_FICHIER=str(tmp_path),
+        CONFIRMATION_SUPPRESSION="SUPPRIMER_PIECE_TEST_CONFIRME",
+    )
+    return main, transport_script["_verify_file_delete"], elements, attributes, geometry, tmp_path
+
+
+def test_p0_08_delete_verifies_selected_marked_piece_and_absent_id(file_delete_script):
+    main, verify, elements, _, _, directory = file_delete_script
+    main()
+    verify(directory)
+    elements.delete_elements.assert_called_once_with([10])
+    assert (directory / "suppression.demarree").read_text(encoding="utf-8") == "b" * 32
+    assert (directory / "reponse.prete").read_text(encoding="utf-8") == "b" * 32
+    with pytest.raises(FileExistsError):
+        main()
+    elements.delete_elements.assert_called_once()
+
+
+@pytest.mark.parametrize("reason", [
+    "confirmation", "other_elements", "selection", "marker", "dimensions", "claimed", "bad_request",
+])
+def test_p0_08_delete_rejects_unsafe_preconditions(file_delete_script, reason):
+    main, _, elements, attributes, geometry, directory = file_delete_script
+    if reason == "confirmation":
+        main.__globals__["CONFIRMATION_SUPPRESSION"] = ""
+    elif reason == "other_elements":
+        elements.get_all_identifiable_element_ids.side_effect = [[10, 11]]
+    elif reason == "selection":
+        elements.get_active_identifiable_element_ids.return_value = [11]
+    elif reason == "marker":
+        attributes.get_user_attribute.return_value = "autre"
+    elif reason == "dimensions":
+        geometry.get_length.return_value = 1400.0
+    elif reason == "claimed":
+        (directory / "suppression.demarree").write_text("b" * 32, encoding="utf-8")
+    else:
+        (directory / "demande.json").write_text("{}", encoding="utf-8")
+    with pytest.raises((ValueError, FileExistsError)):
+        main()
+    elements.delete_elements.assert_not_called()
+    assert not (directory / "reponse.prete").exists()
+
+
+def test_p0_08_delete_does_not_claim_success_if_id_remains(file_delete_script):
+    main, _, elements, _, _, directory = file_delete_script
+    elements.get_all_identifiable_element_ids.side_effect = [[10], [10]]
+    with pytest.raises(RuntimeError, match="ID encore identifiable"):
+        main()
+    elements.delete_elements.assert_called_once_with([10])
+    assert (directory / "suppression.demarree").exists()
+    assert not (directory / "reponse.prete").exists()
+
+
+def test_p0_08_delete_verifier_rejects_mismatched_response(file_delete_script):
+    main, verify, _, _, _, directory = file_delete_script
+    main()
+    response_path = directory / "reponse.json"
+    response = json.loads(response_path.read_text(encoding="utf-8"))
+    response["element_id"] = 11
+    response_path.write_text(json.dumps(response), encoding="utf-8")
+    with pytest.raises(ValueError, match="Réponse de suppression invalide"):
+        verify(directory)
+
+
+def test_p0_08_external_delete_wait_checks_completed_response(file_delete_script, monkeypatch, capsys):
+    main, verify, _, _, _, directory = file_delete_script
+    monkeypatch.setattr("time.sleep", lambda _: main())
+    main.__globals__["_wait_for_file_response"](
+        directory, "CADIA_P0_08_SUPPRESSION", verify,
+        read_request=main.__globals__["_read_delete_identifier"],
+    )
+    assert "Réponse de suppression vérifiée" in capsys.readouterr().out
+
+
+def test_p0_08_delete_request_uses_verified_creation(file_create_script, monkeypatch, tmp_path):
+    main, _, _, _, _, creation_directory = file_create_script
+    main()
+    make_directory = Mock(return_value=str(tmp_path / "suppression"))
+    (tmp_path / "suppression").mkdir()
+    monkeypatch.setattr("tempfile.mkdtemp", make_directory)
+    delete_directory = main.__globals__["_prepare_delete_test"](creation_directory)
+    request = json.loads((delete_directory / "demande.json").read_text(encoding="utf-8"))
+    assert request["creation"] == "a" * 32
+    assert request["element_id"] == 10
+    assert request["essai"] == "CADIA_P0_08_SUPPRESSION"
+    (creation_directory / "reponse.prete").write_text("mauvais", encoding="utf-8")
+    with pytest.raises(ValueError, match="Confirmation de création invalide"):
+        main.__globals__["_prepare_delete_test"](creation_directory)
+    make_directory.assert_called_once()
+
+
+@pytest.fixture
 def file_read_script(transport_script, tmp_path, monkeypatch):
     elements = ModuleType("element_controller")
     geometry = ModuleType("geometry_controller")

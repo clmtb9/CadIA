@@ -21,6 +21,7 @@ PYTHON_EXTERNE = ""
 ATTENTE_SECONDES = 0
 DOSSIER_FICHIER = ""
 CONFIRMATION_CREATION = ""
+CONFIRMATION_SUPPRESSION = ""
 ETAPES_THREAD = ("demarre", "apres_1s", "apres_3s", "apres_6s")
 
 
@@ -386,8 +387,111 @@ def _verify_file_create(directory):
     print("Aucune suppression n'a été effectuée.")
 
 
-def _wait_for_file_response(directory, test_name, verify, timeout=900):
-    identifier = _read_file_request(directory, test_name)
+def _read_delete_request(directory):
+    request = json.loads((directory / "demande.json").read_text(encoding="utf-8"))
+    if not isinstance(request, dict) or set(request) != {
+        "essai", "identifiant", "creation", "element_id"
+    } or request["essai"] != "CADIA_P0_08_SUPPRESSION":
+        raise ValueError("Format de demande de suppression invalide.")
+    for key in ("identifiant", "creation"):
+        value = request[key]
+        if (not isinstance(value, str) or len(value) != 32
+                or any(character not in "0123456789abcdef" for character in value)):
+            raise ValueError("Identifiant de demande de suppression invalide.")
+    if type(request["element_id"]) is not int or request["element_id"] <= 0:
+        raise ValueError("ID de pièce à supprimer invalide.")
+    return request
+
+
+def _prepare_delete_test(creation_directory):
+    creation_id = _read_file_request(creation_directory, "CADIA_P0_08_CREATION")
+    if (creation_directory / "reponse.prete").read_text(encoding="utf-8") != creation_id:
+        raise ValueError("Confirmation de création invalide.")
+    _verify_file_create(creation_directory)
+    creation = json.loads((creation_directory / "reponse.json").read_text(encoding="utf-8"))
+    directory = Path(tempfile.mkdtemp(prefix="cadia_p0_08_suppression_"))
+    request = {
+        "essai": "CADIA_P0_08_SUPPRESSION", "identifiant": secrets.token_hex(16),
+        "creation": creation_id, "element_id": creation["element_id"],
+    }
+    with (directory / "demande.json").open("x", encoding="utf-8") as file:
+        json.dump(request, file)
+    print("Dossier de l'essai :", directory)
+    print("Identifiant de l'essai :", request["identifiant"])
+    print("Pièce à supprimer après autorisation :", request["element_id"])
+    print("Processus externe de préparation (PID) :", os.getpid())
+    return directory
+
+
+def _test_file_delete():
+    if CONFIRMATION_SUPPRESSION != "SUPPRIMER_PIECE_TEST_CONFIRME":
+        raise ValueError("Suppression bloquée : confirmation distincte absente.")
+    if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
+        raise ValueError("Dossier de la demande de suppression absent ou invalide.")
+    directory = Path(DOSSIER_FICHIER)
+    request = _read_delete_request(directory)
+    if (directory / "reponse.json").exists() or (directory / "reponse.prete").exists():
+        raise FileExistsError("Une réponse existe déjà; suppression refusée.")
+    import attribute_controller
+    import element_controller
+    import geometry_controller
+
+    element_id = request["element_id"]
+    marker = "cadia:CADIA_TEST:" + request["creation"]
+    if element_controller.get_all_identifiable_element_ids() != [element_id]:
+        raise ValueError("Le fichier ne contient pas exactement la pièce identifiable attendue.")
+    if element_controller.get_active_identifiable_element_ids() != [element_id]:
+        raise ValueError("Sélectionnez uniquement la pièce de test attendue.")
+    if attribute_controller.get_user_attribute(element_id, 2) != marker:
+        raise ValueError("Marqueur de la pièce différent; suppression refusée.")
+    dimensions = (
+        geometry_controller.get_width(element_id),
+        geometry_controller.get_height(element_id),
+        geometry_controller.get_length(element_id),
+    )
+    if dimensions != (100.0, 200.0, 1500.0):
+        raise ValueError("Dimensions différentes de la pièce créée; suppression refusée.")
+    print("Suppression demandée pour la seule pièce de test sélectionnée :", element_id, flush=True)
+    print("En cas d'erreur, ne relancez pas : l'état de la pièce peut être incertain.", flush=True)
+    with (directory / "suppression.demarree").open("x", encoding="utf-8") as file:
+        file.write(request["identifiant"])
+    element_controller.delete_elements([element_id])
+    remaining = element_controller.get_all_identifiable_element_ids()
+    if element_id in remaining:
+        raise RuntimeError("ID encore identifiable après suppression; état incertain.")
+    response = {
+        "essai": request["essai"], "identifiant": request["identifiant"],
+        "creation": request["creation"], "element_id": element_id,
+        "id_absent_des_identifiables": True,
+    }
+    with (directory / "reponse.json").open("x", encoding="utf-8") as file:
+        json.dump(response, file)
+    with (directory / "reponse.prete").open("x", encoding="utf-8") as file:
+        file.write(request["identifiant"])
+    print("ID absent des éléments identifiables après l'appel :", element_id)
+    print("Vérifiez visuellement la disparition; les éléments masqués définitivement sont exclus.")
+
+
+def _verify_file_delete(directory):
+    request = _read_delete_request(directory)
+    response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
+    expected = dict(request)
+    expected["id_absent_des_identifiables"] = True
+    if response != expected or response["id_absent_des_identifiables"] is not True:
+        raise ValueError("Réponse de suppression invalide ou différente de la demande.")
+    print("Réponse de suppression vérifiée pour l'identifiant :", request["identifiant"])
+    print("ID absent des éléments identifiables :", request["element_id"])
+    print("La disparition visuelle reste à vérifier dans Cadwork.")
+
+
+def _read_delete_identifier(directory, test_name):
+    if test_name != "CADIA_P0_08_SUPPRESSION":
+        raise ValueError("Type de demande de suppression invalide.")
+    return _read_delete_request(directory)["identifiant"]
+
+
+def _wait_for_file_response(directory, test_name, verify, timeout=900, read_request=_read_file_request):
+    identifier = read_request(directory, test_name)
     ready = directory / "reponse.prete"
     if ready.exists() or (directory / "reponse.json").exists():
         raise FileExistsError("Une réponse existe déjà avant le début de l'attente.")
@@ -476,6 +580,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FICHIER_SUPPRESSION":
+        _test_file_delete()
+        return
     if ESSAI == "FICHIER_CREATION":
         _test_file_create()
         return
@@ -502,7 +609,8 @@ def main():
         return
     if ESSAI != "LOCAL":
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
-              "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE ou FICHIER_CREATION.")
+              "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
+              "ou FICHIER_SUPPRESSION.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -544,7 +652,14 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-creation":
+    if len(sys.argv) == 3 and sys.argv[1] == "--p0-08-attendre-suppression":
+        _wait_for_file_response(
+            _prepare_delete_test(Path(sys.argv[2])),
+            "CADIA_P0_08_SUPPRESSION",
+            _verify_file_delete,
+            read_request=_read_delete_identifier,
+        )
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-creation":
         _wait_for_file_response(
             _prepare_file_test("CADIA_P0_08_CREATION"),
             "CADIA_P0_08_CREATION",

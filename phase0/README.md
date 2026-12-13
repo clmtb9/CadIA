@@ -215,7 +215,7 @@ console n'est utilisée sans documentation et vérification.
    écrit après fermeture du fichier de réponse. Le même processus vérifie la réponse. Le lancement
    dans Cadwork reste manuel et l'attente a lieu uniquement dans le processus externe. En cas de
    délai dépassé ou d'erreur, conserver la sortie et ne pas relancer sans diagnostic.
-   Création de bout en bout préparée, non testée dans Cadwork : après accord explicite pour la
+   Création de bout en bout testée une fois dans Cadwork : après accord explicite pour la
    création, l'installation et l'activation, l'observateur `python -u phase0\P0-08\P0-08.py
    --p0-08-attendre-creation` crée une demande unique et attend 15 minutes au plus. Configurer
    uniquement la copie installée avec `ESSAI = "FICHIER_CREATION"`, son `DOSSIER_FICHIER` et
@@ -229,6 +229,22 @@ console n'est utilisée sans documentation et vérification.
    Le processus externe vérifie la réponse et l'utilisateur inspecte la pièce. Aucun effacement
    n'est exécuté; une autorisation distincte sera demandée avant toute suppression. Après l'essai,
    remettre la copie installée aux valeurs du dépôt, dont la confirmation vide.
+   Lors de l'essai réel, la création, la relecture et la recherche du marqueur ont réussi pour une
+   poutre; l'utilisateur a confirmé sa présence et ses dimensions. Aucune suppression n'a eu lieu.
+   Suppression préparée, non testée dans Cadwork : après accord distinct, l'observateur
+   `python -u phase0\P0-08\P0-08.py --p0-08-attendre-suppression "DOSSIER_CREATION"` vérifie
+   la réponse complète de création, prépare une demande liée à cette pièce et attend 15 minutes.
+   Configurer uniquement la copie installée avec `ESSAI = "FICHIER_SUPPRESSION"`,
+   `DOSSIER_FICHIER` et `CONFIRMATION_SUPPRESSION = "SUPPRIMER_PIECE_TEST_CONFIRME"`. Dans le
+   même fichier de test, l'utilisateur sélectionne uniquement la poutre créée et lance une fois.
+   Le script contrôle l'ID unique identifiable, la sélection, le marqueur exact et les dimensions
+   avant suppression. Il relit ensuite la liste identifiable et le processus externe vérifie
+   la réponse; l'utilisateur vérifie la disparition visuelle. Les éléments masqués définitivement
+   ne sont pas inclus dans cette liste et le nom du fichier n'est pas contrôlé par le script.
+   Un fichier exclusif empêche une seconde tentative pour la même demande. En cas d'erreur, ne
+   pas relancer : l'état de la pièce peut être incertain. Remettre ensuite la copie installée aux
+   valeurs du dépôt, dont la confirmation vide. Ce prototype ne démontre pas une sécurité de
+   suppression de production.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.
