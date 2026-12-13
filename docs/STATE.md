@@ -1,12 +1,14 @@
 # État d'avancement du projet (STATE)
 
-Dernière mise à jour : 10/12/2026.
+Dernière mise à jour : 13/12/2026.
 
-## Phase actuelle : essais réels Phase 0 en cours
+## Phase actuelle : Phase 0 close avec réserves
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
-Les phases 1 et suivantes ne sont pas validées; les essais réels sont réalisés par l'utilisateur
-et leurs résultats consignés dans `phase0/rapports/`.
+L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.
+La Phase 1 n'a pas été commencée ; son démarrage n'a pas été demandé. Les phases 1 et suivantes
+ne sont pas validées. Les résultats des essais réalisés par l'utilisateur sont consignés dans
+`phase0/rapports/`.
 
 ### Dépôt et décisions validées
 
@@ -176,22 +178,22 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ### Non réalisé / en attente
 
-- Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs et conventions,
-  et décision go/no-go. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
+- Les limites et essais non réalisés des rapports P0-01 à P0-12 subsistent malgré la clôture avec
+  réserves. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
   la couleur temporaire des autres scripts n'est pas un substitut persistant.
-- Enregistrements réels pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
+- Rejeu testé des extraits de référence pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
 
 ## Prochaine action
 
-Un [bilan de Phase 0](../phase0/rapports/BILAN_PHASE_0.md) est préparé pour discussion, sans
-validation ni passage en Phase 1. Il distingue observations, réserves acceptées et livrables restants.
+Le [bilan de Phase 0](../phase0/rapports/BILAN_PHASE_0.md) consigne la clôture approuvée avec
+réserves, les observations et les points non démontrés. Attendre la demande de l'utilisateur
+avant de commencer la Phase 1.
 Les conventions de projet dans `docs/ARCHITECTURE.md` sont acceptées par l'utilisateur avec leurs
 limites, sans validation générale de Cadwork ; le champ de marquage est configurable par projet et
 doit être vérifié libre avant écriture. Les extraits
 de référence issus des rapports sont des transcriptions, pas des enregistrements bruts ni un rejeu testé.
-Consolider les livrables Phase 0 et présenter les réserves à l'utilisateur ; ne lancer aucun nouvel
-essai sans son accord. Ne pas répéter les mesures sur X et Z de la variante `ORIENTATION` :
+Ne lancer aucun nouvel essai sans son accord. Ne pas répéter les mesures sur X et Z de la variante `ORIENTATION` :
 distinguer sa confirmation des dimensions et orientations de l'absence de mesures détaillées.
 P0-09 est clos avec réserves : sur Cadwork 2025 build 533, `get_element_cadwork_guid(-1)` a produit une
 `TypeError` d'arguments incompatibles. Ce résultat ne démontre pas le comportement d'un identifiant

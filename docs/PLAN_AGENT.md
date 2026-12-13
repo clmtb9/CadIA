@@ -33,6 +33,10 @@
 - [x] Exécuter les vérifications automatisées de l'Étape 0 et s'arrêter avant toute manipulation Cadwork.
 
 ### Étape 1 — Phase 0 : prototype Cadwork (Annexe A complète, P0-01 à P0-12)
+**Close avec réserves le 13/12/2026**, sur décision de l'utilisateur. Les cases non cochées
+représentent des limites ou livrables non entièrement démontrés, pas des essais relancés. Voir
+`phase0/rapports/BILAN_PHASE_0.md`. Le démarrage de la Phase 1 n'a pas été demandé.
+
 Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025 de test vide (`TestPython.3d`), rapports renvoyés à l'agent :
 - [ ] **P0-01** : Environnement (version Cadwork, version/chemin Python embarqué, modules stdlib disponibles).
 - [ ] **P0-02** : Lancement, rechargement et logs d'un script/plugin dans Cadwork.
@@ -46,8 +50,8 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [x] **P0-10** : clos avec réserve à la demande de l'utilisateur ; 100 créations, 100 lectures et une recherche observées, lecture de 1000 éléments distincts non mesurée.
 - [x] **P0-11** : clos avec réserves à la demande de l'utilisateur ; noms inventoriés sans appel, signatures et effets en 2025 non vérifiés, inventaire non exhaustif.
 - [x] **P0-12** : clos avec réserves à la demande de l'utilisateur ; informations publiques consultées, conditions commerciales et contact éditeur exclus, licences exactes en 2025 non établies.
-- [ ] Enregistrements de référence dans `tests/fixtures/cadwork_recordings/`.
-- [ ] Mettre à jour `docs/CADWORK_API.md` et `docs/RISKS.md`, puis proposer la décision **go/no-go** (section 3.8 du cahier).
+- [ ] Enregistrements de référence dans `tests/fixtures/cadwork_recordings/` : extraits transcrits préparés, mais pas de journaux bruts complets ni de rejeu testé.
+- [x] Mettre à jour `docs/CADWORK_API.md` et `docs/RISKS.md`, puis consigner la clôture avec réserves.
 
 ### Étape 2 — Phase 1 : contrats, Engine, `FakeCadwork` fidèle
 - [ ] Contrats Pydantic versionnés : enveloppe de message, plan (`plan_id`, `plan_hash`, `base_snapshot_hash`, `hypotheses`, opérations, statut, approbation), opération (`idempotency_key`, statut), résultat, `schema_version`, codes d'erreur.
