@@ -161,6 +161,49 @@ Selon cette documentation, `import_from_file` ajoute des connecteurs au catalogu
 `set_item_guids_at_intersection` peut échouer ou ne pas appliquer les articles de manière fiable.
 Ces indications ne sont pas vérifiées en 2025.
 
+### Pistes documentaires : coupes, perçages et assemblages
+
+Source : [documentation officielle courante du contrôleur d'éléments](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/element_controller/).
+Ces noms ont été relevés dans la documentation, sans inspection ciblée ni appel en Cadwork 2025
+build 533. Leur présence, leur caractère appelable, leurs signatures et leurs effets en 2025 sont
+**non vérifiés**. Cette liste par mots-clés n'est pas exhaustive.
+
+| Candidat dans `element_controller` | Signature de la documentation courante |
+|---|---|
+| `convert_bolt_to_standardconnector` | `(element_id_list: list[ElementId], standard_element_name: str) -> None` |
+| `convert_circular_beam_to_drilling` | `(element_id_list: list[ElementId]) -> None` |
+| `convert_drilling_to_circular_beam` | `(element_id_list: list[ElementId]) -> None` |
+| `create_drilling_points` | `(diameter: float, first_point: point_3d, second_point: point_3d) -> ElementId` |
+| `create_drilling_vectors` | `(diameter: float, length: float, starting_point: point_3d, drilling_direction: point_3d) -> ElementId` |
+| `cut_beam_end_profile` | `(element_id_list: list[ElementId], profile_name: str, on_start_face: bool, on_end_face: bool) -> None` |
+| `cut_corner_lap` | `(element_id_list: list[ElementId], depth: float, clearance_base: float, clearance_side: float, backcut: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_cross_lap` | `(element_id_list: list[ElementId], depth: float, clearance_base: float, clearance_side: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_diagonal_cut` | `(element_id_list: list[ElementId], length: float, clearance_length: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_double_shoulder` | `(element_id_list: list[ElementId], connecting_element_id_list: list[ElementId]) -> None` |
+| `cut_double_tenon` | `(element_id_list: list[ElementId], depth1: float, depth2: float, clearance: float, backcut: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_element_with_plane` | `(element_id: ElementId, cut_plane_normal_vector: point_3d, distance_from_global_origin: float) -> bool` |
+| `cut_element_with_processing_group` | `(soft_element: ElementId, processing: ElementId) -> None` |
+| `cut_elements_with_miter` | `(first_id: ElementId, second_id: ElementId) -> bool` |
+| `cut_elements_with_overmeasure` | `(hard_element_id_list: list[ElementId], soft_element_id_list: list[ElementId]) -> None` |
+| `cut_half_lap` | `(element_id_list: list[ElementId], length: float, clearance_length: float, clearance_depth: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_heel_shoulder` | `(element_id_list: list[ElementId], connecting_element_id_list: list[ElementId]) -> None` |
+| `cut_log_corner_joint` | `(settings_name: str, element_id_list: list[ElementId]) -> None` |
+| `cut_scarf_diagonal` | `(element_id_list: list[ElementId], length: float, depth: float, clearance_length: float, clearance_depth: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_scarf_straight` | `(element_id_list: list[ElementId], length: float, depth: float, clearance_length: float, clearance_depth: float, clearance_hook: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_scarf_with_wedge` | `(element_id_list: list[ElementId], length: float, depth: float, clearance_length: float, clearance_depth: float, wedge_width: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_shoulder` | `(element_id_list: list[ElementId], connecting_element_id_list: list[ElementId]) -> None` |
+| `cut_simple_scarf` | `(element_id_list: list[ElementId], length: float, depth: float, clearance_length: float, clearance_depth: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `cut_t_lap` | `(element_id_list: list[ElementId], depth: float, clearance_base: float, clearance_side: float, backcut: float, drilling_count: UnsignedInt, drilling_diameter: float, drilling_tolerance: float) -> None` |
+| `delete_processes_keep_cutting_bodies` | `(element_id_list: list[ElementId], keep_cutting_elements_only: bool) -> list[ElementId]` |
+| `remove_standard_connector_axis` | `(guid: str) -> None` |
+| `replace_physical_drillings_with_drilling_axes` | `(element_id_list: list[ElementId], mininum_diameter: float, maximum_diameter: float) -> list[ElementId]` |
+
+Selon cette documentation, la coupe par plan modifie l'élément sans annulation, et la coupe en
+trait de Jupiter droit supprime d'abord les usinages existants, avec confirmation possible. Le
+perçage créé entre deux points est un élément libre et ne découpe pas automatiquement d'autre
+élément. La coupe d'onglet renvoie toujours `True`, même si rien n'est coupé. Ces effets ne sont
+pas vérifiés en 2025.
+
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. P0-03
 effectue des lectures documentées; P0-05 peut modifier l'attribut d'une pièce de test après
