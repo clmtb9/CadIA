@@ -188,7 +188,8 @@ Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la varian
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 : le parcours manuel complet,
-des lectures automatiques et une création automatique pendant une fenêtre active sont démontrés.
+des lectures automatiques, ainsi qu'une création et une suppression automatiques dans deux fenêtres
+distinctes sont démontrés.
 La sûreté générale des contrôleurs dans cette boucle ou depuis un autre fil, la réception après fin du plugin
 et les latences représentatives restent non vérifiées. Le transport définitif n'est pas décidé.
 L'utilisateur souhaite poursuivre P0-08 en donnant la priorité à l'automatique. Les fichiers Tk
@@ -218,8 +219,12 @@ la poutre `414789472` a été créée, marquée et retrouvée, puis la réponse 
 `313,0 ms`. L'utilisateur confirme `100 × 200 × 1500 mm` et la rotation de la vue après la
 création. La fenêtre s'est fermée après `15,282 s`; aucune suppression n'a été effectuée.
 La copie installée est revenue en mode `LOCAL`, dossier et confirmations vidés, et identique au
-dépôt. La réactivité pendant la création, la suppression automatique et la réception après la
-fermeture restent non vérifiées.
+dépôt. Dans une seconde fenêtre, une suppression automatique autorisée de cette même poutre a
+réussi : l'ID était absent des identifiables, l'utilisateur confirme sa disparition et la rotation
+de la vue après l'opération. Réponse vérifiée en `203,0 ms`, fenêtre fermée après `15,0 s`. La copie
+installée est revenue en mode `LOCAL`, dossier et confirmations vidés, ID autorisé remis à zéro,
+et identique au dépôt. La réactivité pendant les opérations et la réception après la fermeture
+restent non vérifiées.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur

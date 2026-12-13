@@ -255,7 +255,7 @@ console n'est utilisée sans documentation et vérification.
    dimensions et tourné la vue après la création; la fenêtre s'est fermée après `15,282 s`.
    La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt. Cet essai ne
    prouve ni transport de production ni fonctionnement après la fin du plugin.
-   Variante `ESSAI = "FENETRE_AUTO_SUPPRESSION"` préparée, non testée dans Cadwork : après
+   Variante `ESSAI = "FENETRE_AUTO_SUPPRESSION"` testée une fois dans Cadwork : après
    autorisations distinctes, l'observateur `python -u phase0\P0-08\P0-08.py
    --p0-08-attendre-auto-suppression "DOSSIER_CREATION" ID_AUTORISE` vérifie la réponse de
    création, prépare un dossier unique et attend le plugin. Configurer uniquement la copie
@@ -270,7 +270,11 @@ console n'est utilisée sans documentation et vérification.
    d'erreur, ne pas relancer : la pièce peut avoir été supprimée. Le nom du fichier ouvert n'est
    pas vérifié et les éléments masqués définitivement ne sont pas inclus dans la liste des IDs
    identifiables. Remettre ensuite la copie installée en mode `LOCAL`, avec dossier, confirmation
-   et ID de suppression remis aux valeurs du dépôt, après accord.
+   et ID de suppression remis aux valeurs du dépôt, après accord. Lors de l'essai réel, l'ID
+   `414789472` était absent des identifiables après l'appel et l'utilisateur a confirmé la
+   disparition et la rotation de la vue après l'opération. La réponse externe a été vérifiée
+   en `203,0 ms` et la fenêtre s'est fermée après `15,0 s`; la copie installée a été remise en
+   mode `LOCAL` et vérifiée identique au dépôt. L'essai ne valide pas la sécurité de production.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.
