@@ -223,7 +223,8 @@ supprimer les pièces sans diagnostic et accord distinct. Une variante de lectur
 100 pièces et de recherche de marqueur a été exécutée avec une tolérance d'essai de `0,01 mm`,
 après accord de l'utilisateur.
 Voir `phase0/rapports/P0-10.md`.
-P0-11 est partiel : le plugin installé et lancé avec accord n'a affiché aucun nom candidat parmi les
+P0-11 est clos avec réserves à la demande de l'utilisateur : le plugin installé et lancé avec accord
+n'a affiché aucun nom candidat parmi les
 contrôleurs déjà chargés, sans appeler de fonction Cadwork. Il filtre aussi les noms par mots-clés :
 ce résultat ne démontre pas l'absence de fonctions. La documentation officielle courante décrit
 des fonctions candidates de profils d'extrémité, recensées dans `docs/CADWORK_API.md`.
@@ -250,6 +251,10 @@ une variante `ELEMENTS`, installée et activée avec accord puis lancée par l'u
 les 27 noms candidats présents, sans appel de fonction. Caractère appelable, signatures et effets
 restent non vérifiés en 2025. Le mode `ELEMENTS` reste activé ; l'utilisateur confirme que Cadwork
 reste utilisable après l'essai.
+P0-12 est partiel : l'utilisateur exclut les conditions de développement et de distribution
+commerciale ainsi que le contact avec l'éditeur. Les informations publiques consultées sur les
+licences et modules sont consignées dans son rapport ; les licences exactes nécessaires en 2025
+ne sont pas établies.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu

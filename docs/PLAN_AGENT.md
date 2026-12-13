@@ -44,8 +44,8 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [x] **P0-08** : clos avec réserves à la demande de l'utilisateur ; mode automatique par fichiers pendant une fenêtre active retenu pour la suite. Durée, fermeture en cours d'opération et sécurité de production restent non vérifiées.
 - [x] **P0-09** : clos avec réserves ; dimension nulle et deux appels avec IDs invalides observés, API sans document non vérifiée.
 - [x] **P0-10** : clos avec réserve à la demande de l'utilisateur ; 100 créations, 100 lectures et une recherche observées, lecture de 1000 éléments distincts non mesurée.
-- [ ] **P0-11** : Inventaire des fonctions d'assemblages et d'usinages natifs disponibles (sans les appeler).
-- [ ] **P0-12** : Vérification des licences/modules Cadwork requis et des conditions d'un plugin commercial.
+- [x] **P0-11** : clos avec réserves à la demande de l'utilisateur ; noms inventoriés sans appel, signatures et effets en 2025 non vérifiés, inventaire non exhaustif.
+- [ ] **P0-12** : partiel ; informations publiques sur les licences/modules consultées, conditions commerciales et contact éditeur exclus à la demande de l'utilisateur, licences exactes en 2025 non établies.
 - [ ] Enregistrements de référence dans `tests/fixtures/cadwork_recordings/`.
 - [ ] Mettre à jour `docs/CADWORK_API.md` et `docs/RISKS.md`, puis proposer la décision **go/no-go** (section 3.8 du cahier).
 

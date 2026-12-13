@@ -406,7 +406,8 @@ console n'est utilisée sans documentation et vérification.
     dans les temps ; les sorties du journal ne le sont pas. Elle rejette une largeur non finie ou
     distante de plus de `0,01 mm` de `100 mm` : seuil propre à cet essai, pas une validation
     générale des dimensions. Il faut comparer les IDs et marqueurs au journal initial.
-11. **P0-11** — Essai partiel : aucun candidat affiché parmi les contrôleurs déjà chargés filtrés
+11. **P0-11** — Clos avec réserves à la demande de l'utilisateur : aucun candidat affiché lors du
+    premier essai parmi les contrôleurs déjà chargés filtrés
     par mots-clés. Ce résultat ne prouve pas l'absence de fonction. La documentation officielle
     courante décrit des fonctions candidates ; voir le rapport et l'inventaire API. Une variante
     `MODE = "ENDTYPE"` installée et activée avec accord a chargé le module
@@ -420,9 +421,9 @@ console n'est utilisée sans documentation et vérification.
     Une variante `MODE = "ELEMENTS"` installée et activée avec accord a affiché les 27 noms candidats
     comme présents, sans appeler de fonction ; signatures et effets en 2025 restent non vérifiés.
     Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
-12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de
-    l'éditeur sur les licences, modules, conditions et distribution. Le script ne fournit aucun
-    avis juridique.
+12. **P0-12** — Informations publiques sur les licences et modules consignées dans
+    `rapports/P0-12.md`. Conditions commerciales et contact avec l'éditeur exclus à la demande de
+    l'utilisateur. Le script n'est pas lancé : il contient des points hors de ce périmètre.
 
 Pour tous les essais, remplir le rapport portant le même numéro et inclure la sortie brute.
 Les chemins/menus précis propres à l'installation et les fonctions CwAPI3D non répertoriées restent
