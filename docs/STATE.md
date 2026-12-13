@@ -232,8 +232,8 @@ afficher un nouveau plugin ; le lancement de P0-11 est confirmé, pas le redéma
 Une variante ciblée a importé `endtype_controller` et affiché 23 noms publics en 2025 build 533,
 sans appeler de fonction Cadwork. Les signatures et effets restent non vérifiés et l'inventaire
 des autres assemblages et usinages incomplet. La documentation courante décrit aussi un contrôleur
-de données machine, non inspecté en 2025. Une variante pour lister ses noms est préparée avec accord,
-sans appeler ses fonctions ; elle n'est ni installée ni testée. La copie ciblée `ENDTYPE` reste activée.
+de données machine, non inspecté en 2025. Une variante pour lister ses noms sans appeler ses fonctions
+est installée et activée avec accord ; elle n'a pas encore été lancée dans Cadwork.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
