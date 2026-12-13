@@ -77,10 +77,11 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 La Phase 1 reste ouverte. Ce protocole ne constitue ni une autorisation d'essai ni une
 validation de `FakeCadwork` ; aucune installation, aucun lancement ni aucune modification
 Cadwork ne doit avoir lieu sans accord explicite distinct. Le script source
-`phase1/P1-01.py` est installé ; après un essai effectué par l'utilisateur avec son accord,
-sa copie installée a été désactivée et vérifiée identique au dépôt. La sortie transmise est
-résumée dans `phase1/rapports/P1-01.md`. Le script ne vérifie ni l'identité ni la sauvegarde
-du document actif.
+`phase1/P1-01.py` est installé. Après un premier essai et un crash rapporté, l'utilisateur
+confirme avoir rouvert et vérifié le document vide ainsi que sa sauvegarde distincte ; à sa
+demande, la copie installée est réactivée pour un nouvel essai. Le premier résultat et ses
+réserves sont résumés dans `phase1/rapports/P1-01.md`. Le script ne vérifie ni l'identité ni
+la sauvegarde du document actif.
 La réconciliation automatique et son intégration réelle restent en Phase 3.
 
 **Référence en SIMULATION.** Exécuter `python -m pytest tests` et

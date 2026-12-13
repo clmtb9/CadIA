@@ -217,10 +217,12 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   et des exemples de contrats sont compilés sans émission par `npm run typecheck:contracts`,
   également prévu en CI après `npm ci --ignore-scripts`.
 - Un protocole d'essai Cadwork limité est décrit dans `docs/PLAN_AGENT.md`. Le script source
-  `phase1/P1-01.py` reste désactivé dans le dépôt. Après un essai lancé par l'utilisateur, la
-  copie installée a été désactivée et vérifiée identique au dépôt. Les valeurs transmises
-  concordent avec la simulation sur les dimensions, P1 et l'axe longitudinal du cas synthétique
-  unique, sous les réserves du rapport `phase1/rapports/P1-01.md`.
+  `phase1/P1-01.py` reste désactivé dans le dépôt. Les valeurs transmises après un premier
+  essai concordent avec la simulation sur les dimensions, P1 et l'axe longitudinal du cas
+  synthétique unique. L'utilisateur rapporte un crash sans enregistrement, puis confirme
+  avoir rouvert et vérifié le document vide et sa sauvegarde distincte ; il demande la
+  réactivation de la copie installée pour un nouvel essai. La cause du crash est inconnue ;
+  voir les réserves du rapport `phase1/rapports/P1-01.md`.
 
 ### Non réalisé / en attente
 
