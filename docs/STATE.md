@@ -233,6 +233,8 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   crash de Cadwork. Le document, la copie déclarée vide et les deux fichiers `.bak` trouvés
   sont identiques par SHA-256 ; leur validité n'a pas été vérifiée dans Cadwork.
   La sauvegarde de la poutre n'est pas confirmée et la cause du crash reste inconnue.
+  L'utilisateur demande de recommencer après avoir confirmé le document rouvert et vide et
+  la copie distincte intacte ; la copie installée du script est réactivée à sa demande.
 
 ### Non réalisé / en attente
 
