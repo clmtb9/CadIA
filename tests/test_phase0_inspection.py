@@ -508,6 +508,36 @@ def test_p0_08_repository_copies_match():
     assert (root / "P0-08.py").read_bytes() == (root / "P0-08" / "P0-08.py").read_bytes()
 
 
+def test_p0_08_event_inspection_lists_names_without_calling_them(transport_script, capsys):
+    callback = Mock()
+    modules = {
+        "cadwork": SimpleNamespace(event_type=object(), __private_event=object()),
+        "example_controller": SimpleNamespace(register_callback=callback, other=callback),
+        "event_subscription_controller": SimpleNamespace(subscribe=callback, add=callback),
+        "unrelated": SimpleNamespace(callback=callback),
+    }
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="INSPECTION_EVENTS", sys=SimpleNamespace(modules=modules))
+    main()
+    output = capsys.readouterr().out
+    assert "cadwork.event_type" in output
+    assert "example_controller.register_callback" in output
+    assert "event_subscription_controller.add" in output
+    assert "example_controller.other" not in output
+    assert "unrelated.callback" not in output
+    assert "__private_event" not in output
+    callback.assert_not_called()
+
+
+def test_p0_08_event_inspection_reports_only_loaded_modules(transport_script, capsys):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="INSPECTION_EVENTS", sys=SimpleNamespace(modules={}))
+    main()
+    output = capsys.readouterr().out
+    assert "Aucun nom candidat" in output
+    assert "Absence de nom ne prouve pas" in output
+
+
 def test_p0_08_thread_diagnostic_records_stages_without_overwriting(transport_script, tmp_path, monkeypatch):
     worker = transport_script["_thread_diagnostic_worker"]
     stages = transport_script["ETAPES_THREAD"]

@@ -149,6 +149,36 @@ def _test_thread_diagnostic(wait_first_step=False):
     print("Aucun contrôleur Cadwork ni transport automatique n'est testé.")
 
 
+def _inspect_loaded_events(modules):
+    candidates = []
+    keywords = ("event", "subscribe", "subscription", "callback", "listener", "timer")
+    for module_name, module in sorted(tuple(modules.items())):
+        short_name = module_name.rsplit(".", 1)[-1]
+        if module is None or not (short_name == "cadwork" or short_name.endswith("_controller")):
+            continue
+        matching_module = any(keyword in short_name.lower() for keyword in keywords)
+        if matching_module:
+            candidates.append((module_name, None))
+        for name in dir(module):
+            if not name.startswith("_") and (
+                matching_module or any(keyword in name.lower() for keyword in keywords)
+            ):
+                candidates.append((module_name, name))
+    return candidates
+
+
+def _test_inspect_events():
+    candidates = _inspect_loaded_events(sys.modules)
+    if candidates:
+        for module_name, name in candidates:
+            label = "{}.{}".format(module_name, name) if name else module_name
+            print("Nom candidat non vérifié :", label)
+    else:
+        print("Aucun nom candidat dans les modules Cadwork déjà chargés.")
+    print("Aucun module ou contrôleur Cadwork n'a été importé ni appelé par cette inspection.")
+    print("Absence de nom ne prouve pas l'absence de mécanisme; documentation et tests nécessaires.")
+
+
 def _wait_for_thread_diagnostic(directory, start_timeout=900, observation_timeout=10):
     _read_file_request(directory, "CADIA_P0_08_DIAGNOSTIC_THREAD")
     if any((directory / stage).exists() for stage in ETAPES_THREAD):
@@ -353,6 +383,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "INSPECTION_EVENTS":
+        _test_inspect_events()
+        return
     if ESSAI == "THREAD_TEMOIN":
         _test_thread_diagnostic(wait_first_step=True)
         return
@@ -373,7 +406,7 @@ def main():
         return
     if ESSAI != "LOCAL":
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
-              "THREAD_TEMOIN, FICHIER ou FICHIER_LECTURE.")
+              "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER ou FICHIER_LECTURE.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:

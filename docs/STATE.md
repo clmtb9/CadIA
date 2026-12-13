@@ -198,6 +198,9 @@ Un essai témoin a confirmé l'étape à une seconde pendant que le plugin atten
 après 3 et 6 secondes n'ont pas été observées dans les 10 secondes suivant le démarrage.
 La cause reste inconnue et la fluidité pendant l'attente n'a pas été confirmée. La copie installée
 est revenue en mode `LOCAL` et a été vérifiée identique au dépôt. Demander l'accord explicite avant
-toute installation ou activation.
+toute installation ou activation. L'archive locale de l'API C++ 2025 mentionne un contrôleur
+d'abonnement aux événements, sans fournir son interface; son exposition à Python et son utilité
+pour un transport restent inconnues. Aucun appel n'a été effectué. Une inspection des noms des
+modules déjà chargés est préparée mais n'a pas été installée ni testée dans Cadwork.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
