@@ -217,8 +217,8 @@ sont pas établies. La recherche par marqueur n'a pas été exécutée et la lec
 reste reportée. L'utilisateur rapporte que Cadwork est resté utilisable lors du premier essai.
 Aucune suppression automatique ; les copies installées restent activées. Ne pas relancer P0-10 ni
 supprimer les pièces sans diagnostic et accord distinct. Une variante de lecture seule des
-100 pièces et de recherche de marqueur est préparée avec une tolérance d'essai de `0,01 mm` ;
-elle n'est ni installée ni testée dans Cadwork.
+100 pièces et de recherche de marqueur est installée et activée avec une tolérance d'essai de
+`0,01 mm`, après accord de l'utilisateur ; elle n'a pas encore été testée dans Cadwork.
 Voir `phase0/rapports/P0-10.md`.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas

@@ -397,8 +397,8 @@ console n'est utilisée sans documentation et vérification.
     exclure des éléments masqués définitivement ; comparer les IDs et marqueurs au premier journal
     avant de conclure. Une lecture peut aussi bloquer ou fermer Cadwork ; mettre son travail à l'abri.
     La copie installée est configurée avec `CONFIRMATION = "LECTURE_SEULE_P0_10"`.
-    Une variante `MODE = "MESURE"` est préparée dans le dépôt, mais n'est ni installée ni testée
-    dans Cadwork. Après accords distincts pour installation et activation, elle exige un seul groupe
+    Une variante `MODE = "MESURE"` est installée et activée avec l'accord de l'utilisateur, mais
+    n'est pas encore testée dans Cadwork. Elle exige un seul groupe
     complet de 100 marqueurs et exactement ces 100 IDs identifiables, puis mesure séparément les
     100 lectures de largeur et une recherche exacte parmi ces IDs. Les boucles Python sont incluses
     dans les temps ; les sorties du journal ne le sont pas. Elle rejette une largeur non finie ou
