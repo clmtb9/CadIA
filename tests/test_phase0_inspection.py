@@ -601,6 +601,59 @@ def test_p0_08_tk_auto_responds_to_request_during_loop(tk_auto_script, capsys):
         main()
 
 
+def test_p0_08_tk_dialogue_accepts_one_exchange(tk_auto_script, capsys):
+    main, root, directory = tk_auto_script
+    test_name = "CADIA_P0_08_AUTO_DIALOGUE"
+    request = {"essai": test_name, "identifiant": "a" * 32}
+    (directory / "configuration.json").write_text(json.dumps(request), encoding="utf-8")
+    main.__globals__["ESSAI"] = "FENETRE_AUTO_DIALOGUE"
+
+    def run_loop():
+        (directory / "demande.json").write_text(json.dumps(request), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        callbacks = {call.args[0]: call.args[1] for call in root.after.call_args_list}
+        callbacks[200]()
+        callbacks[120000]()
+
+    root.mainloop.side_effect = run_loop
+    main()
+    assert json.loads((directory / "reponse.json").read_text(encoding="utf-8")) == dict(
+        request, reponse="RECU",
+    )
+    assert "Aucun contrôleur Cadwork" in capsys.readouterr().out
+    root.destroy.assert_called_once_with()
+
+
+@pytest.mark.parametrize("early_response", [True, False])
+def test_p0_08_dialogue_observer_waits_for_confirmation_and_records_timing(
+    tk_auto_script, early_response
+):
+    main, _, directory = tk_auto_script
+    request = {"essai": "CADIA_P0_08_AUTO_DIALOGUE", "identifiant": "a" * 32}
+    (directory / "configuration.json").write_text(json.dumps(request), encoding="utf-8")
+    clock = [0.0]
+
+    def simulate(delay):
+        clock[0] += delay
+        if not (directory / "plugin.pret").exists():
+            (directory / "plugin.pret").touch()
+        elif not (directory / "dialogue.confirme").exists():
+            assert not (directory / "demande.json").exists()
+            (directory / "dialogue.confirme").touch()
+        elif (directory / "demande.prete").exists() and (
+            early_response or (directory / "observation.terminee").exists()
+        ):
+            (directory / "reponse.json").write_text(
+                json.dumps(dict(request, reponse="RECU")), encoding="utf-8",
+            )
+            (directory / "reponse.prete").touch()
+
+    main.__globals__["time"] = SimpleNamespace(monotonic=lambda: clock[0], sleep=simulate)
+    main.__globals__["_wait_for_tk_auto"](directory, response_timeout=120, dialog_test=True)
+    expected = "reponse" if early_response else "aucune_reponse_5s"
+    assert (directory / "observation.terminee").read_text(encoding="utf-8") == expected
+
+
 def test_p0_08_tk_auto_rejects_mismatched_request_and_closes(tk_auto_script):
     main, root, directory = tk_auto_script
 

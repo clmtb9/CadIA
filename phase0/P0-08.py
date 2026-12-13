@@ -223,7 +223,11 @@ def _prepare_auto_test(test_name="CADIA_P0_08_AUTO"):
     return directory
 
 
-def _auto_test_name(read_piece, repetitions, create_piece=False, delete_piece=False):
+def _auto_test_name(read_piece, repetitions, create_piece=False, delete_piece=False, dialog_test=False):
+    if dialog_test and not read_piece and not create_piece and not delete_piece and repetitions == 1:
+        return "CADIA_P0_08_AUTO_DIALOGUE"
+    if dialog_test:
+        raise ValueError("Configuration de dialogue automatique invalide.")
     if delete_piece and not read_piece and not create_piece and repetitions == 1:
         return "CADIA_P0_08_SUPPRESSION"
     if delete_piece:
@@ -247,7 +251,7 @@ def _auto_file_names(index, repetitions):
     )
 
 
-def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_piece=False):
+def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_piece=False, dialog_test=False):
     if create_piece and CONFIRMATION_CREATION != "COPIE_VIDE_ET_SAUVEGARDEE":
         raise ValueError("Création bloquée : fichier de test vide et sauvegarde non confirmés.")
     if delete_piece and CONFIRMATION_SUPPRESSION != "SUPPRIMER_PIECE_TEST_CONFIRME":
@@ -255,7 +259,7 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_pi
     if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
         raise ValueError("Dossier de l'essai automatique absent ou invalide.")
     directory = Path(DOSSIER_FICHIER)
-    test_name = _auto_test_name(read_piece, repetitions, create_piece, delete_piece)
+    test_name = _auto_test_name(read_piece, repetitions, create_piece, delete_piece, dialog_test)
     if delete_piece:
         delete_request = _read_delete_request(directory, "configuration.json")
         if type(ID_SUPPRESSION_AUTORISE) is not int or ID_SUPPRESSION_AUTORISE != delete_request["element_id"]:
@@ -339,7 +343,9 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_pi
     try:
         root.title("CadIA P0-08 - échange automatique")
         root.geometry("360x120")
-        if delete_piece:
+        if dialog_test:
+            instructions = "Ouvrez « Enregistrer sous » dans Cadwork,\npuis attendez les instructions."
+        elif delete_piece:
             instructions = "Attendez la fin de la suppression dans la console,\npuis essayez de tourner la vue."
         elif create_piece:
             instructions = "Attendez la fin de la création dans la console,\npuis essayez de tourner la vue."
@@ -350,11 +356,14 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_pi
         tkinter.Label(root, text=instructions, padx=12, pady=12).pack()
         root.protocol("WM_DELETE_WINDOW", lambda: close_window("utilisateur"))
         root.after(200, check_request)
-        root.after(15000 if repetitions > 1 or create_piece or delete_piece else 8000,
+        duration = 120000 if dialog_test else 15000 if repetitions > 1 or create_piece or delete_piece else 8000
+        root.after(duration,
                    lambda: close_window("minuteur"))
         with (directory / "plugin.pret").open("x", encoding="utf-8"):
             pass
-        if delete_piece:
+        if dialog_test:
+            print("Fenêtre prête : ouvrez la boîte Enregistrer sous.", flush=True)
+        elif delete_piece:
             print("Fenêtre prête : attendez la fin de la suppression avant de tourner la vue.", flush=True)
         elif create_piece:
             print("Fenêtre prête : attendez la fin de la création avant de tourner la vue.", flush=True)
@@ -387,15 +396,17 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_pi
 
 def _wait_for_tk_auto(
     directory, start_timeout=900, response_timeout=30, read_piece=False, repetitions=1, create_piece=False,
-    delete_piece=False,
+    delete_piece=False, dialog_test=False,
 ):
-    test_name = _auto_test_name(read_piece, repetitions, create_piece, delete_piece)
+    test_name = _auto_test_name(read_piece, repetitions, create_piece, delete_piece, dialog_test)
     if delete_piece:
         delete_request = _read_delete_request(directory, "configuration.json")
         identifier = delete_request["identifiant"]
     else:
         identifier = _read_file_request(directory, test_name, "configuration.json")
     names = ["plugin.pret"]
+    if dialog_test:
+        names.extend(("dialogue.confirme", "observation.terminee"))
     for index in range(1, repetitions + 1):
         names.extend(_auto_file_names(index, repetitions))
     if any((directory / name).exists() for name in names):
@@ -406,6 +417,13 @@ def _wait_for_tk_auto(
         if time.monotonic() >= deadline:
             raise TimeoutError("Plugin non détecté avant le délai.")
         time.sleep(0.1)
+    if dialog_test:
+        print("Plugin prêt; attente de confirmation que la boîte est ouverte.", flush=True)
+        deadline = time.monotonic() + 110
+        while not (directory / "dialogue.confirme").exists():
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Boîte de dialogue non confirmée avant le délai.")
+            time.sleep(0.1)
     previous_read = None
     for index in range(1, repetitions + 1):
         request_file, request_ready, response_file, response_ready = _auto_file_names(index, repetitions)
@@ -417,6 +435,18 @@ def _wait_for_tk_auto(
             pass
         print("Demande déposée après préparation du plugin :", index, flush=True)
         deadline = time.monotonic() + response_timeout
+        if dialog_test:
+            observation_deadline = time.monotonic() + 5
+            observed = False
+            while time.monotonic() < observation_deadline:
+                if (directory / response_ready).exists():
+                    observed = True
+                    break
+                time.sleep(0.1)
+            observation = "reponse" if observed else "aucune_reponse_5s"
+            with (directory / "observation.terminee").open("x", encoding="utf-8") as file:
+                file.write(observation)
+            print("Observation de la boîte :", observation, flush=True)
         while not (directory / response_ready).exists():
             if time.monotonic() >= deadline:
                 raise TimeoutError("Aucune réponse automatique complète avant le délai.")
@@ -869,6 +899,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FENETRE_AUTO_DIALOGUE":
+        _test_tk_auto(dialog_test=True)
+        return
     if ESSAI == "FENETRE_AUTO_SUPPRESSION":
         _test_tk_auto(delete_piece=True)
         return
@@ -918,7 +951,8 @@ def main():
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
               "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
               "FICHIER_SUPPRESSION, FENETRE_TK, FENETRE_AUTO, FENETRE_AUTO_LECTURE "
-              "FENETRE_AUTO_LECTURES, FENETRE_AUTO_CREATION ou FENETRE_AUTO_SUPPRESSION.")
+              "FENETRE_AUTO_LECTURES, FENETRE_AUTO_CREATION, FENETRE_AUTO_SUPPRESSION "
+              "ou FENETRE_AUTO_DIALOGUE.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -960,7 +994,11 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--p0-08-attendre-auto-suppression":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-dialogue":
+        _wait_for_tk_auto(
+            _prepare_auto_test("CADIA_P0_08_AUTO_DIALOGUE"), response_timeout=120, dialog_test=True,
+        )
+    elif len(sys.argv) == 4 and sys.argv[1] == "--p0-08-attendre-auto-suppression":
         _wait_for_tk_auto(
             _prepare_delete_test(Path(sys.argv[2]), "configuration.json", int(sys.argv[3])),
             delete_piece=True,
