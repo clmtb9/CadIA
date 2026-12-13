@@ -628,6 +628,74 @@ def test_p0_08_tk_auto_reports_no_response_if_window_closes(tk_auto_script):
     assert not (directory / "reponse.prete").exists()
 
 
+@pytest.mark.parametrize("valid_selection", [True, False])
+def test_p0_08_tk_auto_read_uses_selected_piece_and_stops_on_bad_selection(
+    tk_auto_script, monkeypatch, valid_selection
+):
+    main, root, directory = tk_auto_script
+    test_name = "CADIA_P0_08_AUTO_LECTURE"
+    (directory / "configuration.json").write_text(json.dumps({
+        "essai": test_name, "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    elements = ModuleType("element_controller")
+    geometry = ModuleType("geometry_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10] if valid_selection else [])
+    geometry.get_width = Mock(return_value=100.0)
+    geometry.get_height = Mock(return_value=200.0)
+    geometry.get_length = Mock(return_value=1500.0)
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "geometry_controller", geometry)
+    main.__globals__["ESSAI"] = "FENETRE_AUTO_LECTURE"
+
+    def run_loop():
+        (directory / "demande.json").write_text(json.dumps({
+            "essai": test_name, "identifiant": "a" * 32,
+        }), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        callbacks = {call.args[0]: call.args[1] for call in root.after.call_args_list}
+        callbacks[200]()
+        if valid_selection:
+            callbacks[8000]()
+
+    root.mainloop.side_effect = run_loop
+    if valid_selection:
+        main()
+        response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
+        assert response["element_id"] == 10
+        assert response["dimensions_mm"] == {"largeur": 100.0, "hauteur": 200.0, "longueur": 1500.0}
+    else:
+        with pytest.raises(ValueError, match="exactement une pièce"):
+            main()
+        geometry.get_width.assert_not_called()
+        assert not (directory / "reponse.prete").exists()
+    root.destroy.assert_called_once_with()
+
+
+def test_p0_08_tk_auto_read_rejects_different_thread(tk_auto_script, monkeypatch):
+    main, root, directory = tk_auto_script
+    test_name = "CADIA_P0_08_AUTO_LECTURE"
+    (directory / "configuration.json").write_text(json.dumps({
+        "essai": test_name, "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    main.__globals__.update(
+        ESSAI="FENETRE_AUTO_LECTURE",
+        threading=SimpleNamespace(get_ident=Mock(side_effect=[1, 2])),
+    )
+
+    def run_loop():
+        (directory / "demande.json").write_text(json.dumps({
+            "essai": test_name, "identifiant": "a" * 32,
+        }), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        root.after.call_args_list[0].args[1]()
+
+    root.mainloop.side_effect = run_loop
+    with pytest.raises(RuntimeError, match="fil du plugin"):
+        main()
+    root.destroy.assert_called_once_with()
+    assert not (directory / "reponse.prete").exists()
+
+
 def test_p0_08_auto_observer_sends_after_plugin_ready_and_checks_response(
     tk_auto_script, monkeypatch, capsys
 ):
@@ -650,6 +718,35 @@ def test_p0_08_auto_observer_sends_after_plugin_ready_and_checks_response(
     assert "Réponse automatique vérifiée" in output
     with pytest.raises(FileExistsError):
         main.__globals__["_wait_for_tk_auto"](directory)
+
+
+@pytest.mark.parametrize("valid_dimensions", [True, False])
+def test_p0_08_auto_read_observer_validates_response(tk_auto_script, monkeypatch, valid_dimensions):
+    main, _, directory = tk_auto_script
+    test_name = "CADIA_P0_08_AUTO_LECTURE"
+    (directory / "configuration.json").write_text(json.dumps({
+        "essai": test_name, "identifiant": "a" * 32,
+    }), encoding="utf-8")
+
+    def simulate_plugin(_delay):
+        if not (directory / "plugin.pret").exists():
+            (directory / "plugin.pret").touch()
+        elif (directory / "demande.prete").exists():
+            response = {
+                "essai": test_name, "identifiant": "a" * 32, "reponse": "RECU", "element_id": 10,
+                "dimensions_mm": {"largeur": 100.0, "hauteur": 200.0,
+                                  "longueur": 1500.0 if valid_dimensions else 0},
+            }
+            (directory / "reponse.json").write_text(json.dumps(response), encoding="utf-8")
+            (directory / "reponse.prete").touch()
+
+    monkeypatch.setattr("time.sleep", simulate_plugin)
+    wait = main.__globals__["_wait_for_tk_auto"]
+    if valid_dimensions:
+        wait(directory, read_piece=True)
+    else:
+        with pytest.raises(ValueError, match="dimensions"):
+            wait(directory, read_piece=True)
 
 
 def test_p0_08_auto_observer_times_out_without_plugin(tk_auto_script):

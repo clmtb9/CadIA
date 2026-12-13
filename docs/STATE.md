@@ -203,6 +203,9 @@ Cadwork ni code reçu. La réponse externe a été vérifiée en `219,0 ms` depu
 pouvait tourner et la fenêtre s'est fermée après `8,375 s`. Une seule mesure ne suffit pas pour
 conclure sur les performances ou la sûreté de production. La copie installée est revenue en mode
 `LOCAL`, dossier vidé et identique au dépôt.
+Une lecture automatique d'une pièce sélectionnée pendant cette boucle est préparée mais non testée
+dans Cadwork; la sûreté des contrôleurs dans ce contexte n'est pas établie. Accord explicite
+requis avant installation et activation.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur

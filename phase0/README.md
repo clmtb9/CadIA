@@ -210,6 +210,17 @@ console n'est utilisée sans documentation et vérification.
    été vérifiée en `219,0 ms` depuis le dépôt de la demande, la vue pouvait tourner et la fenêtre
    s'est fermée après `8,375 s`; aucun contrôleur n'était utilisé. En cas d'erreur, ne pas relancer;
    remettre ensuite la copie installée en mode `LOCAL` et vider `DOSSIER_FICHIER`.
+   Variante `ESSAI = "FENETRE_AUTO_LECTURE"` préparée mais non testée dans Cadwork : l'observateur
+   `python -u phase0\P0-08\P0-08.py --p0-08-attendre-auto-lecture` prépare la demande. Après accord
+   explicite, configurer uniquement la copie installée avec le dossier affiché et lancer une fois
+   sur une pièce de test sélectionnée. L'utilisateur ne manipule pas Cadwork pendant la lecture;
+   le plugin vérifie que le rappel utilise le même fil Python que son lancement, puis lit l'ID et
+   les dimensions avec les contrôleurs documentés. Après la fin de la lecture, l'utilisateur peut
+   essayer de tourner la vue. La fenêtre prévoit sa fermeture après 8 secondes sans délai maximal
+   garanti. L'observateur vérifie la réponse et l'utilisateur compare les dimensions. L'essai peut
+   figer ou fermer Cadwork : sauvegarder son travail. Il ne démontre ni sécurité générale des
+   contrôleurs dans cette boucle, ni transport de production, ni exécution après fin du plugin.
+   En cas d'erreur, ne pas relancer; remettre ensuite la copie installée en mode `LOCAL`.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.
