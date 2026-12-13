@@ -236,12 +236,12 @@ restent non vérifiés en 2025 et l'inventaire
 des autres assemblages et usinages incomplet. Une autre variante installée et activée avec accord,
 puis lancée par l'utilisateur, a importé `machine_controller` et affiché 19 noms publics sans appeler
 de fonction Cadwork. Signatures et effets restent non vérifiés ; la réactivité après l'essai n'a pas
-été mesurée, mais l'utilisateur confirme que Cadwork reste utilisable. Le mode `MACHINE` reste activé
-dans la copie installée. La documentation machine courante décrit les signatures de 17 de ces 19
+été mesurée, mais l'utilisateur confirme que Cadwork reste utilisable. La documentation machine
+courante décrit les signatures de 17 de ces 19
 noms ; les deux noms de gestion d'erreur ne figurent pas sur la page consultée. Voir
 `docs/CADWORK_API.md` pour les limites et effets documentés. Une piste documentaire supplémentaire
 concerne les axes de connecteurs ; leur contrôleur n'a pas été inspecté en 2025. Une variante
-`CONNECTEUR` est préparée avec accord mais n'est ni installée ni lancée dans Cadwork.
+`CONNECTEUR` est installée et activée avec accord, mais n'a pas été lancée dans Cadwork.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
