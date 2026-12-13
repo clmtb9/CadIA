@@ -189,9 +189,11 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-09 est partiel : sur Cadwork 2025 build 533, `get_element_cadwork_guid(-1)` a produit une
 `TypeError` d'arguments incompatibles. Ce résultat ne démontre pas le comportement d'un identifiant
-positif inexistant ; l'utilisateur confirme que Cadwork est resté utilisable. La copie installée a
-été remise en mode inactif. Une variante de lecture de largeur pour un ID positif supposé inexistant
-est préparée dans le dépôt, sans avoir été installée ni exécutée dans Cadwork.
+positif inexistant. Une lecture de largeur avec l'ID positif `2147483647`, supposé inexistant dans
+un fichier déclaré vide, a renvoyé `0.0` sans erreur affichée. Les deux essais utilisent des
+fonctions différentes ; ils ne démontrent pas un comportement général. L'utilisateur confirme
+que Cadwork est resté utilisable après chaque essai. La copie installée a été remise en mode inactif
+et vérifiée identique au dépôt.
 Le cas dimension 0 n'a pas été exécuté ; les cas d'erreur sont séparés, les exceptions ne sont pas
 masquées et aucune suppression automatique n'est effectuée. Un appel de création peut laisser une
 pièce non marquée en cas d'erreur. Obtenir l'accord explicite avant chaque installation ou activation,
