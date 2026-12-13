@@ -1848,6 +1848,7 @@ def test_p0_11_target_lists_all_public_names_without_calling_them(
 @pytest.mark.parametrize(("mode", "module_name"), [
     ("ENDTYPE", "endtype_controller"), ("MACHINE", "machine_controller"),
     ("CONNECTEUR", "connector_axis_controller"),
+    ("ELEMENTS", "element_controller"),
 ])
 def test_p0_11_target_reports_and_propagates_import_failure(
     p0_11_script, monkeypatch, capsys, mode, module_name
@@ -1876,12 +1877,34 @@ def test_p0_11_default_does_not_import_target_controllers(p0_11_script, monkeypa
     original_import = builtins.__import__
 
     def forbid_target(name, *args, **kwargs):
-        if name in ("endtype_controller", "machine_controller", "connector_axis_controller"):
+        if name in ("endtype_controller", "machine_controller", "connector_axis_controller", "element_controller"):
             raise AssertionError("Le mode par défaut ne doit pas importer ce module")
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", forbid_target)
     p0_11_script()
+
+
+def test_p0_11_elements_lists_present_and_missing_candidates_without_calling_them(
+    p0_11_script, monkeypatch, capsys
+):
+    module = ModuleType("element_controller")
+    module.create_drilling_points = Mock()
+    module.cut_cross_lap = Mock()
+    module.unrelated = Mock()
+    monkeypatch.setitem(sys.modules, "element_controller", module)
+    p0_11_script.__globals__["MODE"] = "ELEMENTS"
+    p0_11_script()
+    output = capsys.readouterr().out
+    assert "Module chargé: element_controller" in output
+    assert "nom non vérifié: create_drilling_points" in output
+    assert "nom non vérifié: cut_cross_lap" in output
+    assert "nom absent de l'inventaire: cut_t_lap" in output
+    assert "Nombre de noms candidats présents: 2 / 27" in output
+    assert "unrelated" not in output
+    module.create_drilling_points.assert_not_called()
+    module.cut_cross_lap.assert_not_called()
+    module.unrelated.assert_not_called()
 
 
 @pytest.fixture

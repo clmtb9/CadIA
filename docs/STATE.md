@@ -246,7 +246,8 @@ l'utilisateur confirme que Cadwork reste utilisable après l'essai. Le mode `CON
 La documentation courante donne des signatures pour 50 de ces noms ; `get_last_error` ne figure pas
 sur la page consultée. Voir `docs/CADWORK_API.md` pour les signatures et risques documentés.
 La documentation courante du contrôleur d'éléments décrit aussi des coupes, perçages et assemblages ;
-ces candidats n'ont pas fait l'objet d'une inspection ciblée ni d'appels en 2025.
+ces candidats n'ont pas fait l'objet d'une inspection ciblée ni d'appels en 2025. Une variante
+`ELEMENTS` est préparée avec accord, mais n'est ni installée ni lancée dans Cadwork.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
