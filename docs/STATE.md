@@ -199,7 +199,7 @@ messages natifs signalant notamment une largeur nulle et un corps nul. L'éléme
 l'utilisateur ne voit pas de poutre à l'écran mais signale qu'un élément est sélectionnable par
 `Ctrl+A`. Sa capture montre le marqueur et des largeur, hauteur et longueur réelles à `0,0 mm`.
 Cadwork reste utilisable ; la représentation interne de l'élément reste inconnue et il n'a pas
-été supprimé. La copie installée a été remise en mode
+été supprimé. L'utilisateur choisit de le conserver comme témoin. La copie installée a été remise en mode
 inactif et vérifiée identique au dépôt. Obtenir un accord distinct avant toute suppression.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
