@@ -248,8 +248,8 @@ sur la page consultée. Voir `docs/CADWORK_API.md` pour les signatures et risque
 La documentation courante du contrôleur d'éléments décrit aussi des coupes, perçages et assemblages ;
 une variante `ELEMENTS`, installée et activée avec accord puis lancée par l'utilisateur, a affiché
 les 27 noms candidats présents, sans appel de fonction. Caractère appelable, signatures et effets
-restent non vérifiés en 2025. Le mode `ELEMENTS` reste activé ; la réactivité après l'essai n'a pas
-encore été précisée.
+restent non vérifiés en 2025. Le mode `ELEMENTS` reste activé ; l'utilisateur confirme que Cadwork
+reste utilisable après l'essai.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
