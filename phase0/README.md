@@ -275,7 +275,7 @@ console n'est utilisée sans documentation et vérification.
    disparition et la rotation de la vue après l'opération. La réponse externe a été vérifiée
    en `203,0 ms` et la fenêtre s'est fermée après `15,0 s`; la copie installée a été remise en
    mode `LOCAL` et vérifiée identique au dépôt. L'essai ne valide pas la sécurité de production.
-   Variante `ESSAI = "FENETRE_AUTO_DIALOGUE"` préparée, non testée dans Cadwork : après accord,
+   Variante `ESSAI = "FENETRE_AUTO_DIALOGUE"` testée une fois dans Cadwork : après accord,
    l'observateur `python -u phase0\P0-08\P0-08.py --p0-08-attendre-auto-dialogue` prépare un
    dossier unique. L'utilisateur ouvre un fichier de test sauvegardé, lance le plugin et tente
    d'ouvrir « Enregistrer sous ». Après confirmation par l'utilisateur que la boîte est ouverte,
@@ -285,7 +285,11 @@ console n'est utilisée sans documentation et vérification.
    « Annuler »; sa confirmation est nécessaire pour interpréter le résultat. La réponse est
    vérifiée séparément. La fenêtre Tk prévoit sa fermeture après 120 secondes sans durée maximale
    garantie, et peut être fermée manuellement après l'échange. Un gel reste possible; en cas
-   d'anomalie ne pas relancer, conserver les sorties. Revenir au mode `LOCAL` après accord.
+   d'anomalie ne pas relancer, conserver les sorties. Lors de l'essai réel, aucune réponse n'a
+   été observée durant cinq secondes; la réponse a ensuite été vérifiée à `10,828 s` depuis la
+   demande. L'utilisateur précise qu'elle est apparue après « Annuler », que la boîte a été
+   ouverte deux fois et que Cadwork était utilisable ensuite. La fenêtre a été fermée manuellement
+   après `82,547 s`. La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.

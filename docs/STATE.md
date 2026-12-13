@@ -225,6 +225,12 @@ de la vue après l'opération. Réponse vérifiée en `203,0 ms`, fenêtre ferm�
 installée est revenue en mode `LOCAL`, dossier et confirmations vidés, ID autorisé remis à zéro,
 et identique au dépôt. La réactivité pendant les opérations et la réception après la fermeture
 restent non vérifiées.
+Un échange automatique élémentaire a aussi été tenté pendant « Enregistrer sous » : aucune réponse
+n'a été observée les cinq premières secondes; une réponse a été vérifiée à `10,828 s`. L'utilisateur
+précise qu'elle est apparue après « Annuler », que la boîte a été ouverte deux fois et que Cadwork
+était ensuite utilisable. La fenêtre a été fermée manuellement après `82,547 s`; aucun contrôleur
+n'a été appelé. L'ordre exact des fermetures n'a pas d'horodatage indépendant. La copie installée
+est revenue en mode `LOCAL` et a été vérifiée identique au dépôt.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur
