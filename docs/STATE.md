@@ -213,5 +213,7 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   Cadwork. Après réouverture et lancement manuel, la réponse a été vérifiée et l'utilisateur
   confirme les dimensions de la pièce. Ce n'est pas un test de fermeture pendant une opération
   ni de réception automatique. La copie installée est revenue en mode `LOCAL`, identique au dépôt.
+- P0-08, sans document : l'utilisateur indique que Cadwork 3D se ferme en fermant le fichier de
+  test. Aucun plugin n'a été exécuté sans document; les autres configurations restent inconnues.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
