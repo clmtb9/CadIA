@@ -251,10 +251,10 @@ une variante `ELEMENTS`, installée et activée avec accord puis lancée par l'u
 les 27 noms candidats présents, sans appel de fonction. Caractère appelable, signatures et effets
 restent non vérifiés en 2025. Le mode `ELEMENTS` reste activé ; l'utilisateur confirme que Cadwork
 reste utilisable après l'essai.
-P0-12 est partiel : l'utilisateur exclut les conditions de développement et de distribution
-commerciale ainsi que le contact avec l'éditeur. Les informations publiques consultées sur les
-licences et modules sont consignées dans son rapport ; les licences exactes nécessaires en 2025
-ne sont pas établies.
+P0-12 est clos avec réserves à la demande de l'utilisateur et reste partiel au regard du cahier
+des charges initial : les conditions de développement et de distribution commerciale et le contact
+avec l'éditeur sont exclus. Les informations publiques consultées sont consignées dans son rapport ;
+les licences exactes nécessaires en 2025 ne sont pas établies. Cette clôture ne valide pas la Phase 0.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu

@@ -421,7 +421,7 @@ console n'est utilisée sans documentation et vérification.
     Une variante `MODE = "ELEMENTS"` installée et activée avec accord a affiché les 27 noms candidats
     comme présents, sans appeler de fonction ; signatures et effets en 2025 restent non vérifiés.
     Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
-12. **P0-12** — Informations publiques sur les licences et modules consignées dans
+12. **P0-12** — Clos avec réserves à la demande de l'utilisateur ; informations publiques sur les licences et modules consignées dans
     `rapports/P0-12.md`. Conditions commerciales et contact avec l'éditeur exclus à la demande de
     l'utilisateur. Le script n'est pas lancé : il contient des points hors de ce périmètre.
 
