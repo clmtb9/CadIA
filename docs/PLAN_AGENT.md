@@ -72,15 +72,15 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
   des protections opérationnelles.
 - **Critère** : un plan « une poutre » validé et exécuté sur `FakeCadwork` ; 0 plan invalide transmis.
 
-#### Préparation de la clôture — protocole proposé, non exécuté
+#### Préparation de la clôture — protocole et comparaison limitée
 
 La Phase 1 reste ouverte. Ce protocole ne constitue ni une autorisation d'essai ni une
 validation de `FakeCadwork` ; aucune installation, aucun lancement ni aucune modification
 Cadwork ne doit avoir lieu sans accord explicite distinct. Le script source
-`phase1/P1-01.py` est installé et sa copie installée est activée avec l'accord de l'utilisateur
-pour un essai à lancer par lui-même ; elle ne diffère du dépôt que par la confirmation.
-Aucun résultat de cet essai n'a encore été transmis. Le script ne vérifie ni l'identité ni la
-sauvegarde du document actif : l'utilisateur doit les vérifier lui-même avant le lancement.
+`phase1/P1-01.py` est installé ; après un essai effectué par l'utilisateur avec son accord,
+sa copie installée a été désactivée et vérifiée identique au dépôt. La sortie transmise est
+résumée dans `phase1/rapports/P1-01.md`. Le script ne vérifie ni l'identité ni la sauvegarde
+du document actif.
 La réconciliation automatique et son intégration réelle restent en Phase 3.
 
 **Référence en SIMULATION.** Exécuter `python -m pytest tests` et
@@ -116,7 +116,7 @@ définition de matériau ni couleur ; les valeurs simulées ne sont pas des mesu
    nettoyage exige une autorisation distincte. Un écart doit être expliqué ou rester une réserve :
    notamment, CadIA refuse volontairement des dimensions nulles avant appel Cadwork.
 
-Le résultat ne caractériserait que ce cas, cette installation et cette version. Il ne prouverait
+Le résultat ne caractérise que ce cas, cette installation et cette version. Il ne prouve
 ni la fidélité générale du simulateur, ni la persistance des marqueurs, ni la réconciliation.
 La comparaison automatisée entre adaptateurs et les scénarios de coupure restent à concevoir ;
 les essais invalides ou destructifs ne sont pas inclus. Après examen des résultats ou décision
