@@ -186,6 +186,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 Un [bilan de Phase 0](../phase0/rapports/BILAN_PHASE_0.md) est préparé pour discussion, sans
 validation ni passage en Phase 1. Il distingue observations, réserves acceptées et livrables restants.
+Les conventions sont proposées dans `docs/ARCHITECTURE.md` sans validation générale ; l'utilisateur
+choisit un champ de marquage configurable par projet, à vérifier libre avant écriture. Les extraits
+de référence issus des rapports sont des transcriptions, pas des enregistrements bruts ni un rejeu testé.
 Consolider les livrables Phase 0 et présenter les réserves à l'utilisateur ; ne lancer aucun nouvel
 essai sans son accord. Ne pas répéter les mesures sur X et Z de la variante `ORIENTATION` :
 distinguer sa confirmation des dimensions et orientations de l'absence de mesures détaillées.

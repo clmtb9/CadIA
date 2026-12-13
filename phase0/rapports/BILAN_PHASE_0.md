@@ -11,6 +11,10 @@ Python embarqué 3.12.7, sur l'installation et les fichiers de test utilisés.
 Cadwork a exécuté des scripts de test. Nous avons notamment lu des pièces, créé des poutres,
 retrouvé un marqueur après réouverture et échangé des demandes par fichiers. Cela démontre la
 faisabilité de ces essais précis, pas le fonctionnement complet ou la sécurité d'un produit.
+Un parcours création, marquage, relecture, recherche puis suppression a été observé sur une même
+pièce à partir de demandes externes, avec deux fenêtres et deux lancements distincts. La fluidité
+pendant les appels n'a pas été mesurée ; ces observations ne prouvent pas le critère de fonctionnement
+sans gêne dans toutes les situations.
 
 Le principal point de vigilance est la communication : des demandes automatiques ont été traitées
 pendant une fenêtre active du plugin, mais ni un fonctionnement durable ni une réception après la
@@ -40,16 +44,17 @@ ni de répéter les mesures X et Z de la variante d'orientation P0-04.
 
 ## Points restant à préparer pour une décision
 
-1. **Conventions et marqueur** : proposer par écrit les unités, axes, référence de section et
-   tolérances, en séparant les observations des hypothèses non vérifiées. Choisir avec l'utilisateur
-   une stratégie de marquage sans supposer que l'attribut utilisateur 2 est disponible en production.
+1. **Conventions et marqueur** : les conventions sont proposées dans
+   [l'architecture](../../docs/ARCHITECTURE.md), avec leurs limites, mais restent à valider.
+   L'utilisateur choisit un champ de marquage configurable par projet, à vérifier libre ; seuls
+   les essais avec l'attribut utilisateur 2 sont observés.
 2. **Annulation et sécurité** : décider comment traiter l'incertitude sur Ctrl+Z ; ne pas promettre
    qu'une action Cadwork est annulable. Une dimension invalide doit être rejetée avant appel.
-3. **Enregistrements de référence** : préparer les données de référence à partir des résultats
-   réellement observés, en indiquant provenance et limites ; ne pas inventer de retours absents.
-   Le dossier `tests/fixtures/cadwork_recordings/` prévu au cahier des charges n'existe pas encore.
-4. **Dossiers de suivi** : examiner et compléter l'inventaire API et les risques, puis formuler
-   les conventions dans l'architecture. Les résultats et réserves doivent rester traçables.
+3. **Enregistrements de référence** : des extraits sont transcrits depuis les rapports dans
+   `tests/fixtures/cadwork_recordings/`, avec provenance et limites. Ce ne sont ni des journaux bruts
+   complets ni un système de rejeu testé ; leur utilisation future reste à définir.
+4. **Dossiers de suivi** : l'inventaire API, les risques et les conventions proposées sont documentés ;
+   examiner les éventuelles lacunes avant décision. Les résultats et réserves doivent rester traçables.
 5. **Décision explicite** : présenter les choix ci-dessous et consigner la décision de l'utilisateur.
    Aucun nouvel essai Cadwork ne sera installé, activé ou lancé sans son accord préalable.
 

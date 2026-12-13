@@ -2,3 +2,32 @@
 
 Voir le cahier des charges (`CadIA_2026_Cahier_des_charges_v2.md`), section 3.
 Trois processus en v1 : API (FastAPI + Core + Engine), Link (agent local session utilisateur), Plugin (dans Cadwork).
+
+## Conventions de Phase 0 — proposition à valider
+
+Ces conventions de projet reprennent la section 4.1 du cahier des charges. Elles ne constituent
+pas une preuve générale du comportement de Cadwork 2025 et ne valident pas encore la Phase 0.
+
+| Sujet | Proposition CadIA | Observations et limites |
+|---|---|---|
+| Longueurs | Millimètres en interne ; conversions explicites aux frontières. | Les dimensions lues correspondent aux valeurs affichées en mm sur les pièces des essais P0-03/P0-04 ; pas de preuve pour tous les cas. |
+| Angles | Degrés dans l'interface, radians dans les calculs, avec conversion explicite. | Unité native et sens positif dans l'API Cadwork non vérifiés. |
+| Repère | Repère de main droite, Z vers le haut et origine du projet alignée sur celle de Cadwork. | Directions de longueur X/Y/Z cohérentes avec les pièces de référence ; convention générale et sens des rotations non démontrés. |
+| Section | Saisie `largeur × hauteur` ; axe centré par défaut, autre référence paramétrable. | Trois barres de référence sont compatibles avec un axe centré ; une orientation supplémentaire a été mesurée sur Y. L'utilisateur confirme X et Z sans nouvelle mesure détaillée. Pas de généralisation à toutes les orientations. |
+| Tolérances | Égalité de coordonnées : `0,01 mm` ; collision : pénétration supérieure à `0,5 mm`, configurable ; contact toléré. | Seuils de projet proposés par le cahier des charges, pas des valeurs mesurées de Cadwork. Le seuil de `0,01 mm` a servi à l'essai P0-10, pas à une validation géométrique générale. |
+| Calcul et arrondi | Calcul en `float64`, arrondi à `0,1 mm` aux frontières des contrats. | Règles de projet proposées, pas une propriété mesurée de l'API ; les valeurs lues ne sont pas nécessairement exactement égales aux valeurs nominales. |
+
+Sources : [P0-03](../phase0/rapports/P0-03.md), [P0-04](../phase0/rapports/P0-04.md) et
+[P0-10](../phase0/rapports/P0-10.md). Ne pas répéter les mesures X et Z de la variante d'orientation.
+
+## Marqueur — choix de principe
+
+L'utilisateur choisit un **champ configurable par projet**, à sélectionner après vérification qu'il
+est libre. L'attribut utilisateur 2 a été testé en P0-05 sur une pièce ; les autres champs n'ont pas
+été testés pour cet usage. Aucun champ existant ne doit être écrasé silencieusement : une valeur
+occupée doit être signalée et l'opération suspendue. La recherche parmi les éléments identifiables
+ne démontre pas l'absence d'un marqueur sur un élément masqué définitivement.
+
+Le format prévu reste `cadia:<plan_id>:<operation_id>`. La configuration, la détection des conflits,
+la recherche exhaustive et la réconciliation restent à concevoir et vérifier ultérieurement ;
+ce choix ne prouve pas l'absence de doublons et n'autorise aucune modification Cadwork.

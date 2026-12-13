@@ -1,0 +1,65 @@
+{
+  "description": "Extraits transcrits manuellement depuis les rapports Phase 0, non captures brutes ni contrat de rejeu.",
+  "environnement": "Cadwork 3D 2025 build 533 (32.0.533.11321), Python embarque 3.12.7",
+  "limites_generales": [
+    "Les extraits ne constituent pas les sorties completes.",
+    "Les observations ne prouvent pas le comportement dans d'autres situations.",
+    "Aucun mecanisme de rejeu n'a ete teste avec ce fichier."
+  ],
+  "extraits": [
+    {
+      "rapport": "phase0/rapports/P0-03.md",
+      "contexte": "Lecture de la piece selectionnee apres import du module cadwork.",
+      "sortie_transcrite": [
+        "Nombre d'éléments actifs identifiables: 1",
+        "ID de la pièce sélectionnée: 414771525",
+        "Attribut utilisateur 1: 'Test'",
+        "Largeur API (mm selon documentation): 100.0",
+        "Hauteur API (mm selon documentation): 200.0",
+        "Longueur API (mm selon documentation): 2150.0"
+      ],
+      "limite": "Extrait de la sortie du cinquieme essai ; il ne decrit qu'une piece."
+    },
+    {
+      "rapport": "phase0/rapports/P0-05.md",
+      "contexte": "Recherche apres sauvegarde, fermeture et reouverture confirmees.",
+      "sortie_transcrite": [
+        "Éléments examinés: 1",
+        "IDs correspondant exactement au marqueur: [414771525]"
+      ],
+      "limite": "Recherche parmi les elements identifiables ; les elements masques definitivement sont exclus selon la documentation courante."
+    },
+    {
+      "rapport": "phase0/rapports/P0-09.md",
+      "contexte": "Appel get_element_cadwork_guid avec l'identifiant negatif -1.",
+      "sortie_transcrite": [
+        "TypeError: get_element_cadwork_guid(): incompatible function arguments. The following argument types are supported:",
+        "    1. (arg0: int) -> str",
+        "Invoked with: -1"
+      ],
+      "limite": "Le rejet de -1 ne prouve pas le comportement d'un identifiant positif inexistant."
+    },
+    {
+      "rapport": "phase0/rapports/P0-09.md",
+      "contexte": "Lecture de largeur avec un identifiant positif suppose inexistant.",
+      "sortie_transcrite": [
+        "Lecture de la largeur pour l'ID supposé inexistant : 2147483647",
+        "ID inexistant: retour 0.0"
+      ],
+      "limite": "Le retour ne prouve pas que 0.0 est un code d'erreur general ni que l'ID est toujours inexistant."
+    },
+    {
+      "rapport": "phase0/rapports/P0-09.md",
+      "contexte": "Creation demandee avec largeur nulle ; messages et retour rapportes.",
+      "sortie_transcrite": [
+        "api_solid_block(p1, p2, acisbody) width negative or zero",
+        "Tried to set null body in function: \"CCdwkElementData::setAkgBody\"",
+        "api_entity_extrema(lEntitys, 1, &lVecVV1, lMinPos, lParamInfoMin) operation unsuccessful",
+        "Dimension 0: retour 414768709",
+        "Éléments identifiables après l'appel : [414768709]",
+        "Marqueur relu : cadia:CADIA_TEST:P0-09_ZERO"
+      ],
+      "limite": "Un ID et un marqueur ne prouvent pas une geometrie valide ; cause d'un echec de sauvegarde ulterieur non etablie."
+    }
+  ]
+}
