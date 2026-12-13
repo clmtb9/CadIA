@@ -397,6 +397,13 @@ console n'est utilisée sans documentation et vérification.
     exclure des éléments masqués définitivement ; comparer les IDs et marqueurs au premier journal
     avant de conclure. Une lecture peut aussi bloquer ou fermer Cadwork ; mettre son travail à l'abri.
     La copie installée est configurée avec `CONFIRMATION = "LECTURE_SEULE_P0_10"`.
+    Une variante `MODE = "MESURE"` est préparée dans le dépôt, mais n'est ni installée ni testée
+    dans Cadwork. Après accords distincts pour installation et activation, elle exige un seul groupe
+    complet de 100 marqueurs et exactement ces 100 IDs identifiables, puis mesure séparément les
+    100 lectures de largeur et une recherche exacte parmi ces IDs. Les boucles Python sont incluses
+    dans les temps ; les sorties du journal ne le sont pas. Elle rejette une largeur non finie ou
+    distante de plus de `0,01 mm` de `100 mm` : seuil propre à cet essai, pas une validation
+    générale des dimensions. Il faut comparer les IDs et marqueurs au journal initial.
 11. **P0-11** — Lancer `P0-11\P0-11.py`; comparer les noms affichés à la
     documentation officielle. Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de

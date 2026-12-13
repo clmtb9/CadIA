@@ -1734,6 +1734,83 @@ def test_p0_10_width_diagnostic_preserves_read_errors(p0_10_width_diagnostic):
     assert "RuntimeError: lecture simulée impossible" in log
 
 
+def test_p0_10_width_measurement_reads_and_searches_existing_elements(p0_10_width_diagnostic):
+    main, elements, attributes, geometry, markers = p0_10_width_diagnostic
+    main.__globals__.update(CONFIRMATION="LECTURE_SEULE_P0_10", MODE="MESURE")
+    elements.get_all_identifiable_element_ids.return_value = list(range(1, 101))
+    markers.update({i: f"cadia:CADIA_TEST:P0-10:{'a' * 32}:{i}" for i in range(1, 101)})
+    geometry.get_width.side_effect = lambda element_id: 100.009 if element_id == 42 else 100.0
+    main()
+    assert geometry.get_width.call_count == 200
+    assert elements.get_all_identifiable_element_ids.call_count == 2
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
+    assert "Temps brut des 100 lectures de largeur, boucle Python comprise (ms)" in log
+    assert "Largeurs validées : 100 | tolérance d'essai (mm) : 0.01" in log
+    assert "Éléments examinés pour la recherche : 100" in log
+    assert "Correspondances exactes du marqueur : 1 | ID : 100" in log
+    assert "Temps de recherche par marqueur, liste et boucle comprises (ms)" in log
+
+
+@pytest.mark.parametrize("width", [100.011, float("nan")])
+def test_p0_10_width_measurement_refuses_invalid_widths(p0_10_width_diagnostic, width):
+    main, elements, attributes, geometry, markers = p0_10_width_diagnostic
+    main.__globals__.update(CONFIRMATION="LECTURE_SEULE_P0_10", MODE="MESURE")
+    elements.get_all_identifiable_element_ids.return_value = list(range(1, 101))
+    markers.update({i: f"cadia:CADIA_TEST:P0-10:{'a' * 32}:{i}" for i in range(1, 101)})
+    geometry.get_width.side_effect = lambda element_id: width if element_id == 42 else 100.0
+    with pytest.raises(RuntimeError, match="Lecture de largeur non validée"):
+        main()
+    assert elements.get_all_identifiable_element_ids.call_count == 1
+    elements.delete_elements.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
+    assert "Largeur hors tolérance ou non finie, ID : 42" in log
+    assert "Temps de recherche par marqueur" not in log
+
+
+def test_p0_10_width_measurement_refuses_incomplete_group(p0_10_width_diagnostic):
+    main, elements, _, geometry, markers = p0_10_width_diagnostic
+    main.__globals__.update(CONFIRMATION="LECTURE_SEULE_P0_10", MODE="MESURE")
+    elements.get_all_identifiable_element_ids.return_value = list(range(1, 100))
+    markers.update({i: f"cadia:CADIA_TEST:P0-10:{'a' * 32}:{i}" for i in range(1, 100)})
+    geometry.get_width.side_effect = lambda _: 100.0
+    with pytest.raises(RuntimeError, match="groupe complet de 100"):
+        main()
+    assert geometry.get_width.call_count == 99
+    assert elements.get_all_identifiable_element_ids.call_count == 1
+
+
+def test_p0_10_width_measurement_refuses_mixed_groups(p0_10_width_diagnostic):
+    main, elements, _, geometry, markers = p0_10_width_diagnostic
+    main.__globals__.update(CONFIRMATION="LECTURE_SEULE_P0_10", MODE="MESURE")
+    elements.get_all_identifiable_element_ids.return_value = list(range(1, 101))
+    markers.update({i: f"cadia:CADIA_TEST:P0-10:{'a' * 32}:{i}" for i in range(1, 101)})
+    markers[100] = f"cadia:CADIA_TEST:P0-10:{'b' * 32}:100"
+    geometry.get_width.side_effect = lambda _: 100.0
+    with pytest.raises(RuntimeError, match="groupe complet de 100"):
+        main()
+    assert elements.get_all_identifiable_element_ids.call_count == 1
+
+
+def test_p0_10_width_measurement_rejects_missing_marker(p0_10_width_diagnostic):
+    main, elements, attributes, geometry, markers = p0_10_width_diagnostic
+    main.__globals__.update(CONFIRMATION="LECTURE_SEULE_P0_10", MODE="MESURE")
+    elements.get_all_identifiable_element_ids.return_value = list(range(1, 101))
+    markers.update({i: f"cadia:CADIA_TEST:P0-10:{'a' * 32}:{i}" for i in range(1, 101)})
+    geometry.get_width.side_effect = lambda _: 100.0
+    attributes.get_user_attribute.side_effect = (
+        lambda element_id, _: "" if attributes.get_user_attribute.call_count > 100 and element_id == 100
+        else markers[element_id]
+    )
+    with pytest.raises(RuntimeError, match="correspondance du marqueur inattendue"):
+        main()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
+    assert "Temps de recherche par marqueur" not in log
+
+
 @pytest.fixture
 def file_read_script(transport_script, tmp_path, monkeypatch):
     elements = ModuleType("element_controller")
