@@ -194,10 +194,13 @@ un fichier déclaré vide, a renvoyé `0.0` sans erreur affichée. Les deux essa
 fonctions différentes ; ils ne démontrent pas un comportement général. L'utilisateur confirme
 que Cadwork est resté utilisable après chaque essai. La copie installée a été remise en mode inactif
 et vérifiée identique au dépôt.
-Le cas dimension 0 n'a pas été exécuté ; les cas d'erreur sont séparés, les exceptions ne sont pas
-masquées et aucune suppression automatique n'est effectuée. Un appel de création peut laisser une
-pièce non marquée en cas d'erreur. Obtenir l'accord explicite avant chaque installation ou activation,
-et une autorisation distincte avant le cas de création.
+Un appel de création avec dimension 0 a ensuite renvoyé l'ID identifiable `414768709` malgré des
+messages natifs signalant notamment une largeur nulle et un corps nul. L'élément a été marqué ;
+l'utilisateur ne voit pas de poutre à l'écran mais signale qu'un élément est sélectionnable par
+`Ctrl+A`. Sa capture montre le marqueur et des largeur, hauteur et longueur réelles à `0,0 mm`.
+Cadwork reste utilisable ; la représentation interne de l'élément reste inconnue et il n'a pas
+été supprimé. La copie installée a été remise en mode
+inactif et vérifiée identique au dépôt. Obtenir un accord distinct avant toute suppression.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
