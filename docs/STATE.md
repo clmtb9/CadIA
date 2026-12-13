@@ -220,10 +220,10 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 ### Non réalisé / en attente
 
 - Un protocole d'essai Cadwork limité est préparé dans `docs/PLAN_AGENT.md`. Le script source
-  `phase1/P1-01.py` est désactivé par défaut, non installé et non exécuté dans Cadwork ;
-  les contrôleurs utilisés pour ses tests sont simulés. Son lancement et toute installation
-  éventuelle exigent un accord distinct. L'identité et la sauvegarde du document actif restent
-  à vérifier manuellement.
+  `phase1/P1-01.py` est installé avec l'accord de l'utilisateur, désactivé et non exécuté
+  dans Cadwork ; la copie installée est identique au dépôt et les contrôleurs utilisés pour
+  ses tests sont simulés. Son activation et son lancement exigent un accord distinct.
+  L'identité et la sauvegarde du document actif restent à vérifier manuellement.
 - Les limites et essais non réalisés des rapports P0-01 à P0-12 subsistent malgré la clôture avec
   réserves. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
