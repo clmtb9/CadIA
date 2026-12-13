@@ -237,7 +237,7 @@ console n'est utilisée sans documentation et vérification.
    réel a vérifié trois lectures identiques avec des temps externes de `203,0`, `203,0` et
    `219,0 ms`; la vue tournait après les lectures et la fenêtre s'est fermée après `15,0 s`.
    Remettre ensuite la copie installée en mode `LOCAL`.
-   Variante `ESSAI = "FENETRE_AUTO_CREATION"` préparée, non testée dans Cadwork : après accord
+   Variante `ESSAI = "FENETRE_AUTO_CREATION"` testée une fois dans Cadwork : après accord
    explicite pour l'installation, l'activation et la création, l'observateur
    `python -u phase0\P0-08\P0-08.py --p0-08-attendre-auto-creation` prépare un dossier unique et
    attend le plugin. Configurer uniquement la copie installée avec ce dossier et
@@ -251,7 +251,10 @@ console n'est utilisée sans documentation et vérification.
    En cas d'erreur ou de délai dépassé, ne pas relancer ni supprimer : une pièce non marquée peut
    exister. Aucune suppression n'est incluse; elle exige une autorisation distincte. Remettre ensuite
    la copie installée en mode `LOCAL` et vider le dossier et la confirmation de création, après accord.
-   Cet essai ne prouve ni transport de production ni fonctionnement après la fin du plugin.
+   Lors de l'essai réel, la réponse a été vérifiée en `313,0 ms`, l'utilisateur a confirmé les
+   dimensions et tourné la vue après la création; la fenêtre s'est fermée après `15,282 s`.
+   La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt. Cet essai ne
+   prouve ni transport de production ni fonctionnement après la fin du plugin.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.
