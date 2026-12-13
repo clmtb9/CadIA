@@ -182,8 +182,10 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - Consolidation géométrique : la comparaison des doublons tient compte de la longueur des
   axes ; des tests couvrent les poutres longues presque parallèles et les collisions
   inclinées/verticales dans les deux sens.
-- Le contrat historique `color_rgb` est conservé pour ne pas casser le client de démonstration ;
-  il ne correspond pas au `color_id` Cadwork. Son unification reste à décider avant intégration.
+- Le contrat de simulation utilise `color_id` entier facultatif au lieu de `color_rgb`.
+  Le protocole, le plan et la poutre sont en version `2.0.0` : l'ancien RGB et les versions 1
+  explicites sont rejetés, sans conversion automatique. Aucun changement de couleur n'est
+  simulé si l'identifiant est absent ; la palette et les valeurs valides de Cadwork restent inconnues.
 - Les champs de hash et d'approbation sont des données de contrat, sans signature ni contrôle
   d'expiration ou d'empreinte ; aucune exécution Cadwork réelle n'est autorisée par ces champs.
 - Vérification locale en cours de Phase 1 : `python -m pytest tests` a donné 198 réussites,

@@ -49,11 +49,16 @@ orientation avec un écart maximal de `0,005 mm` à leur extrémité ; leurs cen
 
 La validation ne modifie pas l'état mémorisé. `FakeCadwork` refuse les géométries invalides
 et les collisions dans son état simulé ; ses identifiants, matériaux, couleurs et résultats
-ne constituent pas une confirmation Cadwork. Le contrat historique `color_rgb` reste propre
-à cette simulation : il ne représente pas le `color_id` entier de l'API Cadwork.
-Le RGB est stocké tel quel par le faux adaptateur ; aucune correspondance entre RGB et
-identifiant de couleur Cadwork n'a été démontrée ni implémentée. L'unification du contrat
-reste nécessaire avant tout raccordement réel.
+ne constituent pas une confirmation Cadwork. Le contrat utilise `color_id`, entier
+facultatif : sans identifiant fourni, la simulation ne demande aucun changement de couleur.
+Les identifiants acceptés et les couleurs correspondantes dans Cadwork ne sont pas établis.
+Il n'existe aucune conversion automatique depuis le RGB.
+
+Le remplacement de `color_rgb` est incompatible avec la version 1 : la poutre, le plan et
+l'enveloppe portent désormais la version `2.0.0`. Une requête explicitement versionnée 1 ou
+contenant `color_rgb` est rejetée. Pour migrer une requête, retirer le RGB et renseigner
+éventuellement un `color_id` choisi en connaissance de cause ; aucune correspondance ni valeur
+par défaut réelle n'est supposée. Les clients sans version explicite utilisent la version 2.
 
 Les modèles de `contracts/plan.py` décrivent le protocole prévu ; ils ne réalisent pas
 l'authentification, la signature ni la vérification d'approbation, de hash ou d'empreinte.

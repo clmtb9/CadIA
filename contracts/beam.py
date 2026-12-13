@@ -1,7 +1,7 @@
 import math
-from typing import List, Literal, Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 
 class Point3DModel(BaseModel):
@@ -15,21 +15,14 @@ class Point3DModel(BaseModel):
 class BeamCreateContract(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
-    schema_version: Literal["1.0.0"] = Field(default="1.0.0", description="Version du contrat")
+    schema_version: Literal["2.0.0"] = Field(default="2.0.0", description="Version du contrat")
     width: float = Field(..., gt=0.0, le=1e9, description="Largeur de la poutre en mm")
     height: float = Field(..., gt=0.0, le=1e9, description="Hauteur de la poutre en mm")
     p1: Point3DModel = Field(..., description="Premier point (origine)")
     p2: Point3DModel = Field(..., description="Deuxième point (direction/longueur)")
     p3: Point3DModel = Field(..., description="Troisième point (orientation/plan)")
     material: Optional[str] = Field(default="C24", description="Matériau de la poutre")
-    color_rgb: List[int] = Field(default_factory=lambda: [200, 150, 100], description="Couleur RGB [R, G, B]")
-
-    @field_validator("color_rgb")
-    @classmethod
-    def validate_color(cls, v: List[int]) -> List[int]:
-        if len(v) != 3 or not all(type(c) is int and 0 <= c <= 255 for c in v):
-            raise ValueError("color_rgb doit contenir exactement 3 entiers entre 0 et 255")
-        return v
+    color_id: Optional[StrictInt] = Field(default=None, description="Identifiant de couleur, si fourni")
 
     @model_validator(mode="after")
     def validate_geometry(self) -> "BeamCreateContract":

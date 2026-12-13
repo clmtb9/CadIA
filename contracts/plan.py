@@ -27,7 +27,7 @@ class Operation(ContractModel):
 
 
 class Plan(ContractModel):
-    schema_version: Literal["1.0.0"] = "1.0.0"
+    schema_version: Literal["2.0.0"] = "2.0.0"
     plan_id: str = Field(min_length=1)
     plan_hash: Optional[str] = None
     project_id: str = Field(min_length=1)
@@ -57,7 +57,7 @@ class OperationResult(ContractModel):
 
 
 class Message(ContractModel):
-    protocol_version: Literal["1.0.0"] = "1.0.0"
+    protocol_version: Literal["2.0.0"] = "2.0.0"
     message_id: str = Field(min_length=1)
     correlation_id: str = Field(min_length=1)
     type: Literal["plan", "operation_result"]

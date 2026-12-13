@@ -34,13 +34,18 @@
     "BeamCreateContract": {
       "additionalProperties": false,
       "properties": {
-        "color_rgb": {
-          "description": "Couleur RGB [R, G, B]",
-          "items": {
-            "type": "integer"
-          },
-          "title": "Color Rgb",
-          "type": "array"
+        "color_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Identifiant de couleur, si fourni",
+          "title": "Color Id"
         },
         "height": {
           "description": "Hauteur de la poutre en mm",
@@ -75,8 +80,8 @@
           "description": "Troisième point (orientation/plan)"
         },
         "schema_version": {
-          "const": "1.0.0",
-          "default": "1.0.0",
+          "const": "2.0.0",
+          "default": "2.0.0",
           "description": "Version du contrat",
           "title": "Schema Version",
           "type": "string"
@@ -124,8 +129,8 @@
           "title": "Payload"
         },
         "protocol_version": {
-          "const": "1.0.0",
-          "default": "1.0.0",
+          "const": "2.0.0",
+          "default": "2.0.0",
           "title": "Protocol Version",
           "type": "string"
         },
@@ -340,8 +345,8 @@
           "type": "string"
         },
         "schema_version": {
-          "const": "1.0.0",
-          "default": "1.0.0",
+          "const": "2.0.0",
+          "default": "2.0.0",
           "title": "Schema Version",
           "type": "string"
         },

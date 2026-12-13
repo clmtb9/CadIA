@@ -23,14 +23,14 @@ def test_chat_endpoint_beam_request():
 def test_execute_plan_via_api():
     # Reset engine and fake_cw state or use unique coordinates
     payload = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "width": 150.0,
         "height": 300.0,
         "p1": {"x": 10000.0, "y": 0.0, "z": 0.0},
         "p2": {"x": 16000.0, "y": 0.0, "z": 0.0},
         "p3": {"x": 10000.0, "y": 150.0, "z": 0.0},
         "material": "C24",
-        "color_rgb": [120, 140, 160]
+        "color_id": 5
     }
     response = client.post("/api/execute", json=payload)
     assert response.status_code == 200
@@ -39,18 +39,19 @@ def test_execute_plan_via_api():
     assert data["execution_mode"] == "SIMULATION"
     assert "element_id" in data
     assert "cadwork_guid" in data
+    assert fake_cw.elements[data["element_id"]]["color_id"] == 5
 
 
 def test_validate_then_execute_same_plan_does_not_create_false_collision():
     payload = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "width": 150.0,
         "height": 300.0,
         "p1": {"x": 20000.0, "y": 0.0, "z": 0.0},
         "p2": {"x": 26000.0, "y": 0.0, "z": 0.0},
         "p3": {"x": 20000.0, "y": 150.0, "z": 0.0},
         "material": "C24",
-        "color_rgb": [120, 140, 160]
+        "color_id": 5
     }
     initial_box_count = len(engine.existing_boxes)
 
@@ -69,6 +70,16 @@ def test_invalid_beam_is_rejected_before_simulation():
     response = client.post("/api/execute", json={
         "width": 0, "height": 200,
         "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1},
+    })
+    assert response.status_code == 422
+    assert len(fake_cw.elements) == initial_count
+
+
+def test_old_rgb_contract_is_rejected_without_simulated_creation():
+    initial_count = len(fake_cw.elements)
+    response = client.post("/api/execute", json={
+        "width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1},
+        "color_rgb": [120, 140, 160],
     })
     assert response.status_code == 422
     assert len(fake_cw.elements) == initial_count

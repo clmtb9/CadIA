@@ -7,7 +7,7 @@ from cadia_engine.engine import CadIAEngine
 from fake_cadwork.adapter import FakeCadwork
 from cadia_api.auth import get_current_user_id
 
-app = FastAPI(title="CadIA Local API", version="1.0.0")
+app = FastAPI(title="CadIA Local API", version="2.0.0")
 
 # Global instances for local session state (Phase 4)
 engine = CadIAEngine()
@@ -40,8 +40,7 @@ def chat_endpoint(req: ChatRequest, user_id: str = Depends(get_current_user_id))
             p1=Point3DModel(x=0.0, y=0.0, z=0.0),
             p2=Point3DModel(x=8000.0, y=0.0, z=0.0),
             p3=Point3DModel(x=0.0, y=200.0, z=0.0),
-            material="C24",
-            color_rgb=[200, 150, 100]
+            material="C24"
         )
         return ChatResponse(
             intent="create_beam",

@@ -15,7 +15,7 @@ def test_fake_cadwork_lifecycle_execution():
         p1=Point3DModel(x=0, y=0, z=0),
         p2=Point3DModel(x=8000, y=0, z=0),
         p3=Point3DModel(x=0, y=200, z=0),
-        color_rgb=[100, 150, 200]
+        color_id=5
     )
     
     # 1. Engine validation & command generation
@@ -31,7 +31,8 @@ def test_fake_cadwork_lifecycle_execution():
     guid = fake_cw.get_element_cadwork_guid(element_id)
     assert isinstance(guid, str)
     assert len(guid) > 0
-    assert fake_cw.elements[element_id]["color"] == [100, 150, 200]
+    assert fake_cw.elements[element_id]["color_id"] == 5
+    assert fake_cw.execution_log[-1]["color_id"] == 5
     assert all(entry["mode"] == "SIMULATION" for entry in fake_cw.execution_log)
     
     # 4. Delete elements
@@ -65,6 +66,23 @@ def test_plan_simulation_rejects_tampering_and_duplicates():
     with pytest.raises(ValueError):
         fake.delete_elements([element_id, 999])
     assert not fake.elements[element_id]["deleted"]
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         fake.set_color([element_id], [256, 0, 0])
-    assert fake.elements[element_id]["color"] == [200, 150, 100]
+    assert fake.elements[element_id]["color_id"] is None
+
+
+def test_simulation_no_color_and_zero_color_id():
+    engine = CadIAEngine()
+    fake = FakeCadwork()
+    no_color = BeamCreateContract(width=100, height=200, p1=Point3DModel(),
+                                  p2=Point3DModel(x=1000), p3=Point3DModel(z=1))
+    first = fake.execute_plan(engine.validate_beam(no_color))
+    assert fake.elements[first]["color_id"] is None
+    assert all(entry["function"] != "set_color" for entry in fake.execution_log)
+    color_zero = BeamCreateContract(width=100, height=200, color_id=0,
+                                    p1=Point3DModel(y=1000),
+                                    p2=Point3DModel(x=1000, y=1000),
+                                    p3=Point3DModel(y=1000, z=1))
+    second = fake.execute_plan(engine.validate_beam(color_zero))
+    assert fake.elements[second]["color_id"] == 0
+    assert fake.execution_log[-1]["color_id"] == 0

@@ -16,12 +16,12 @@ def test_beam_contract_valid():
         p2=Point3DModel(x=8000, y=0, z=0),
         p3=Point3DModel(x=0, y=200, z=0),
         material="C24",
-        color_rgb=[120, 100, 80]
+        color_id=5
     )
     assert contract.width == 200.0
     assert contract.height == 400.0
-    assert contract.schema_version == "1.0.0"
-    assert contract.color_rgb == [120, 100, 80]
+    assert contract.schema_version == "2.0.0"
+    assert contract.color_id == 5
 
 
 def test_beam_contract_invalid_dimensions():
@@ -35,16 +35,15 @@ def test_beam_contract_invalid_dimensions():
         )
 
 
-def test_beam_contract_invalid_color():
-    with pytest.raises(Exception):
-        BeamCreateContract(
-            width=200.0,
-            height=400.0,
-            p1=Point3DModel(),
-            p2=Point3DModel(x=1000),
-            p3=Point3DModel(y=100),
-            color_rgb=[300, 100, -10]
-        )
+@pytest.mark.parametrize("changes", [
+    {"color_id": "5"}, {"color_id": True}, {"color_id": [5, 6, 7]},
+    {"color_rgb": [120, 100, 80]}, {"schema_version": "1.0.0"},
+])
+def test_beam_contract_rejects_invalid_or_old_color_format(changes):
+    data = {"width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1}}
+    data.update(changes)
+    with pytest.raises(ValidationError):
+        BeamCreateContract.model_validate(data)
 
 
 @pytest.mark.parametrize("changes", [
@@ -55,7 +54,7 @@ def test_beam_contract_invalid_color():
     {"p2": {"x": 0}},
     {"p3": {"x": 500}},
     {"p1": {"x": 1e10}},
-    {"schema_version": "2.0.0"},
+    {"schema_version": "3.0.0"},
 ])
 def test_invalid_beam_geometry_is_rejected(changes):
     data = {"width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1}}
@@ -92,3 +91,17 @@ def test_result_and_message_must_not_disguise_failure():
     with pytest.raises(ValidationError):
         Message(message_id="m", correlation_id="c", type="plan",
                 sent_at=datetime.now(timezone.utc), payload=result)
+
+
+def test_old_plan_and_protocol_versions_are_rejected():
+    beam = BeamCreateContract(width=100, height=200, p1=Point3DModel(),
+                              p2=Point3DModel(x=1000), p3=Point3DModel(z=1))
+    operation = Operation(operation_id="op", idempotency_key="p:op", parameters=beam)
+    with pytest.raises(ValidationError):
+        Plan.model_validate({"schema_version": "1.0.0", "plan_id": "p",
+                             "project_id": "project", "operations": [operation.model_dump()]})
+    result = OperationResult(operation_id="op", status="failed", error_code="E_VALIDATION_FAILED")
+    with pytest.raises(ValidationError):
+        Message.model_validate({"protocol_version": "1.0.0", "message_id": "m",
+                                "correlation_id": "c", "type": "operation_result",
+                                "sent_at": datetime.now(timezone.utc), "payload": result.model_dump()})

@@ -52,7 +52,7 @@ class FakeCadwork:
             "p2": p2,
             "p3": p3,
             "material": beam.material,
-            "color": [200, 150, 100],
+            "color_id": None,
             "deleted": False
         }
         
@@ -66,18 +66,19 @@ class FakeCadwork:
         })
         return element_id
 
-    def set_color(self, element_ids: List[int], color_rgb: List[int]) -> None:
-        BeamCreateContract.validate_color(color_rgb)
+    def set_color(self, element_ids: List[int], color_id: int) -> None:
+        if type(color_id) is not int:
+            raise TypeError("L'identifiant de couleur doit être un entier")
         missing = [eid for eid in element_ids if eid not in self.elements or self.elements[eid]["deleted"]]
         if missing:
             raise ValueError(f"Éléments introuvables ou supprimés : {missing}")
         for eid in element_ids:
-            self.elements[eid]["color"] = color_rgb
+            self.elements[eid]["color_id"] = color_id
         self.execution_log.append({
             "mode": self.execution_mode,
             "function": "set_color",
             "element_ids": element_ids,
-            "color_rgb": color_rgb
+            "color_id": color_id
         })
 
     def get_element_cadwork_guid(self, element_id: int) -> str:
@@ -115,7 +116,8 @@ class FakeCadwork:
                 p3=beam.p3.model_dump(),
                 material=beam.material,
             )
-            self.set_color([eid], beam.color_rgb)
+            if beam.color_id is not None:
+                self.set_color([eid], beam.color_id)
             return eid
         else:
             raise NotImplementedError(f"Action non supportée : {action}")

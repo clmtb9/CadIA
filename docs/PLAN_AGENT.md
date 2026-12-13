@@ -57,8 +57,8 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [ ] Contrats Pydantic versionnés : enveloppe de message, plan (`plan_id`, `plan_hash`, `base_snapshot_hash`, `hypotheses`, opérations, statut, approbation), opération (`idempotency_key`, statut), résultat, `schema_version`, codes d'erreur.
 - [x] Génération du schéma JSON et des types TypeScript depuis les modèles Pydantic.
 - [ ] Engine : validation complète (dimensions, NaN, collisions classées, doublons, limites de plan), tolérances 0,01 mm / 0,5 mm, OBB réelles.
-- [ ] Unifier le contrat de couleur (`color_id` entier partout) : le squelette utilise encore
-  `color_rgb` en simulation, sans prétendre correspondre à la couleur Cadwork.
+- [x] Unifier le contrat de couleur (`color_id` entier facultatif) en simulation ; version
+  majeure 2, sans conversion RGB ni garantie sur la palette réelle.
 - [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
 - [ ] Tests à base de propriétés (Hypothesis) et cas limites (annexe E).
 - Implémenté en simulation : validation des géométries finies, OBB et contact à 0,5 mm,
