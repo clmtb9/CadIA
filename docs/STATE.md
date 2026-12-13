@@ -190,6 +190,9 @@ orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 : le parcours manuel complet
 est démontré une fois; l'automatique, les contrôleurs depuis un autre fil et les latences
 représentatives restent non vérifiés. Le transport définitif n'est pas décidé.
+L'utilisateur souhaite poursuivre P0-08 en donnant la priorité à l'automatique. Les fichiers Tk
+sont présents dans le programme installé et la documentation Python courante montre une boucle Tk,
+sans prouver son chargement, sa fluidité ou son utilisation en transport sur la version 2025.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur
