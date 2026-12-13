@@ -215,6 +215,20 @@ console n'est utilisée sans documentation et vérification.
    écrit après fermeture du fichier de réponse. Le même processus vérifie la réponse. Le lancement
    dans Cadwork reste manuel et l'attente a lieu uniquement dans le processus externe. En cas de
    délai dépassé ou d'erreur, conserver la sortie et ne pas relancer sans diagnostic.
+   Création de bout en bout préparée, non testée dans Cadwork : après accord explicite pour la
+   création, l'installation et l'activation, l'observateur `python -u phase0\P0-08\P0-08.py
+   --p0-08-attendre-creation` crée une demande unique et attend 15 minutes au plus. Configurer
+   uniquement la copie installée avec `ESSAI = "FICHIER_CREATION"`, son `DOSSIER_FICHIER` et
+   `CONFIRMATION_CREATION = "COPIE_VIDE_ET_SAUVEGARDEE"`. L'utilisateur lance une fois dans un
+   fichier de test distinct, vide y compris éléments masqués et sauvegardé séparément. Le contrôle
+   des éléments identifiables ne prouve pas l'absence des éléments masqués définitivement.
+   Le script reprend les dimensions et points de P0-06, crée une poutre, écrit un marqueur
+   `cadia:CADIA_TEST:<identifiant>`, relit ses dimensions et recherche le marqueur. Un fichier
+   exclusif interdit une seconde création pour la même demande, même après échec. En cas d'erreur
+   ou de délai dépassé : ne pas relancer ni supprimer; une pièce non marquée peut exister.
+   Le processus externe vérifie la réponse et l'utilisateur inspecte la pièce. Aucun effacement
+   n'est exécuté; une autorisation distincte sera demandée avant toute suppression. Après l'essai,
+   remettre la copie installée aux valeurs du dépôt, dont la confirmation vide.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.

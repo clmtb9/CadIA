@@ -20,6 +20,7 @@ ESSAI = "LOCAL"
 PYTHON_EXTERNE = ""
 ATTENTE_SECONDES = 0
 DOSSIER_FICHIER = ""
+CONFIRMATION_CREATION = ""
 ETAPES_THREAD = ("demarre", "apres_1s", "apres_3s", "apres_6s")
 
 
@@ -297,8 +298,96 @@ def _verify_file_read(directory):
     print("La conformité des dimensions doit être comparée aux propriétés Cadwork.")
 
 
-def _wait_for_file_read(directory, timeout=900):
-    identifier = _read_file_request(directory, "CADIA_P0_08_LECTURE")
+def _test_file_create():
+    if CONFIRMATION_CREATION != "COPIE_VIDE_ET_SAUVEGARDEE":
+        raise ValueError("Création bloquée : fichier de test vide et sauvegarde non confirmés.")
+    if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
+        raise ValueError("Dossier de la demande de création absent ou invalide.")
+    directory = Path(DOSSIER_FICHIER)
+    test_name = "CADIA_P0_08_CREATION"
+    identifier = _read_file_request(directory, test_name)
+    if (directory / "reponse.json").exists() or (directory / "reponse.prete").exists():
+        raise FileExistsError("Une réponse existe déjà; création refusée.")
+    import attribute_controller
+    import cadwork
+    import element_controller
+    import geometry_controller
+
+    existing_ids = element_controller.get_all_identifiable_element_ids()
+    if existing_ids:
+        raise ValueError("Des éléments identifiables existent; création refusée.")
+    print("Aucun élément identifiable trouvé; les éléments masqués restent à vérifier manuellement.")
+    print("En cas d'erreur, ne relancez pas et ne supprimez rien : une pièce peut avoir été créée.")
+    with (directory / "creation.demarree").open("x", encoding="utf-8") as file:
+        file.write(identifier)
+    points = (
+        cadwork.point_3d(0.0, 0.0, 0.0),
+        cadwork.point_3d(1500.0, 0.0, 0.0),
+        cadwork.point_3d(0.0, 0.0, 500.0),
+    )
+    marker = "cadia:CADIA_TEST:" + identifier
+    element_id = element_controller.create_rectangular_beam_points(
+        100.0, 200.0, points[0], points[1], points[2]
+    )
+    print("Résultat brut de la création :", repr(element_id))
+    if type(element_id) is not int or element_id <= 0:
+        raise RuntimeError("ID de création invalide; état incertain, arrêt sans suppression.")
+    if set(element_controller.get_all_identifiable_element_ids()) != {element_id}:
+        raise RuntimeError("Éléments inattendus après création; arrêt sans suppression.")
+    if attribute_controller.get_user_attribute(element_id, 2) != "":
+        raise RuntimeError("Attribut 2 non vide; arrêt sans écrasement ni suppression.")
+    attribute_controller.set_user_attribute([element_id], 2, marker)
+    if attribute_controller.get_user_attribute(element_id, 2) != marker:
+        raise RuntimeError("Marqueur non confirmé; arrêt sans suppression.")
+    print("Marqueur relu :", marker)
+    dimensions = {
+        "largeur": geometry_controller.get_width(element_id),
+        "hauteur": geometry_controller.get_height(element_id),
+        "longueur": geometry_controller.get_length(element_id),
+    }
+    if dimensions != {"largeur": 100.0, "hauteur": 200.0, "longueur": 1500.0}:
+        raise RuntimeError("Dimensions relues inattendues : {!r}; arrêt sans suppression.".format(dimensions))
+    matches = [
+        item for item in element_controller.get_all_identifiable_element_ids()
+        if attribute_controller.get_user_attribute(item, 2) == marker
+    ]
+    if matches != [element_id]:
+        raise RuntimeError("Recherche du marqueur inattendue : {!r}; arrêt sans suppression.".format(matches))
+    response = {
+        "essai": test_name, "identifiant": identifier, "element_id": element_id,
+        "marqueur": marker, "dimensions_mm": dimensions, "ids_retrouves": matches,
+    }
+    with (directory / "reponse.json").open("x", encoding="utf-8") as file:
+        json.dump(response, file, allow_nan=False)
+    with (directory / "reponse.prete").open("x", encoding="utf-8") as file:
+        file.write(identifier)
+    print("Pièce créée et retrouvée :", element_id, "; dimensions en mm :", dimensions)
+    print("Vérifiez la pièce dans Cadwork. Aucune suppression n'a été effectuée.")
+    print("La réponse doit être vérifiée par le processus externe.")
+
+
+def _verify_file_create(directory):
+    test_name = "CADIA_P0_08_CREATION"
+    identifier = _read_file_request(directory, test_name)
+    response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
+    if not isinstance(response, dict) or set(response) != {
+        "essai", "identifiant", "element_id", "marqueur", "dimensions_mm", "ids_retrouves"
+    } or response["essai"] != test_name or response["identifiant"] != identifier:
+        raise ValueError("Réponse de création invalide ou différente de la demande.")
+    element_id = response["element_id"]
+    if (type(element_id) is not int or element_id <= 0
+            or response["marqueur"] != "cadia:CADIA_TEST:" + identifier
+            or response["dimensions_mm"] != {"largeur": 100.0, "hauteur": 200.0, "longueur": 1500.0}
+            or response["ids_retrouves"] != [element_id]):
+        raise ValueError("ID, marqueur, dimensions ou recherche de la réponse invalides.")
+    print("Réponse de création vérifiée pour l'identifiant :", identifier)
+    print("ID pièce :", element_id, "; dimensions en mm :", response["dimensions_mm"])
+    print("Marqueur retrouvé :", response["marqueur"])
+    print("Aucune suppression n'a été effectuée.")
+
+
+def _wait_for_file_response(directory, test_name, verify, timeout=900):
+    identifier = _read_file_request(directory, test_name)
     ready = directory / "reponse.prete"
     if ready.exists() or (directory / "reponse.json").exists():
         raise FileExistsError("Une réponse existe déjà avant le début de l'attente.")
@@ -310,7 +399,11 @@ def _wait_for_file_read(directory, timeout=900):
         time.sleep(0.2)
     if ready.read_text(encoding="utf-8") != identifier:
         raise ValueError("Identifiant de fin de réponse invalide.")
-    _verify_file_read(directory)
+    verify(directory)
+
+
+def _wait_for_file_read(directory, timeout=900):
+    _wait_for_file_response(directory, "CADIA_P0_08_LECTURE", _verify_file_read, timeout)
 
 
 def _test_external_process():
@@ -383,6 +476,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FICHIER_CREATION":
+        _test_file_create()
+        return
     if ESSAI == "INSPECTION_EVENTS":
         _test_inspect_events()
         return
@@ -406,7 +502,7 @@ def main():
         return
     if ESSAI != "LOCAL":
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
-              "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER ou FICHIER_LECTURE.")
+              "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE ou FICHIER_CREATION.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -448,7 +544,13 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-observer-thread":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-creation":
+        _wait_for_file_response(
+            _prepare_file_test("CADIA_P0_08_CREATION"),
+            "CADIA_P0_08_CREATION",
+            _verify_file_create,
+        )
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-observer-thread":
         _wait_for_thread_diagnostic(_prepare_file_test("CADIA_P0_08_DIAGNOSTIC_THREAD"))
     elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-lecture":
         _wait_for_file_read(_prepare_file_test("CADIA_P0_08_LECTURE"))

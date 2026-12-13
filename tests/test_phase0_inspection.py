@@ -670,6 +670,92 @@ def test_p0_08_manual_file_exchange_rejects_bad_request_and_response(transport_s
 
 
 @pytest.fixture
+def file_create_script(transport_script, tmp_path, monkeypatch):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
+    cadwork = ModuleType("cadwork")
+    elements.get_all_identifiable_element_ids = Mock(side_effect=[[], [10], [10]])
+    elements.create_rectangular_beam_points = Mock(return_value=10)
+    elements.delete_elements = Mock()
+    attributes.get_user_attribute = Mock(side_effect=["", "cadia:CADIA_TEST:" + "a" * 32,
+                                                       "cadia:CADIA_TEST:" + "a" * 32])
+    attributes.set_user_attribute = Mock()
+    geometry.get_width = Mock(return_value=100.0)
+    geometry.get_height = Mock(return_value=200.0)
+    geometry.get_length = Mock(return_value=1500.0)
+    cadwork.point_3d = Mock(side_effect=lambda *coordinates: coordinates)
+    for module in (elements, attributes, geometry, cadwork):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    (tmp_path / "demande.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_CREATION", "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    main = transport_script["main"]
+    main.__globals__.update(
+        ESSAI="FICHIER_CREATION", DOSSIER_FICHIER=str(tmp_path),
+        CONFIRMATION_CREATION="COPIE_VIDE_ET_SAUVEGARDEE",
+    )
+    return main, transport_script["_verify_file_create"], elements, attributes, geometry, tmp_path
+
+
+def test_p0_08_create_verifies_marker_dimensions_and_no_duplicate(file_create_script):
+    main, verify, elements, attributes, _, directory = file_create_script
+    main()
+    verify(directory)
+    marker = "cadia:CADIA_TEST:" + "a" * 32
+    attributes.set_user_attribute.assert_called_once_with([10], 2, marker)
+    elements.delete_elements.assert_not_called()
+    assert (directory / "creation.demarree").read_text(encoding="utf-8") == "a" * 32
+    assert (directory / "reponse.prete").read_text(encoding="utf-8") == "a" * 32
+    with pytest.raises(FileExistsError):
+        main()
+    elements.create_rectangular_beam_points.assert_called_once()
+
+
+@pytest.mark.parametrize("reason", ["confirmation", "existing", "claimed"])
+def test_p0_08_create_rejects_unsafe_preconditions(file_create_script, reason):
+    main, _, elements, _, _, directory = file_create_script
+    if reason == "confirmation":
+        main.__globals__["CONFIRMATION_CREATION"] = ""
+    elif reason == "existing":
+        elements.get_all_identifiable_element_ids.side_effect = None
+        elements.get_all_identifiable_element_ids.return_value = [99]
+    else:
+        (directory / "creation.demarree").write_text("a" * 32, encoding="utf-8")
+    with pytest.raises((ValueError, FileExistsError)):
+        main()
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+    assert not (directory / "reponse.prete").exists()
+
+
+def test_p0_08_create_stops_on_bad_dimensions_without_deleting_or_retrying(file_create_script):
+    main, _, elements, _, geometry, directory = file_create_script
+    geometry.get_length.return_value = 1400.0
+    with pytest.raises(RuntimeError, match="Dimensions relues inattendues"):
+        main()
+    assert (directory / "creation.demarree").exists()
+    assert not (directory / "reponse.prete").exists()
+    elements.delete_elements.assert_not_called()
+    elements.get_all_identifiable_element_ids.side_effect = None
+    elements.get_all_identifiable_element_ids.return_value = []
+    with pytest.raises(FileExistsError):
+        main()
+    elements.create_rectangular_beam_points.assert_called_once()
+
+
+def test_p0_08_create_verifier_rejects_mismatched_marker(file_create_script):
+    main, verify, _, _, _, directory = file_create_script
+    main()
+    response_path = directory / "reponse.json"
+    response = json.loads(response_path.read_text(encoding="utf-8"))
+    response["marqueur"] = "cadia:autre"
+    response_path.write_text(json.dumps(response), encoding="utf-8")
+    with pytest.raises(ValueError, match="marqueur"):
+        verify(directory)
+
+
+@pytest.fixture
 def file_read_script(transport_script, tmp_path, monkeypatch):
     elements = ModuleType("element_controller")
     geometry = ModuleType("geometry_controller")

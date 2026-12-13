@@ -215,5 +215,10 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   ni de réception automatique. La copie installée est revenue en mode `LOCAL`, identique au dépôt.
 - P0-08, sans document : l'utilisateur indique que Cadwork 3D se ferme en fermant le fichier de
   test. Aucun plugin n'a été exécuté sans document; les autres configurations restent inconnues.
+- L'utilisateur accepte le déclenchement manuel à titre provisoire pour le parcours complet de
+  Phase 0; cela ne prouve pas l'impossibilité d'un transport automatique ni ne décide du produit.
+  Une création, relecture, pose et recherche d'un marqueur via une demande par fichier sont
+  préparées mais non testées dans Cadwork. Il faut un accord explicite pour la création,
+  l'installation et l'activation, puis un accord distinct avant toute suppression.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
