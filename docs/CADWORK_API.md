@@ -88,6 +88,20 @@ reproduits tels que documentés, sans supposer leur compatibilité avec cette ve
 | `clear_errors` | Non trouvée sur la page du contrôleur machine consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
 | `get_last_error` | Non trouvée sur la page du contrôleur machine consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
 
+### Piste documentaire : axes de connecteurs
+
+Source : [documentation officielle courante des axes de connecteurs](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/connector_axis_controller/).
+Ces candidats concernent notamment les boulons, vis et goujons. Le module n'a pas été inspecté dans
+Cadwork 2025 build 533 : présence, signatures et effets dans cette version sont **non vérifiés**.
+Aucune fonction n'a été appelée dans cet inventaire.
+
+| Candidat documentaire | Signature de la documentation courante | Indication de la documentation courante |
+|---|---|---|
+| `connector_axis_controller.check_axis` | `(axis_id: ElementId) -> bool` | Vérifie la capacité d'usinage d'un axe ; contrôle décrit comme ne modifiant rien. |
+| `connector_axis_controller.create_blank_connector` | `(diameter: float, start_point: point_3d, end_point: point_3d) -> ElementId` | Crée un axe de connecteur vide dans le modèle. |
+| `connector_axis_controller.create_standard_connector` | `(axis_name: str, point1: point_3d, point2: point_3d) -> ElementId` | Crée dans le modèle un axe à partir d'une configuration de connecteur nommée. |
+| `connector_axis_controller.get_axis_items_guids` | `(axis_id: ElementId) -> list[str]` | Identifiants des articles attachés aux intersections ; le boulon lui-même est exclu. |
+
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. P0-03
 effectue des lectures documentées; P0-05 peut modifier l'attribut d'une pièce de test après
