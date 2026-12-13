@@ -368,8 +368,11 @@ console n'est utilisée sans documentation et vérification.
    L'utilisateur indique que CI Start peut être ouvert sans document pour choisir l'initialisation
    et le chemin du fichier à créer. L'accès aux contrôleurs de l'API depuis CI Start n'est pas
    établi ; aucun plugin n'a été exécuté sans document, et aucune fonction ne doit être supposée.
-10. **P0-10** — Préparé, non testé dans Cadwork. À la demande de l'utilisateur, commencer par
-    100 éléments ; la mesure de 1000 éléments distincts reste reportée. Après autorisation explicite
+10. **P0-10** — Essai partiel : 100 IDs et marqueurs confirmés, mais erreur lors de la validation
+    des largeurs ; valeurs et cause inconnues. Recherche par marqueur non effectuée. La copie
+    installée reste activée : ne pas la relancer ni supprimer les pièces sans diagnostic et accord
+    distinct. Voir le rapport P0-10. La mesure de 1000 éléments distincts reste reportée.
+    Pour un nouvel essai éventuel, après autorisation explicite
     pour l'installation, l'activation et la création, utiliser un nouveau fichier de test vide,
     y compris les éléments masqués, avec sauvegarde séparée. Configurer uniquement la copie installée
     avec `CONFIRMATION = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"`. Le nom du fichier n'est pas contrôlé et
