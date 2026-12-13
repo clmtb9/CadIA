@@ -221,8 +221,9 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   essai concordent avec la simulation sur les dimensions, P1 et l'axe longitudinal du cas
   synthétique unique. L'utilisateur rapporte un crash sans enregistrement, puis confirme
   avoir rouvert et vérifié le document vide et sa sauvegarde distincte ; il demande la
-  réactivation de la copie installée pour un nouvel essai. La cause du crash est inconnue ;
-  voir les réserves du rapport `phase1/rapports/P1-01.md`.
+  réactivation de la copie installée pour un nouvel essai. Une seconde sortie transmet les
+  mêmes valeurs ; la copie installée a été désactivée et vérifiée identique au dépôt. La cause
+  du crash reste inconnue ; voir les réserves du rapport `phase1/rapports/P1-01.md`.
 
 ### Non réalisé / en attente
 
