@@ -415,6 +415,8 @@ console n'est utilisée sans documentation et vérification.
     leur comportement restent non vérifiés. Une variante `MODE = "MACHINE"` installée et activée
     avec accord a chargé `machine_controller` et affiché 19 noms publics sans appeler ses fonctions,
     ni lancer de calcul machine, d'export ou d'usinage. Leurs signatures et effets restent non vérifiés.
+    Une variante `MODE = "CONNECTEUR"` est préparée avec accord, mais ni installée ni lancée ; elle
+    tente uniquement de charger le module des axes de connecteurs et de lister ses noms publics.
     Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de
     l'éditeur sur les licences, modules, conditions et distribution. Le script ne fournit aucun

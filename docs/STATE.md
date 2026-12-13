@@ -240,7 +240,8 @@ de fonction Cadwork. Signatures et effets restent non vérifiés ; la réactivit
 dans la copie installée. La documentation machine courante décrit les signatures de 17 de ces 19
 noms ; les deux noms de gestion d'erreur ne figurent pas sur la page consultée. Voir
 `docs/CADWORK_API.md` pour les limites et effets documentés. Une piste documentaire supplémentaire
-concerne les axes de connecteurs ; leur contrôleur n'a pas été inspecté en 2025.
+concerne les axes de connecteurs ; leur contrôleur n'a pas été inspecté en 2025. Une variante
+`CONNECTEUR` est préparée avec accord mais n'est ni installée ni lancée dans Cadwork.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu

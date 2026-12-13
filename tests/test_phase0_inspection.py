@@ -1824,6 +1824,7 @@ def p0_11_script():
     [
         ("ENDTYPE", "endtype_controller", ("create_new_endtype", "set_endtype_id_start")),
         ("MACHINE", "machine_controller", ("calculate_btl_machine_data", "export_btl")),
+        ("CONNECTEUR", "connector_axis_controller", ("check_axis", "create_standard_connector")),
     ],
 )
 def test_p0_11_target_lists_all_public_names_without_calling_them(
@@ -1846,6 +1847,7 @@ def test_p0_11_target_lists_all_public_names_without_calling_them(
 
 @pytest.mark.parametrize(("mode", "module_name"), [
     ("ENDTYPE", "endtype_controller"), ("MACHINE", "machine_controller"),
+    ("CONNECTEUR", "connector_axis_controller"),
 ])
 def test_p0_11_target_reports_and_propagates_import_failure(
     p0_11_script, monkeypatch, capsys, mode, module_name
@@ -1874,7 +1876,7 @@ def test_p0_11_default_does_not_import_target_controllers(p0_11_script, monkeypa
     original_import = builtins.__import__
 
     def forbid_target(name, *args, **kwargs):
-        if name in ("endtype_controller", "machine_controller"):
+        if name in ("endtype_controller", "machine_controller", "connector_axis_controller"):
             raise AssertionError("Le mode par défaut ne doit pas importer ce module")
         return original_import(name, *args, **kwargs)
 
