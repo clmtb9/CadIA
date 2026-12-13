@@ -232,9 +232,13 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - Lors de la vérification de persistance, l'utilisateur rapporte un échec de sauvegarde et un
   crash de Cadwork. Le document, la copie déclarée vide et les deux fichiers `.bak` trouvés
   sont identiques par SHA-256 ; leur validité n'a pas été vérifiée dans Cadwork.
-  La sauvegarde de la poutre n'est pas confirmée et la cause du crash reste inconnue.
+  La cause du crash reste inconnue.
   L'utilisateur demande de recommencer après avoir confirmé le document rouvert et vide et
-  la copie distincte intacte ; la copie installée du script est réactivée à sa demande.
+  la copie distincte intacte ; la copie installée du script a été réactivée à sa demande.
+  Une troisième sortie indique les mêmes dimensions et axes. L'utilisateur rapporte un
+  enregistrement sans erreur et une poutre visible ; le document sur disque diffère de la
+  copie déclarée vide. La réouverture et la persistance de la poutre ne sont pas confirmées.
+  La copie installée a été désactivée et vérifiée identique au dépôt.
 
 ### Non réalisé / en attente
 

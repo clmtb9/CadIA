@@ -82,7 +82,8 @@ confirme avoir rouvert et vérifié le document vide ainsi que sa sauvegarde dis
 demande, la copie installée a été réactivée pour un nouvel essai. Une seconde sortie a été
 transmise, puis la copie installée a été désactivée et vérifiée identique au dépôt. Après un
 échec de sauvegarde et un crash rapportés, l'utilisateur confirme à nouveau le document rouvert
-et vide ainsi que sa copie distincte intacte ; à sa demande, le script installé est réactivé.
+et vide ainsi que sa copie distincte intacte ; à sa demande, le script installé a été réactivé.
+Après la troisième sortie transmise, il a été désactivé et vérifié identique au dépôt.
 Les résultats et leurs réserves sont résumés dans `phase1/rapports/P1-01.md`. Le script ne
 vérifie ni l'identité ni la sauvegarde du document actif.
 La réconciliation automatique et son intégration réelle restent en Phase 3.
