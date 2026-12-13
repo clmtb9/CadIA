@@ -88,7 +88,7 @@ reproduits tels que documentés, sans supposer leur compatibilité avec cette ve
 | `clear_errors` | Non trouvée sur la page du contrôleur machine consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
 | `get_last_error` | Non trouvée sur la page du contrôleur machine consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
 
-### Piste documentaire : axes de connecteurs
+### Candidats : axes de connecteurs
 
 Source : [documentation officielle courante des axes de connecteurs](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/connector_axis_controller/).
 Ces candidats concernent notamment les boulons, vis et goujons. Leurs noms ont été observés dans
@@ -101,6 +101,65 @@ version sont **non vérifiés**. Aucune fonction n'a été appelée dans cet inv
 | `connector_axis_controller.create_blank_connector` | `(diameter: float, start_point: point_3d, end_point: point_3d) -> ElementId` | Crée un axe de connecteur vide dans le modèle. |
 | `connector_axis_controller.create_standard_connector` | `(axis_name: str, point1: point_3d, point2: point_3d) -> ElementId` | Crée dans le modèle un axe à partir d'une configuration de connecteur nommée. |
 | `connector_axis_controller.get_axis_items_guids` | `(axis_id: ElementId) -> list[str]` | Identifiants des articles attachés aux intersections ; le boulon lui-même est exclu. |
+
+Les autres noms observés sont listés ci-dessous avec les signatures de la même documentation
+courante. Leur présence a été observée en 2025 build 533 ; caractère appelable, signatures et
+effets restent non vérifiés dans cette version. Aucune de ces fonctions n'a été appelée.
+
+| Nom dans `connector_axis_controller` | Signature de la documentation courante |
+|---|---|
+| `clear_errors` | `() -> None` |
+| `get_axis_item_material` | `(guid: str) -> str` |
+| `get_axis_item_name` | `(guid: str) -> str` |
+| `get_axis_item_norm` | `(guid: str) -> str` |
+| `get_axis_item_order_number` | `(guid: str) -> str` |
+| `get_axis_item_strength_category` | `(guid: str) -> str` |
+| `get_axis_item_user_field` | `(guid: str, user_item_number: int) -> str` |
+| `get_bolt_diameter` | `(axis_id: ElementId) -> float` |
+| `get_bolt_item_guid` | `(axis_id: ElementId) -> str` |
+| `get_bolt_length` | `(axis_id: ElementId) -> float` |
+| `get_bolt_length_automatic` | `(axis_id: ElementId) -> bool` |
+| `get_bolt_order_number` | `(axis_id: ElementId) -> str` |
+| `get_bolt_over_length` | `(axis_id: ElementId) -> float` |
+| `get_counterbore_depth_for_end_side` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_counterbore_depth_for_start_side` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_counterbore_diameter_for_end_side` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_counterbore_diameter_for_start_side` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_counterbore_is_conical_for_end_side` | `(axis_id: ElementId, section_index: UnsignedInt) -> bool` |
+| `get_counterbore_is_conical_for_start_side` | `(axis_id: ElementId, section_index: UnsignedInt) -> bool` |
+| `get_intersection_count` | `(axis_id: ElementId) -> int` |
+| `get_item_guid_by_name` | `(name: str, item_type: vba_catalog_item_type) -> str` |
+| `get_item_guids_at_intersection` | `(axis_id: ElementId, intersection_index: UnsignedInt) -> list[str]` |
+| `get_last_error` | Non trouvée sur la page du contrôleur consultée. |
+| `get_section_contact_element` | `(axis_id: ElementId, section_index: UnsignedInt) -> ElementId` |
+| `get_section_count` | `(axis_id: ElementId) -> int` |
+| `get_section_diameter` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_section_length` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_section_material_name` | `(axis_id: ElementId, section_index: UnsignedInt) -> str` |
+| `get_section_oblong_drilling_angle` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_section_oblong_drilling_is_enabled` | `(axis_id: ElementId, section_index: UnsignedInt) -> bool` |
+| `get_section_oblong_drilling_negative_value` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_section_oblong_drilling_positive_value` | `(axis_id: ElementId, section_index: UnsignedInt) -> float` |
+| `get_standard_connector_list` | `() -> list[str]` |
+| `import_from_file` | `(file_path: str) -> None` |
+| `set_bolt_item` | `(axis_id: ElementId, item_guid: str) -> None` |
+| `set_bolt_length` | `(axis_id: ElementId, length: float) -> None` |
+| `set_bolt_length_automatic` | `(axis_id: ElementId, length_automatic: bool) -> None` |
+| `set_bolt_over_length` | `(axis_id: ElementId, over_length: float) -> None` |
+| `set_counterbore_for_end_side` | `(axis_id: ElementId, section_index: UnsignedInt, diameter: float, depth: float, is_conical: bool) -> None` |
+| `set_counterbore_for_start_side` | `(axis_id: ElementId, section_index: UnsignedInt, diameter: float, depth: float, is_conical: bool) -> None` |
+| `set_diameter` | `(axis_id: ElementId, diameter: float) -> None` |
+| `set_item_guids_at_intersection` | `(axis_id: ElementId, intersection_index: UnsignedInt, item_guids: list[str]) -> None` |
+| `set_section_diameter` | `(axis_id: ElementId, section_index: UnsignedInt, diameter: float) -> None` |
+| `set_section_oblong_drilling_is_disabled` | `(axis_id: ElementId, section_index: UnsignedInt) -> None` |
+| `set_section_oblong_drilling_is_enabled` | `(axis_id: ElementId, section_index: UnsignedInt, positive_value: float, negative_value: float, angle: float) -> None` |
+| `start_configuration_dialog` | `() -> None` |
+| `update_axis_cutting_ability` | `(axis_id_list: list[ElementId]) -> None` |
+
+Selon cette documentation, `import_from_file` ajoute des connecteurs au catalogue,
+`update_axis_cutting_ability` peut régénérer ou tenter de corriger les axes et
+`set_item_guids_at_intersection` peut échouer ou ne pas appliquer les articles de manière fiable.
+Ces indications ne sont pas vérifiées en 2025.
 
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. P0-03
