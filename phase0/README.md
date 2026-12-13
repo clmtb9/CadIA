@@ -406,10 +406,10 @@ console n'est utilisée sans documentation et vérification.
     dans les temps ; les sorties du journal ne le sont pas. Elle rejette une largeur non finie ou
     distante de plus de `0,01 mm` de `100 mm` : seuil propre à cet essai, pas une validation
     générale des dimensions. Il faut comparer les IDs et marqueurs au journal initial.
-11. **P0-11** — Copie installée et lancement autorisé, mais essai pas encore exécuté. Lancer
-    `P0-11\P0-11.py`; comparer les noms affichés à la documentation officielle. Le script ne voit
-    que les contrôleurs déjà chargés : l'absence d'un nom ne prouve pas l'absence de fonction.
-    Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
+11. **P0-11** — Essai partiel : aucun candidat affiché parmi les contrôleurs déjà chargés filtrés
+    par mots-clés. Ce résultat ne prouve pas l'absence de fonction. La documentation officielle
+    courante décrit des fonctions candidates, non vérifiées en Cadwork 2025 ; voir le rapport et
+    l'inventaire API. Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de
     l'éditeur sur les licences, modules, conditions et distribution. Le script ne fournit aucun
     avis juridique.

@@ -223,11 +223,12 @@ supprimer les pièces sans diagnostic et accord distinct. Une variante de lectur
 100 pièces et de recherche de marqueur a été exécutée avec une tolérance d'essai de `0,01 mm`,
 après accord de l'utilisateur.
 Voir `phase0/rapports/P0-10.md`.
-P0-11 : plugin installé avec l'accord de l'utilisateur et vérifié identique au dépôt ; son lancement
-est autorisé, mais il n'a pas encore été exécuté. Il inspecte seulement les contrôleurs déjà chargés
-et n'appelle aucune fonction d'assemblage ou d'usinage. L'utilisateur indique devoir redémarrer
-Cadwork pour afficher un nouveau plugin ; l'affichage de P0-11 après redémarrage reste à confirmer.
-Après redémarrage, la liste des contrôleurs déjà chargés peut être différente.
+P0-11 est partiel : le plugin installé et lancé avec accord n'a affiché aucun nom candidat parmi les
+contrôleurs déjà chargés, sans appeler de fonction Cadwork. Il filtre aussi les noms par mots-clés :
+ce résultat ne démontre pas l'absence de fonctions. La documentation officielle courante décrit
+des fonctions candidates de profils d'extrémité, recensées dans `docs/CADWORK_API.md`, mais leur
+disponibilité en 2025 n'est pas vérifiée. L'utilisateur indique devoir redémarrer Cadwork pour
+afficher un nouveau plugin ; le lancement de P0-11 est confirmé, pas le redémarrage effectif.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
