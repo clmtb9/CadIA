@@ -204,5 +204,10 @@ pour un transport restent inconnues. Aucun appel n'a été effectué. Une inspec
 modules déjà chargés n'a trouvé aucun candidat; les modules absents ne sont pas connus et ce
 résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée est revenue en mode
 `LOCAL` et a été vérifiée identique au dépôt.
+- P0-08, dialogue : l'utilisateur a confirmé que le bouton P0-08 était inaccessible pendant
+  « Enregistrer sous ». Après « Annuler » et fermeture, une lecture manuelle de la pièce
+  `414771525` a fourni `100 × 200 × 2150 mm` ; la réponse externe et la conformité aux
+  propriétés Cadwork ont été vérifiées. Cela ne teste ni réception automatique ni tous les
+  dialogues. La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
