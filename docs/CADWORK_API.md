@@ -91,9 +91,9 @@ reproduits tels que documentés, sans supposer leur compatibilité avec cette ve
 ### Piste documentaire : axes de connecteurs
 
 Source : [documentation officielle courante des axes de connecteurs](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/connector_axis_controller/).
-Ces candidats concernent notamment les boulons, vis et goujons. Le module n'a pas été inspecté dans
-Cadwork 2025 build 533 : présence, signatures et effets dans cette version sont **non vérifiés**.
-Aucune fonction n'a été appelée dans cet inventaire.
+Ces candidats concernent notamment les boulons, vis et goujons. Leurs noms ont été observés dans
+Cadwork 2025 build 533, mais leur caractère appelable, leurs signatures et leurs effets dans cette
+version sont **non vérifiés**. Aucune fonction n'a été appelée dans cet inventaire.
 
 | Candidat documentaire | Signature de la documentation courante | Indication de la documentation courante |
 |---|---|---|
