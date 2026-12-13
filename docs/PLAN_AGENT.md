@@ -72,6 +72,50 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
   des protections opérationnelles.
 - **Critère** : un plan « une poutre » validé et exécuté sur `FakeCadwork` ; 0 plan invalide transmis.
 
+#### Préparation de la clôture — protocole proposé, non exécuté
+
+La Phase 1 reste ouverte. Ce protocole ne constitue ni une autorisation d'essai ni une
+validation de `FakeCadwork` ; aucune installation, aucun lancement ni aucune modification
+Cadwork ne doit avoir lieu sans accord explicite distinct. Aucun script de comparaison réel
+n'est encore prêt. La réconciliation automatique et son intégration réelle restent en Phase 3.
+
+**Référence en SIMULATION.** Exécuter `python -m pytest tests` et
+`npm run typecheck:contracts`. Les tests du parcours API couvrent notamment une création
+simulée et les refus d'une dimension nulle, d'une collision et d'un doublon avant appel à
+`FakeCadwork`. Ces cas ne prouvent pas que tous les plans invalides sont refusés.
+Les cinq extraits Phase 0 sont des transcriptions partielles, pas un rejeu testé.
+
+**Proposition d'essai réel, après accord distinct :**
+1. L'utilisateur choisit lui-même un document de test dédié, sans données client, et confirme
+   sa version Cadwork, son état initial et les autorisations nécessaires. Ne pas utiliser ou
+   modifier ses fichiers existants, installations, sauvegardes ou témoins sans accord explicite.
+   Une sauvegarde de contrôle et son emplacement sont à choisir et vérifier par l'utilisateur.
+2. Définir un cas synthétique unique : poutre de largeur `200 mm`, hauteur `400 mm`, de
+   `p1=(0, 0, 0)` à `p2=(0, 3000, 0)`, avec `p3=(0, 0, 100)` ; aucun changement de couleur
+   ou matériau n'est demandé. Valider d'abord ce cas et enregistrer le résultat **SIMULATION**.
+   Ne pas répéter les mesures X et Z de la variante d'orientation P0-04.
+3. Si l'utilisateur approuve séparément la création réelle et son moyen de lancement, créer
+   une seule poutre dans le document dédié, puis relever l'identifiant retourné, les messages
+   natifs et les valeurs relues : largeur, hauteur, longueur, P1 et axe longitudinal. N'utiliser
+   que les fonctions et signatures recensées dans `CADWORK_API.md` ; ne pas supposer que la
+   lecture d'un GUID est sans effet. Ne pas effacer l'élément ni le document automatiquement.
+4. Comparer les dimensions relues à `200`, `400` et `3000 mm`, ainsi que P1 à l'origine, avec
+   une tolérance de projet de `0,01 mm` ; comparer l'axe relu au sens `+Y` et conserver les
+   valeurs brutes pour examen. Cette tolérance est une convention de projet, pas une propriété
+   Cadwork démontrée. La forme exacte de l'orientation de section reste à interpréter avec
+   l'utilisateur ; aucun matériau, RGB, identifiant ou GUID identique n'est exigé.
+5. Conserver localement les résultats bruts et leur provenance ; ne partager que les éléments
+   synthétiques et journaux relus et anonymisés par l'utilisateur. En cas d'erreur, de résultat
+   incohérent ou d'incertitude, arrêter et rendre compte sans relancer ni supprimer. Tout
+   nettoyage exige une autorisation distincte. Un écart doit être expliqué ou rester une réserve :
+   notamment, CadIA refuse volontairement des dimensions nulles avant appel Cadwork.
+
+Le résultat ne caractériserait que ce cas, cette installation et cette version. Il ne prouverait
+ni la fidélité générale du simulateur, ni la persistance des marqueurs, ni la réconciliation.
+La comparaison automatisée entre adaptateurs et les scénarios de coupure restent à concevoir ;
+les essais invalides ou destructifs ne sont pas inclus. Après examen des résultats ou décision
+de conserver ces réserves, l'utilisateur décide séparément de clore ou non la Phase 1.
+
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web
 - [ ] API : SQLAlchemy / Alembic (SQLite en dev), `user_id` partout, jeton local, projets, conversations, plans, versions.
 - [ ] CadIA Core : interface fournisseur avec **Gemini** en premier fournisseur réel, sorties structurées strictes, faible température, réessai limité, clarification, hypothèses visibles, confirmation des unités, quotas et budget, mode dégradé sans IA.

@@ -115,16 +115,27 @@ def isolated_simulation(monkeypatch):
     return simulation_engine, simulation
 
 
-def test_simulation_refusals_do_not_change_state(isolated_simulation):
+def test_simulation_refusals_do_not_change_state(isolated_simulation, monkeypatch):
     simulation_engine, simulation = isolated_simulation
+    executed_results = []
+    execute_plan = simulation.execute_plan
+
+    def record_execution(result):
+        executed_results.append(result)
+        return execute_plan(result)
+
+    monkeypatch.setattr(simulation, "execute_plan", record_execution)
     beam = {"width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1}}
     validation = client.post("/api/plan/validate", json=beam)
     assert validation.status_code == 200
     assert simulation_engine.existing_boxes == []
     assert simulation.elements == {}
+    assert executed_results == []
     created = client.post("/api/execute", json=beam)
     assert created.status_code == 200
     assert created.json()["execution_mode"] == "SIMULATION"
+    assert len(executed_results) == 1
+    executed_results.clear()
     initial_boxes = list(simulation_engine.existing_boxes)
     initial_elements = deepcopy(simulation.elements)
     initial_log = deepcopy(simulation.execution_log)
@@ -137,6 +148,7 @@ def test_simulation_refusals_do_not_change_state(isolated_simulation):
         assert simulation_engine.existing_boxes == initial_boxes
         assert simulation.elements == initial_elements
         assert simulation.execution_log == initial_log
+        assert executed_results == []
 
 
 def test_simulation_failure_before_creation_does_not_change_state(isolated_simulation, monkeypatch):

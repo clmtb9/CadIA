@@ -191,6 +191,7 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   le type d'un message et son contenu. Les types TypeScript ne garantissent pas ces conditions.
 - Le parcours API de simulation a été vérifié pour un succès, des refus de géométrie, collision
   et doublon, et un échec avant création : ces refus n'ajoutent pas d'élément ni d'état Engine.
+  Les trois refus vérifiés ne sont pas transmis à `FakeCadwork` ; ce n'est pas une preuve générale.
   Après création, certains échecs de couleur ou de lecture du GUID sont signalés en HTTP 500
   avec `E_SIMULATION_PARTIAL_EXECUTION`, `result_unknown`, l'identifiant simulé et `SIMULATION`.
   L'élément peut subsister sans être enregistré par l'Engine : ne pas relancer sans réconciliation.
@@ -218,6 +219,8 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 
 ### Non réalisé / en attente
 
+- Un protocole d'essai Cadwork limité a été préparé dans `docs/PLAN_AGENT.md`, sans script ni
+  essai exécuté. Son lancement et toute installation éventuelle exigent un accord distinct.
 - Les limites et essais non réalisés des rapports P0-01 à P0-12 subsistent malgré la clôture avec
   réserves. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
