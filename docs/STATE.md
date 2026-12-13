@@ -194,8 +194,10 @@ un diagnostic de fil à étapes et observation externe a vu le démarrage, mais 
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur
 confirme pouvoir tourner la vue. La copie installée est revenue en mode `LOCAL` et a été vérifiée
 identique au dépôt. L'ordre précis entre fin du plugin et détection du départ n'est pas établi.
-Un essai témoin est préparé pour observer l'étape à une seconde pendant que le plugin est encore
-actif; l'attente de deux secondes au maximum peut figer temporairement la vue. Il n'a pas été
-installé ni testé dans Cadwork. Demander l'accord explicite avant toute installation ou activation.
+Un essai témoin a confirmé l'étape à une seconde pendant que le plugin attendait; les étapes
+après 3 et 6 secondes n'ont pas été observées dans les 10 secondes suivant le démarrage.
+La cause reste inconnue et la fluidité pendant l'attente n'a pas été confirmée. La copie installée
+est revenue en mode `LOCAL` et a été vérifiée identique au dépôt. Demander l'accord explicite avant
+toute installation ou activation.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

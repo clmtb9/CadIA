@@ -172,14 +172,16 @@ console n'est utilisée sans documentation et vérification.
    confirmé pouvoir tourner la vue. Les sorties ne permettent pas d'établir l'ordre précis entre
    la fin du plugin et la détection du démarrage.
    Remettre ensuite la copie installée en mode `LOCAL`, avec `DOSSIER_FICHIER = ""`.
-   Variante témoin `ESSAI = "THREAD_TEMOIN"` préparée mais non testée dans Cadwork : même
+   Variante témoin `ESSAI = "THREAD_TEMOIN"` testée une fois dans Cadwork : même
    observateur externe et même demande, mais le plugin attend au maximum 2 secondes la confirmation
    que le fil a écrit l'étape après 1 seconde. La vue peut être figée pendant cette attente.
    Une confirmation prouve seulement que cette étape a été atteinte pendant que le plugin était
    actif, pas la cause du résultat précédent ni la sûreté des contrôleurs. L'observateur continue
    à surveiller les étapes après 3 et 6 secondes. Demander un accord explicite avant installation
    et activation; après l'essai, remettre la copie installée en mode `LOCAL` et vider
-   `DOSSIER_FICHIER`.
+   `DOSSIER_FICHIER`. Lors de l'essai réel, la console a confirmé l'étape après une seconde pendant
+   que le plugin attendait; les étapes après 3 et 6 secondes n'ont pas été observées dans le délai.
+   La fluidité de la vue pendant l'attente n'a pas été confirmée.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.
