@@ -226,11 +226,13 @@ Voir `phase0/rapports/P0-10.md`.
 P0-11 est partiel : le plugin installé et lancé avec accord n'a affiché aucun nom candidat parmi les
 contrôleurs déjà chargés, sans appeler de fonction Cadwork. Il filtre aussi les noms par mots-clés :
 ce résultat ne démontre pas l'absence de fonctions. La documentation officielle courante décrit
-des fonctions candidates de profils d'extrémité, recensées dans `docs/CADWORK_API.md`, mais leur
-disponibilité en 2025 n'est pas vérifiée. L'utilisateur indique devoir redémarrer Cadwork pour
+des fonctions candidates de profils d'extrémité, recensées dans `docs/CADWORK_API.md`.
+L'utilisateur indique devoir redémarrer Cadwork pour
 afficher un nouveau plugin ; le lancement de P0-11 est confirmé, pas le redémarrage effectif.
-Une variante ciblée est installée et activée avec accord pour importer `endtype_controller` et lister
-ses noms publics sans appeler ses fonctions ; elle n'est pas encore testée dans Cadwork.
+Une variante ciblée a importé `endtype_controller` et affiché 23 noms publics en 2025 build 533,
+sans appeler de fonction Cadwork. Les signatures et effets restent non vérifiés et l'inventaire
+des autres assemblages et usinages incomplet. La documentation courante décrit aussi un contrôleur
+de données machine, non inspecté en 2025. La copie ciblée reste activée.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
