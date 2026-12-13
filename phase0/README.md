@@ -388,6 +388,14 @@ console n'est utilisée sans documentation et vérification.
     pas nécessairement les messages natifs Cadwork. Si le journal ne peut pas être écrit, l'essai
     s'arrête avec une erreur. Conserver également la sortie de la console. Après l'essai, remettre
     la copie installée en mode inactif après accord ; ne pas supprimer le journal.
+    Un diagnostic séparé `P0-10-DIAG\P0-10-DIAG.py` est préparé, non installé ni testé dans
+    Cadwork. Après accords distincts pour installation et activation, il lit dans le fichier de
+    l'essai les attributs des éléments identifiables, puis la largeur brute de ceux dont le marqueur
+    commence par `cadia:CADIA_TEST:P0-10:`. Il enregistre ID, marqueur, valeur et type dans
+    `P0-10-DIAG.log`, sans créer, modifier ni supprimer de pièce. La liste identifiable peut
+    exclure des éléments masqués définitivement ; comparer les IDs et marqueurs au premier journal
+    avant de conclure. Une lecture peut aussi bloquer ou fermer Cadwork ; mettre son travail à l'abri.
+    Activer uniquement la copie installée avec `CONFIRMATION = "LECTURE_SEULE_P0_10"`.
 11. **P0-11** — Lancer `P0-11\P0-11.py`; comparer les noms affichés à la
     documentation officielle. Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de

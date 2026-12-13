@@ -1669,6 +1669,72 @@ def test_p0_10_stops_if_log_write_fails_after_creation(p0_10_script, monkeypatch
 
 
 @pytest.fixture
+def p0_10_width_diagnostic(monkeypatch, tmp_path):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
+    elements.get_all_identifiable_element_ids = Mock(return_value=[1, 2, 3])
+    elements.create_rectangular_beam_points = Mock()
+    elements.delete_elements = Mock()
+    markers = {1: "cadia:CADIA_TEST:P0-10:token:1", 2: "cadia:CADIA_TEST:P0-10:token:2", 3: "other"}
+    attributes.get_user_attribute = Mock(side_effect=lambda element_id, _: markers[element_id])
+    attributes.set_user_attribute = Mock()
+    geometry.get_width = Mock(side_effect=lambda element_id: {1: 100.0, 2: 99.99999999999999}[element_id])
+    for module in (elements, attributes, geometry):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    script = Path(__file__).resolve().parents[1] / "phase0" / "P0-10-DIAG" / "P0-10-DIAG.py"
+    main = runpy.run_path(str(script))["main"]
+    main.__globals__["__file__"] = str(tmp_path / "P0-10-DIAG.py")
+    return main, elements, attributes, geometry, markers
+
+
+def test_p0_10_width_diagnostic_blocks_without_confirmation(p0_10_width_diagnostic):
+    main, elements, attributes, geometry, _ = p0_10_width_diagnostic
+    main()
+    elements.get_all_identifiable_element_ids.assert_not_called()
+    attributes.get_user_attribute.assert_not_called()
+    geometry.get_width.assert_not_called()
+
+
+def test_p0_10_width_diagnostic_logs_raw_values_without_changes(p0_10_width_diagnostic):
+    main, elements, attributes, geometry, _ = p0_10_width_diagnostic
+    main.__globals__["CONFIRMATION"] = "LECTURE_SEULE_P0_10"
+    main()
+    assert [call.args[0] for call in geometry.get_width.call_args_list] == [1, 2]
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
+    assert "ID: 2 | marqueur: cadia:CADIA_TEST:P0-10:token:2 | largeur brute: 99.99999999999999" in log
+    assert "Éléments marqués P0-10 lus : 2" in log
+    assert "Largeurs différentes de 100.0 : 1" in log
+
+
+def test_p0_10_width_diagnostic_reports_missing_markers(p0_10_width_diagnostic):
+    main, _, _, geometry, markers = p0_10_width_diagnostic
+    main.__globals__["CONFIRMATION"] = "LECTURE_SEULE_P0_10"
+    markers.update({1: "", 2: ""})
+    with pytest.raises(RuntimeError, match="Aucun élément identifiable marqué P0-10"):
+        main()
+    geometry.get_width.assert_not_called()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
+    assert "Aucun élément identifiable marqué P0-10" in log
+    assert "masqués définitivement" in log
+
+
+def test_p0_10_width_diagnostic_preserves_read_errors(p0_10_width_diagnostic):
+    main, elements, attributes, geometry, _ = p0_10_width_diagnostic
+    main.__globals__["CONFIRMATION"] = "LECTURE_SEULE_P0_10"
+    geometry.get_width.side_effect = RuntimeError("lecture simulée impossible")
+    with pytest.raises(RuntimeError, match="lecture simulée impossible"):
+        main()
+    elements.delete_elements.assert_not_called()
+    attributes.set_user_attribute.assert_not_called()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
+    assert "RuntimeError: lecture simulée impossible" in log
+
+
+@pytest.fixture
 def file_read_script(transport_script, tmp_path, monkeypatch):
     elements = ModuleType("element_controller")
     geometry = ModuleType("geometry_controller")

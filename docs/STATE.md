@@ -214,7 +214,9 @@ exacte renvoyée par l'API ne sont pas visibles. Cause inconnue ; la recherche p
 été exécutée et la lecture de 1000 éléments reste reportée. L'utilisateur rapporte que Cadwork est
 resté utilisable. Aucune suppression
 automatique ; la copie installée reste activée. Ne pas relancer ni supprimer les pièces sans
-diagnostic et accord distinct. Voir `phase0/rapports/P0-10.md`.
+diagnostic et accord distinct. Un diagnostic séparé des largeurs en lecture seule est préparé à la
+demande de l'utilisateur ; il n'est ni installé ni testé dans Cadwork et exige les accords
+d'installation et d'activation. Voir `phase0/rapports/P0-10.md`.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
