@@ -229,6 +229,10 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   cette extrémité. Une autre capture, annoncée comme point milieu, affiche `(0, 3000, 0) mm`,
   compatible avec un axe centré à l'autre extrémité ; voir les réserves du rapport
   `phase1/rapports/P1-01.md`.
+- Lors de la vérification de persistance, l'utilisateur rapporte un échec de sauvegarde et un
+  crash de Cadwork. Le document, la copie déclarée vide et les deux fichiers `.bak` trouvés
+  sont identiques par SHA-256 ; leur validité n'a pas été vérifiée dans Cadwork.
+  La sauvegarde de la poutre n'est pas confirmée et la cause du crash reste inconnue.
 
 ### Non réalisé / en attente
 
