@@ -349,9 +349,22 @@ console n'est utilisée sans documentation et vérification.
    suppression de production. Lors de l'essai réel, l'ID n'était plus identifiable après l'appel,
    l'utilisateur a confirmé la disparition visuelle et n'a rapporté aucun blocage pendant les deux
    opérations de création et de suppression.
-9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
-   inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
-   de fonction de connexion.
+9. **P0-09** — Préparé, non testé dans Cadwork. Après accord explicite pour chaque installation et
+   activation, choisir séparément `CAS = "ID_INEXISTANT"` ou `CAS = "DIMENSION_ZERO"` et indiquer
+   `CONFIRMATION = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"` dans la copie installée. Utiliser un fichier
+   de test distinct, vide y compris les éléments masqués, avec une sauvegarde séparée. Le contrôle
+   des IDs identifiables ne détecte pas nécessairement les éléments masqués définitivement. Le
+   nom du fichier ouvert n'est pas contrôlé.
+   Les exceptions ne sont pas interceptées : relever le type, le texte et toute la console Cadwork.
+   Un appel invalide peut figer ou fermer Cadwork ; en cas d'erreur, ne pas relancer.
+   Le cas dimension 0 tente une création et exige une autorisation distincte. Une pièce pourrait
+   exister même après une erreur ; elle peut être non marquée si l'appel ou le marquage échoue.
+   Si un ID valide est seul identifiable après un retour normal, le script marque la pièce et
+   vérifie le marqueur. Aucune suppression automatique n'est effectuée ; ne rien supprimer sans
+   autorisation distincte. Ne pas relancer l'autre cas avant vérification de l'état du fichier.
+   L'utilisateur indique que CI Start peut être ouvert sans document pour choisir l'initialisation
+   et le chemin du fichier à créer. L'accès aux contrôleurs de l'API depuis CI Start n'est pas
+   établi ; aucun plugin n'a été exécuté sans document, et aucune fonction ne doit être supposée.
 10. **P0-10** — Seulement dans une copie vide sauvegardée, activer la constante de confirmation et
     lancer `P0-10\P0-10.py`. Le script supprime dans son `finally` les IDs qu'il a reçus.
     Les mesures de 1000 éléments et de recherche par marqueur restent manuelles/non vérifiées.

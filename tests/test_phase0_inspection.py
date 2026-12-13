@@ -1397,6 +1397,105 @@ def test_p0_08_delete_request_uses_verified_creation(file_create_script, monkeyp
 
 
 @pytest.fixture
+def p0_09_script(monkeypatch):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    elements.get_all_identifiable_element_ids = Mock(return_value=[])
+    elements.create_rectangular_beam_points = Mock(return_value=10)
+    elements.get_element_cadwork_guid = Mock(return_value="")
+    elements.delete_elements = Mock()
+    attributes.get_user_attribute = Mock(side_effect=["", "cadia:CADIA_TEST:P0-09_ZERO"])
+    attributes.set_user_attribute = Mock()
+    cadwork = ModuleType("cadwork")
+    cadwork.point_3d = Mock(side_effect=lambda *coordinates: coordinates)
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "attribute_controller", attributes)
+    monkeypatch.setitem(sys.modules, "cadwork", cadwork)
+    script = Path(__file__).resolve().parents[1] / "phase0" / "P0-09" / "P0-09.py"
+    main = runpy.run_path(str(script))["main"]
+    return main, elements
+
+
+def test_p0_09_copies_match():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-09.py").read_bytes() == (root / "P0-09" / "P0-09.py").read_bytes()
+
+
+@pytest.mark.parametrize("reason", ["confirmation", "case", "existing"])
+def test_p0_09_blocks_unsafe_setup(p0_09_script, reason):
+    main, elements = p0_09_script
+    main.__globals__.update(
+        CONFIRMATION="" if reason == "confirmation" else "FICHIER_TEST_VIDE_ET_SAUVEGARDE",
+        CAS="AUCUN" if reason == "case" else "DIMENSION_ZERO",
+    )
+    if reason == "existing":
+        elements.get_all_identifiable_element_ids.return_value = [10]
+        with pytest.raises(ValueError, match="éléments identifiables"):
+            main()
+    else:
+        main()
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.get_element_cadwork_guid.assert_not_called()
+    elements.delete_elements.assert_not_called()
+
+
+def test_p0_09_zero_dimension_marks_but_never_deletes_created_piece(p0_09_script, capsys):
+    main, elements = p0_09_script
+    main.__globals__.update(
+        CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE", CAS="DIMENSION_ZERO",
+    )
+    elements.get_all_identifiable_element_ids.side_effect = [[], [10]]
+    main()
+    elements.create_rectangular_beam_points.assert_called_once()
+    elements.get_element_cadwork_guid.assert_not_called()
+    elements.delete_elements.assert_not_called()
+    sys.modules["attribute_controller"].set_user_attribute.assert_called_once_with(
+        [10], 2, "cadia:CADIA_TEST:P0-09_ZERO",
+    )
+    assert "Dimension 0: retour 10" in capsys.readouterr().out
+
+
+def test_p0_09_zero_dimension_stops_if_created_id_is_uncertain(p0_09_script):
+    main, elements = p0_09_script
+    main.__globals__.update(CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE", CAS="DIMENSION_ZERO")
+    elements.get_all_identifiable_element_ids.side_effect = [[], [10, 11]]
+    with pytest.raises(RuntimeError, match="incohérents"):
+        main()
+    sys.modules["attribute_controller"].set_user_attribute.assert_not_called()
+    elements.delete_elements.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["DIMENSION_ZERO", "ID_INEXISTANT"])
+def test_p0_09_preserves_errors_and_does_not_run_other_case(p0_09_script, case):
+    main, elements = p0_09_script
+    main.__globals__.update(CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE", CAS=case)
+    tested = (
+        elements.create_rectangular_beam_points if case == "DIMENSION_ZERO"
+        else elements.get_element_cadwork_guid
+    )
+    other = (
+        elements.get_element_cadwork_guid if case == "DIMENSION_ZERO"
+        else elements.create_rectangular_beam_points
+    )
+    tested.side_effect = RuntimeError("erreur Cadwork simulée")
+    with pytest.raises(RuntimeError, match="erreur Cadwork simulée"):
+        main()
+    tested.assert_called_once()
+    other.assert_not_called()
+    elements.delete_elements.assert_not_called()
+
+
+def test_p0_09_invalid_id_returns_without_modification(p0_09_script, capsys):
+    main, elements = p0_09_script
+    main.__globals__.update(CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE", CAS="ID_INEXISTANT")
+    main()
+    elements.get_element_cadwork_guid.assert_called_once_with(-1)
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+    assert "ID inexistant: retour ''" in capsys.readouterr().out
+
+
+@pytest.fixture
 def file_read_script(transport_script, tmp_path, monkeypatch):
     elements = ModuleType("element_controller")
     geometry = ModuleType("geometry_controller")

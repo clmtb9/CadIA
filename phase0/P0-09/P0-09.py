@@ -1,7 +1,8 @@
 """P0-09: probe a zero dimension and a nonexistent ID with explicit output."""
 
+CAS = "AUCUN"
 CONFIRMATION = ""
-REQUIRED_CONFIRMATION = "JE SUIS SUR TestPython.3d VIDE ET J'AI UNE SAUVEGARDE"
+REQUIRED_CONFIRMATION = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
 NONEXISTENT_ELEMENT_ID = -1
 
 
@@ -30,39 +31,51 @@ def _with_test_log(title):
 @_with_test_log("CADIA PHASE 0 / P0-09 - CAS D'ERREUR")
 def main():
     if CONFIRMATION != REQUIRED_CONFIRMATION:
-        print("BLOQUÉ: vérifiez la sauvegarde et le fichier vide, puis modifiez CONFIRMATION.")
+        print("BLOQUÉ: fichier de test vide et sauvegarde séparée non confirmés.")
+        return
+    if CAS not in ("DIMENSION_ZERO", "ID_INEXISTANT"):
+        print("BLOQUÉ: choisissez un seul cas DIMENSION_ZERO ou ID_INEXISTANT.")
         return
 
-    import cadwork
     import element_controller
 
-    points = (
-        cadwork.point_3d(0.0, 0.0, 0.0),
-        cadwork.point_3d(1000.0, 0.0, 0.0),
-        cadwork.point_3d(0.0, 0.0, 500.0),
-    )
-    zero_dimension_id = None
-    try:
+    existing_ids = element_controller.get_all_identifiable_element_ids()
+    if existing_ids:
+        raise ValueError("Des éléments identifiables existent; essai refusé.")
+    print("Aucun élément identifiable trouvé; vérifiez aussi les éléments masqués dans Cadwork.")
+    print("En cas d'erreur, copiez toute la console et ne relancez pas.", flush=True)
+
+    if CAS == "DIMENSION_ZERO":
+        import cadwork
+
+        print("Une pièce pourrait être créée malgré l'erreur; aucune suppression automatique.", flush=True)
+        points = (
+            cadwork.point_3d(0.0, 0.0, 0.0),
+            cadwork.point_3d(1000.0, 0.0, 0.0),
+            cadwork.point_3d(0.0, 0.0, 500.0),
+        )
         result = element_controller.create_rectangular_beam_points(
             0.0, 200.0, points[0], points[1], points[2]
         )
-        ids = list(result) if isinstance(result, (list, tuple)) else [result]
-        if ids:
-            zero_dimension_id = ids[0]
         print("Dimension 0: retour {!r}".format(result))
-    except Exception as error:
-        print("Dimension 0: exception {}: {}".format(type(error).__name__, error))
-    finally:
-        if zero_dimension_id is not None:
-            element_controller.delete_elements([zero_dimension_id])
-            print("Élément éventuellement créé supprimé par son ID retourné:", zero_dimension_id)
+        remaining_ids = element_controller.get_all_identifiable_element_ids()
+        print("Éléments identifiables après l'appel :", remaining_ids)
+        if remaining_ids:
+            if type(result) is not int or result <= 0 or remaining_ids != [result]:
+                raise RuntimeError("Résultat et éléments créés incohérents; ne rien supprimer ni relancer.")
+            import attribute_controller
 
-    try:
+            if attribute_controller.get_user_attribute(result, 2) != "":
+                raise RuntimeError("Attribut 2 non vide; ne rien écraser ni supprimer.")
+            marker = "cadia:CADIA_TEST:P0-09_ZERO"
+            attribute_controller.set_user_attribute([result], 2, marker)
+            if attribute_controller.get_user_attribute(result, 2) != marker:
+                raise RuntimeError("Marqueur non confirmé; ne rien supprimer ni relancer.")
+            print("Marqueur relu :", marker)
+        print("Vérifiez aussi visuellement le fichier. Aucune suppression n'a été effectuée.")
+    else:
         result = element_controller.get_element_cadwork_guid(NONEXISTENT_ELEMENT_ID)
         print("ID inexistant: retour {!r}".format(result))
-    except Exception as error:
-        print("ID inexistant: exception {}: {}".format(type(error).__name__, error))
-    print("Aucun document ouvert: à tester manuellement, sans supposer de fonction de connexion.")
 
 
 if __name__ == "__main__":
