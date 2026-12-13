@@ -157,7 +157,7 @@ console n'est utilisée sans documentation et vérification.
    Enregistrer le document avant l'essai et ne pas fermer Cadwork pendant les cinq secondes.
    Après l'essai, remettre `ESSAI = "LOCAL"`, `PYTHON_EXTERNE = ""` et `ATTENTE_SECONDES = 0`
    dans la copie installée.
-   Diagnostic préparé mais non testé dans Cadwork : `python -u phase0\P0-08\P0-08.py
+   Diagnostic testé une fois dans Cadwork : `python -u phase0\P0-08\P0-08.py
    --p0-08-observer-thread` crée une demande et attend le lancement pendant 15 minutes au plus.
    Après accord explicite pour l'installation et l'activation, configurer uniquement la copie
    installée avec `ESSAI = "THREAD_DIAGNOSTIC"` et le dossier affiché dans `DOSSIER_FICHIER`.
@@ -168,6 +168,9 @@ console n'est utilisée sans documentation et vérification.
    deux sorties et l'ordre entre la fin du plugin et les étapes; ne pas relancer en cas d'erreur.
    Une étape absente ne permet pas de déterminer la cause. Aucun contrôleur Cadwork n'est utilisé :
    l'essai ne démontre ni transport automatique ni sûreté des contrôleurs dans un autre fil.
+   Lors de l'essai réel, seul le démarrage a été observé pendant 10 secondes; l'utilisateur a
+   confirmé pouvoir tourner la vue. Les sorties ne permettent pas d'établir l'ordre précis entre
+   la fin du plugin et la détection du démarrage.
    Remettre ensuite la copie installée en mode `LOCAL`, avec `DOSSIER_FICHIER = ""`.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
