@@ -237,8 +237,10 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   la copie distincte intacte ; la copie installée du script a été réactivée à sa demande.
   Une troisième sortie indique les mêmes dimensions et axes. L'utilisateur rapporte un
   enregistrement sans erreur et une poutre visible ; le document sur disque diffère de la
-  copie déclarée vide. La réouverture et la persistance de la poutre ne sont pas confirmées.
-  La copie installée a été désactivée et vérifiée identique au dépôt.
+  copie déclarée vide. Il confirme ensuite avoir rouvert le document et retrouvé la poutre
+  avec de bonnes coordonnées, sans transmettre les valeurs exactes ni la méthode de contrôle.
+  Cette persistance est limitée à cet essai ; la copie installée a été désactivée et vérifiée
+  identique au dépôt.
 
 ### Non réalisé / en attente
 

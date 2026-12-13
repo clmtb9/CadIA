@@ -84,8 +84,9 @@ transmise, puis la copie installée a été désactivée et vérifiée identique
 échec de sauvegarde et un crash rapportés, l'utilisateur confirme à nouveau le document rouvert
 et vide ainsi que sa copie distincte intacte ; à sa demande, le script installé a été réactivé.
 Après la troisième sortie transmise, il a été désactivé et vérifié identique au dépôt.
-Les résultats et leurs réserves sont résumés dans `phase1/rapports/P1-01.md`. Le script ne
-vérifie ni l'identité ni la sauvegarde du document actif.
+L'utilisateur confirme avoir rouvert le document et retrouvé la poutre avec de bonnes
+coordonnées. Les résultats et leurs réserves sont résumés dans `phase1/rapports/P1-01.md`.
+Le script ne vérifie ni l'identité ni la sauvegarde du document actif.
 La réconciliation automatique et son intégration réelle restent en Phase 3.
 
 **Référence en SIMULATION.** Exécuter `python -m pytest tests` et
