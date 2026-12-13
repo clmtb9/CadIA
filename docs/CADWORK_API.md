@@ -29,6 +29,37 @@
 
 Dans ces signatures documentées, `ElementId` et `EndtypeId` sont des alias de `int` selon la
 documentation officielle courante ; leur correspondance avec Cadwork 2025 reste à vérifier.
+
+### Candidats machine observés en P0-11
+
+Source des signatures et des effets ci-dessous : [documentation officielle courante du contrôleur
+machine](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/machine_controller/).
+Tous ces noms ont été observés dans Cadwork 2025 build 533 ; aucun n'a été appelé. Les signatures,
+le caractère appelable et les effets en 2025 sont **non vérifiés**. Les types des signatures sont
+reproduits tels que documentés, sans supposer leur compatibilité avec cette version.
+
+| Nom observé | Signature de la documentation courante | Indication de la documentation courante |
+|---|---|---|
+| `calculate_btl_machine_data` | `(element_id_list: list[ElementId], btl_version: btl_version) -> None` | Calcule les usinages BTL ; une liste vide vise les éléments visibles appartenant à une liste de production. |
+| `calculate_hundegger_machine_data` | `(element_id_list: list[ElementId], hundeggertype: hundegger_machine_type) -> None` | Calcule les usinages Hundegger ; une liste vide vise les éléments visibles appartenant à une liste de production. |
+| `export_btl` | `(btl_version: btl_version, file_path: str) -> None` | Exporte les éléments visibles éligibles ; peut afficher une boîte de dialogue. |
+| `export_btl_with_presetting` | `(btl_version: btl_version, file_path: str, presetting: str) -> None` | Exporte avec des réglages prédéfinis ; peut afficher une boîte de dialogue. |
+| `export_hundegger` | `(hundeggertype: hundegger_machine_type) -> None` | Exporte près du document courant. |
+| `export_hundegger_with_file_path` | `(hundeggertype: hundegger_machine_type, file_path: str) -> None` | Exporte vers un chemin ; peut demander confirmation d'écrasement. |
+| `export_hundegger_with_file_path_and_presetting` | `(hundeggertype: hundegger_machine_type, file_path: str, presetting: str) -> None` | Exporte avec des réglages prédéfinis ; peut afficher des dialogues. |
+| `export_hundegger_with_file_path_and_presetting_silent` | `(hundeggertype: hundegger_machine_type, file_path: str, presetting: str) -> None` | Exporte sans dialogue et écrase les fichiers existants. |
+| `export_hundegger_with_file_path_silent` | `(hundeggertype: hundegger_machine_type, file_path: str) -> None` | Exporte sans dialogue et écrase les fichiers existants. |
+| `export_weinmann_mfb` | `(mfb_version: weinmann_mfb_version) -> None` | Exporte près du document courant ; licence de préfabrication de murs requise selon la documentation. |
+| `get_element_btl_processings` | `(element_id: ElementId, btl_version: btl_version) -> list[ElementId]` | Calcule les usinages BTL et remplace ceux précédemment calculés sur l'élément. |
+| `get_element_hundegger_processings` | `(element_id: ElementId, hundeggertype: hundegger_machine_type) -> list[ElementId]` | Calcule les usinages Hundegger et remplace ceux précédemment calculés sur l'élément. |
+| `get_processing_btl_parameter_set` | `(reference_element_id: ElementId, processing_id: ElementId) -> list[str]` | Fournit les paramètres BTL sous forme de chaînes. |
+| `get_processing_code` | `(reference_element_id: ElementId, processing_id: ElementId) -> str` | Fournit le code d'un usinage. |
+| `get_processing_name` | `(reference_element_id: ElementId, processing_id: ElementId) -> str` | Fournit le nom d'un usinage. |
+| `get_processing_points` | `(reference_element_id: ElementId, processing_id: ElementId) -> vertex_list` | Fournit les points de début et de fin pour un perçage ; liste vide pour les autres types. |
+| `load_hundegger_calculation_set` | `(hundeggertype: hundegger_machine_type, file_path: str) -> None` | Charge et enregistre un jeu de calcul comme configuration standard. |
+| `clear_errors` | Non trouvée sur la page du contrôleur machine consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
+| `get_last_error` | Non trouvée sur la page du contrôleur machine consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
+
 Les autres opérations d'inspection, de lecture, de marquage, de sélection, de création
 d'assemblages/usinages, et de communication avec Cadwork restent **non vérifiées**. P0-03
 effectue des lectures documentées; P0-05 peut modifier l'attribut d'une pièce de test après

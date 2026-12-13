@@ -235,7 +235,9 @@ des autres assemblages et usinages incomplet. Une autre variante installée et a
 puis lancée par l'utilisateur, a importé `machine_controller` et affiché 19 noms publics sans appeler
 de fonction Cadwork. Signatures et effets restent non vérifiés ; la réactivité après l'essai n'a pas
 été mesurée, mais l'utilisateur confirme que Cadwork reste utilisable. Le mode `MACHINE` reste activé
-dans la copie installée.
+dans la copie installée. La documentation machine courante décrit les signatures de 17 de ces 19
+noms ; les deux noms de gestion d'erreur ne figurent pas sur la page consultée. Voir
+`docs/CADWORK_API.md` pour les limites et effets documentés.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
