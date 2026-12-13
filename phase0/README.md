@@ -157,6 +157,18 @@ console n'est utilisée sans documentation et vérification.
    Enregistrer le document avant l'essai et ne pas fermer Cadwork pendant les cinq secondes.
    Après l'essai, remettre `ESSAI = "LOCAL"`, `PYTHON_EXTERNE = ""` et `ATTENTE_SECONDES = 0`
    dans la copie installée.
+   Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
+   identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
+   installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.
+   L'utilisateur lance P0-08 une seule fois dans Cadwork sur un fichier de test sauvegardé.
+   Le script lit la demande et écrit une réponse sans appeler de contrôleur Cadwork ni attendre
+   un processus ou un fil. Une réponse existante n'est jamais écrasée. Un processus externe
+   vérifie ensuite l'identifiant avec
+   `python phase0\P0-08\P0-08.py --p0-08-verifier "CHEMIN_DU_DOSSIER"`.
+   En cas d'erreur, ne pas relancer : conserver la sortie et les fichiers pour diagnostic.
+   Remettre ensuite la copie installée aux valeurs du dépôt, après l'essai. Ce test n'établit
+   ni un transport automatique, ni la sûreté des contrôleurs dans un autre fil; la durée affichée
+   ne comprend pas le délai entre la préparation et le lancement manuel.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.

@@ -18,6 +18,7 @@ ACK = b"CADIA_P0_08_ACK"
 ESSAI = "LOCAL"
 PYTHON_EXTERNE = ""
 ATTENTE_SECONDES = 0
+DOSSIER_FICHIER = ""
 
 
 def _receive_exact(connection, length):
@@ -86,6 +87,56 @@ def _test_thread():
     print("Ne fermez pas Cadwork avant la fin de l'essai.")
     print("DÉMARRÉ ne confirme pas la fin : le fil peut avoir été interrompu ou échoué.")
     print("Aucun contrôleur Cadwork ni transport entre processus n'est testé.")
+
+
+def _read_file_request(directory):
+    request = json.loads((directory / "demande.json").read_text(encoding="utf-8"))
+    if not isinstance(request, dict) or set(request) != {"essai", "identifiant"}:
+        raise ValueError("Format de demande invalide.")
+    identifier = request["identifiant"]
+    if (
+        request["essai"] != "CADIA_P0_08_FICHIER"
+        or not isinstance(identifier, str)
+        or len(identifier) != 32
+        or any(character not in "0123456789abcdef" for character in identifier)
+    ):
+        raise ValueError("Contenu de demande invalide.")
+    return identifier
+
+
+def _prepare_file_test():
+    directory = Path(tempfile.mkdtemp(prefix="cadia_p0_08_fichier_"))
+    request = {"essai": "CADIA_P0_08_FICHIER", "identifiant": secrets.token_hex(16)}
+    with (directory / "demande.json").open("x", encoding="utf-8") as file:
+        json.dump(request, file)
+    print("Dossier de l'essai :", directory)
+    print("Identifiant de l'essai :", request["identifiant"])
+    print("Processus externe de préparation (PID) :", os.getpid())
+
+
+def _test_file():
+    if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
+        raise ValueError("Dossier de l'essai fichier absent ou invalide.")
+    directory = Path(DOSSIER_FICHIER)
+    started = time.perf_counter()
+    identifier = _read_file_request(directory)
+    response = {"essai": "CADIA_P0_08_FICHIER", "identifiant": identifier, "reponse": "RECU"}
+    with (directory / "reponse.json").open("x", encoding="utf-8") as file:
+        json.dump(response, file)
+    print("Demande lue, réponse écrite; identifiant :", identifier)
+    print("Processus Cadwork ou lanceur (PID) :", os.getpid())
+    print("Durée lecture et écriture (ms) :", round((time.perf_counter() - started) * 1000, 3))
+    print("Réponse à vérifier séparément par le processus externe.")
+    print("Aucun contrôleur Cadwork, fil séparé ou transport automatique n'est testé.")
+
+
+def _verify_file_test(directory):
+    identifier = _read_file_request(directory)
+    response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
+    if response != {"essai": "CADIA_P0_08_FICHIER", "identifiant": identifier, "reponse": "RECU"}:
+        raise ValueError("Réponse absente, invalide ou différente de la demande.")
+    print("Réponse vérifiée pour l'identifiant :", identifier)
+    print("Processus externe de vérification (PID) :", os.getpid())
 
 
 def _test_external_process():
@@ -158,6 +209,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FICHIER":
+        _test_file()
+        return
     if ESSAI == "THREAD":
         _test_thread()
         return
@@ -165,7 +219,7 @@ def main():
         _test_external_process()
         return
     if ESSAI != "LOCAL":
-        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS ou THREAD.")
+        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD ou FICHIER.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -207,7 +261,11 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--p0-08-client":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer":
+        _prepare_file_test()
+    elif len(sys.argv) == 3 and sys.argv[1] == "--p0-08-verifier":
+        _verify_file_test(Path(sys.argv[2]))
+    elif len(sys.argv) > 1 and sys.argv[1] == "--p0-08-client":
         if len(sys.argv) != 5:
             raise ValueError("Arguments du processus client invalides.")
         _external_client(int(sys.argv[2]), sys.argv[3], int(sys.argv[4]))

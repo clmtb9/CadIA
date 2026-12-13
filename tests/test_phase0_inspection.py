@@ -1,4 +1,5 @@
 import importlib
+import json
 import runpy
 import socket
 import sys
@@ -505,6 +506,39 @@ def test_p0_08_reports_success_only_for_verified_exchange(transport_script, monk
 def test_p0_08_repository_copies_match():
     root = Path(__file__).resolve().parents[1] / "phase0"
     assert (root / "P0-08.py").read_bytes() == (root / "P0-08" / "P0-08.py").read_bytes()
+
+
+def test_p0_08_manual_file_exchange_and_existing_response(transport_script, tmp_path, capsys):
+    main = transport_script["main"]
+    request = {"essai": "CADIA_P0_08_FICHIER", "identifiant": "a" * 32}
+    (tmp_path / "demande.json").write_text(json.dumps(request), encoding="utf-8")
+    main.__globals__.update(ESSAI="FICHIER", DOSSIER_FICHIER=str(tmp_path))
+    main()
+    transport_script["_verify_file_test"](tmp_path)
+    assert "Réponse vérifiée" in capsys.readouterr().out
+    with pytest.raises(FileExistsError):
+        main()
+    transport_script["_verify_file_test"](tmp_path)
+
+
+def test_p0_08_manual_file_exchange_rejects_bad_request_and_response(transport_script, tmp_path):
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="FICHIER", DOSSIER_FICHIER=str(tmp_path))
+    request_path = tmp_path / "demande.json"
+    request_path.write_text('{"essai": "CADIA_P0_08_FICHIER", "identifiant": "invalide"}')
+    with pytest.raises(ValueError, match="Contenu de demande invalide"):
+        main()
+    assert not (tmp_path / "reponse.json").exists()
+    request_path.write_text(
+        json.dumps({"essai": "CADIA_P0_08_FICHIER", "identifiant": "a" * 32}),
+        encoding="utf-8",
+    )
+    (tmp_path / "reponse.json").write_text(
+        json.dumps({"essai": "CADIA_P0_08_FICHIER", "identifiant": "b" * 32, "reponse": "RECU"}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Réponse absente, invalide ou différente"):
+        transport_script["_verify_file_test"](tmp_path)
 
 
 def test_p0_08_process_test_requires_explicit_python(transport_script, capsys, monkeypatch):
