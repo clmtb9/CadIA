@@ -19,8 +19,8 @@ Les fonctions appelées sont répertoriées dans [`docs/CADWORK_API.md`](../docs
    relit cet attribut. Une panne entre la création et le marquage peut laisser une pièce non
    marquée : ce n'est pas une opération atomique. P0-04 ne supprime rien automatiquement.
    P0-06 supprime volontairement la pièce qu'il vient de créer, après contrôle de son ID, sans
-   nettoyage ni nouvelle tentative en cas d'erreur. P0-09 et P0-10 utilisent encore la couleur 5
-   comme repère temporaire, qui n'est pas un marqueur persistant; leur sécurité reste à examiner.
+   nettoyage ni nouvelle tentative en cas d'erreur. P0-10 marque aussi chaque pièce et ne supprime
+   rien automatiquement ; une pièce peut subsister non marquée si une erreur interrompt l'essai.
 4. Exécuter un seul script à la fois depuis le lanceur Python de Cadwork. Le nom exact du menu et
    le chemin de rechargement sont à relever dans P0-02; ils ne sont pas supposés ici.
 5. Copier la sortie brute dans le rapport correspondant sous `phase0/rapports/`, compléter les
@@ -56,7 +56,7 @@ couleurs, remplissages, opacité, noms et longueurs restent non vérifiés.
 | P0-07 | `P0-07\P0-07.py` | Relit le GUID d'un ID saisi et sélectionné; peut créer un GUID absent selon la documentation |
 | P0-08 | `P0-08\P0-08.py` | Mesure socket loopback et file temporaire locale; aucun accès externe |
 | P0-09 | `P0-09\P0-09.py` | Dimensions nulles (activation explicite) et ID inexistant |
-| P0-10 | `P0-10\P0-10.py` | Crée/lit/supprime 100 poutres; identifie les limites du test à 1000 éléments |
+| P0-10 | `P0-10\P0-10.py` | Crée et marque 100 poutres sans suppression automatique ; mesure 100 lectures et une recherche |
 | P0-11 | `P0-11\P0-11.py` | Inventorie les noms exposés déjà chargés, sans appeler de fonction |
 | P0-12 | `P0-12\P0-12.py` | Affiche la liste de vérification licence/modules/distribution |
 
@@ -368,9 +368,23 @@ console n'est utilisée sans documentation et vérification.
    L'utilisateur indique que CI Start peut être ouvert sans document pour choisir l'initialisation
    et le chemin du fichier à créer. L'accès aux contrôleurs de l'API depuis CI Start n'est pas
    établi ; aucun plugin n'a été exécuté sans document, et aucune fonction ne doit être supposée.
-10. **P0-10** — Seulement dans une copie vide sauvegardée, activer la constante de confirmation et
-    lancer `P0-10\P0-10.py`. Le script supprime dans son `finally` les IDs qu'il a reçus.
-    Les mesures de 1000 éléments et de recherche par marqueur restent manuelles/non vérifiées.
+10. **P0-10** — Préparé, non testé dans Cadwork. À la demande de l'utilisateur, commencer par
+    100 éléments ; la mesure de 1000 éléments distincts reste reportée. Après autorisation explicite
+    pour l'installation, l'activation et la création, utiliser un nouveau fichier de test vide,
+    y compris les éléments masqués, avec sauvegarde séparée. Configurer uniquement la copie installée
+    avec `CONFIRMATION = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"`. Le nom du fichier n'est pas contrôlé et
+    la liste identifiable peut exclure les éléments masqués définitivement. Le script crée
+    100 poutres `100 × 200 × 1000 mm`, vérifie chaque ID, marque et relit chaque pièce, puis mesure
+    100 lectures de largeur distinctes et la recherche d'un marqueur parmi les IDs identifiables.
+    Le temps cumulé des appels de création exclut les contrôles et les marquages ; un second temps
+    indique la durée totale, journalisation comprise. Aucun effacement n'est effectué. Une erreur
+    peut laisser des pièces, éventuellement non marquées ; ne pas relancer ni supprimer sans
+    diagnostic et autorisation distincte. Un gel ou une fermeture inattendue reste possible.
+    Le journal `P0-10.log` est ajouté à côté de la copie installée, en UTF-8 et sans écraser ses
+    précédentes entrées ; il contient les messages Python du script et ses erreurs avec trace, mais
+    pas nécessairement les messages natifs Cadwork. Si le journal ne peut pas être écrit, l'essai
+    s'arrête avec une erreur. Conserver également la sortie de la console. Après l'essai, remettre
+    la copie installée en mode inactif après accord ; ne pas supprimer le journal.
 11. **P0-11** — Lancer `P0-11\P0-11.py`; comparer les noms affichés à la
     documentation officielle. Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de

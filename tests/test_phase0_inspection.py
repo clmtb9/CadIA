@@ -1,5 +1,6 @@
 import importlib
 import json
+import logging
 import runpy
 import socket
 import sys
@@ -1495,6 +1496,176 @@ def test_p0_09_invalid_id_returns_without_modification(p0_09_script, capsys):
     elements.create_rectangular_beam_points.assert_not_called()
     elements.delete_elements.assert_not_called()
     assert "ID inexistant: retour 0.0" in capsys.readouterr().out
+
+
+@pytest.fixture
+def p0_10_script(monkeypatch, tmp_path):
+    elements = ModuleType("element_controller")
+    attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
+    cadwork = ModuleType("cadwork")
+    ids = []
+    markers = {}
+
+    def create(*_args):
+        element_id = len(ids) + 1
+        ids.append(element_id)
+        return element_id
+
+    def set_marker(element_ids, number, value):
+        assert number == 2 and len(element_ids) == 1
+        markers[element_ids[0]] = value
+
+    elements.get_all_identifiable_element_ids = Mock(side_effect=lambda: ids.copy())
+    elements.create_rectangular_beam_points = Mock(side_effect=create)
+    elements.delete_elements = Mock()
+    attributes.get_user_attribute = Mock(side_effect=lambda element_id, _number: markers.get(element_id, ""))
+    attributes.set_user_attribute = Mock(side_effect=set_marker)
+    geometry.get_width = Mock(return_value=100.0)
+    cadwork.point_3d = Mock(side_effect=lambda *coordinates: coordinates)
+    for module in (elements, attributes, geometry, cadwork):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    script = Path(__file__).resolve().parents[1] / "phase0" / "P0-10" / "P0-10.py"
+    main = runpy.run_path(str(script))["main"]
+    main.__globals__["__file__"] = str(tmp_path / "P0-10.py")
+    return main, elements, attributes, geometry, ids, markers
+
+
+def test_p0_10_copies_match():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-10.py").read_bytes() == (root / "P0-10" / "P0-10.py").read_bytes()
+
+
+@pytest.mark.parametrize("reason", ["confirmation", "existing"])
+def test_p0_10_blocks_unsafe_setup(p0_10_script, reason):
+    main, elements, _, _, ids, _ = p0_10_script
+    if reason == "existing":
+        ids.append(999)
+        main.__globals__["CONFIRMATION"] = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
+        with pytest.raises(ValueError, match="éléments identifiables"):
+            main()
+    else:
+        main()
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+
+
+def test_p0_10_measures_100_marked_elements_without_deleting(p0_10_script, capsys):
+    main, elements, attributes, geometry, ids, markers = p0_10_script
+    main.__globals__["CONFIRMATION"] = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
+    original_handlers = logging.getLogger().handlers[:]
+    main()
+    assert logging.getLogger().handlers == original_handlers
+    assert len(ids) == len(markers) == 100
+    assert len(set(markers.values())) == 100
+    assert all(value.startswith("cadia:CADIA_TEST:P0-10:") for value in markers.values())
+    assert elements.create_rectangular_beam_points.call_count == 100
+    assert attributes.set_user_attribute.call_count == 100
+    assert [call.args[0] for call in geometry.get_width.call_args_list] == ids
+    elements.delete_elements.assert_not_called()
+    output = capsys.readouterr().out
+    assert "Créations confirmées : 100" in output
+    assert "Largeurs relues sur éléments distincts : 100" in output
+    assert "Éléments examinés pour la recherche : 100" in output
+    assert "Correspondances du marqueur : 1" in output
+    assert "Lecture de 1000 éléments distincts : non mesurée." in output
+    log = Path(main.__globals__["__file__"]).with_name("P0-10.log").read_text(encoding="utf-8")
+    assert "Créations confirmées : 100" in log
+    assert "Lecture de 1000 éléments distincts : non mesurée." in log
+
+
+def test_p0_10_stops_without_deletion_after_creation_error(p0_10_script, capsys):
+    main, elements, _, geometry, ids, markers = p0_10_script
+    main.__globals__["CONFIRMATION"] = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
+    create = elements.create_rectangular_beam_points.side_effect
+
+    def fail_after_three(*args):
+        if len(ids) == 3:
+            raise RuntimeError("échec de création simulé")
+        return create(*args)
+
+    elements.create_rectangular_beam_points.side_effect = fail_after_three
+    with pytest.raises(RuntimeError, match="échec de création simulé"):
+        main()
+    assert len(ids) == len(markers) == 3
+    geometry.get_width.assert_not_called()
+    elements.delete_elements.assert_not_called()
+    assert "Marqueurs confirmés avant arrêt : 3" in capsys.readouterr().out
+    log = Path(main.__globals__["__file__"]).with_name("P0-10.log").read_text(encoding="utf-8")
+    assert "Traceback (most recent call last)" in log
+    assert "RuntimeError: échec de création simulé" in log
+
+
+def test_p0_10_rejects_missing_marker_during_search(p0_10_script, capsys):
+    main, elements, attributes, _, _, markers = p0_10_script
+    main.__globals__["CONFIRMATION"] = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
+    read_marker = attributes.get_user_attribute.side_effect
+    calls = {}
+
+    def missing_on_search(element_id, number):
+        calls[element_id] = calls.get(element_id, 0) + 1
+        if element_id == 100 and calls[element_id] == 3:
+            return ""
+        return read_marker(element_id, number)
+
+    attributes.get_user_attribute.side_effect = missing_on_search
+    with pytest.raises(RuntimeError, match="marqueurs retrouvés inattendus"):
+        main()
+    assert len(markers) == 100
+    elements.delete_elements.assert_not_called()
+    assert "Correspondances du marqueur" not in capsys.readouterr().out
+
+
+def test_p0_10_log_appends_between_runs(p0_10_script):
+    main, elements, _, _, _, _ = p0_10_script
+    main()
+    main()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10.log").read_text(encoding="utf-8")
+    assert log.count("BLOQUÉ: fichier de test vide") == 2
+    elements.create_rectangular_beam_points.assert_not_called()
+
+
+def test_p0_10_refuses_to_run_if_log_cannot_be_opened(p0_10_script, tmp_path):
+    main, elements, _, _, _, _ = p0_10_script
+    main.__globals__.update(
+        CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE",
+        __file__=str(tmp_path / "missing" / "P0-10.py"),
+    )
+    with pytest.raises(OSError):
+        main()
+    elements.create_rectangular_beam_points.assert_not_called()
+    elements.delete_elements.assert_not_called()
+
+
+def test_p0_10_stops_if_log_write_fails_after_creation(p0_10_script, monkeypatch):
+    main, elements, _, _, ids, markers = p0_10_script
+    main.__globals__["CONFIRMATION"] = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
+    handler = main.__globals__["_FileHandler"]
+    original_open = handler._open
+
+    class FailingStream:
+        def __init__(self, stream):
+            self.stream = stream
+
+        def write(self, text):
+            if "Création 1 :" in text:
+                raise OSError("écriture du journal impossible")
+            return self.stream.write(text)
+
+        def flush(self):
+            self.stream.flush()
+
+        def close(self):
+            self.stream.close()
+
+    monkeypatch.setattr(handler, "_open", lambda self: FailingStream(original_open(self)))
+    with pytest.raises(OSError, match="écriture du journal impossible"):
+        main()
+    assert len(ids) == 1
+    assert not markers
+    elements.delete_elements.assert_not_called()
+    log = Path(main.__globals__["__file__"]).with_name("P0-10.log").read_text(encoding="utf-8")
+    assert "OSError: écriture du journal impossible" in log
 
 
 @pytest.fixture

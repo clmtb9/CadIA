@@ -205,8 +205,11 @@ Une tentative ultérieure de sauvegarde du fichier de test a affiché une erreur
 avec l'élément de dimension nulle n'est pas établi. Une copie de contrôle d'une sauvegarde `.3db`
 s'est ouverte dans une deuxième fenêtre, sans vérification de son enregistrement. L'utilisateur
 indique ne pas avoir besoin de récupérer cette sauvegarde ; ne pas supprimer les fichiers ou copies.
-Prochaine étape : revoir P0-10 avant toute installation ou activation ; son script actuel supprime
-automatiquement les IDs collectés et ne mesure ni 1000 éléments distincts ni recherche par marqueur.
+Prochaine étape : P0-10 est préparé pour 100 créations marquées, 100 lectures de largeur distinctes
+et la recherche d'un marqueur, sans suppression automatique. La lecture de 1000 éléments est reportée
+à la demande de l'utilisateur. Aucun essai P0-10 n'a été exécuté dans Cadwork ; obtenir l'accord avant
+installation, activation et création. Un journal local conserve les messages Python et leurs traces,
+pas nécessairement les messages natifs Cadwork.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
