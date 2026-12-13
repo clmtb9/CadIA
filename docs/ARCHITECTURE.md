@@ -43,6 +43,10 @@ Les boîtes orientées sont comparées par axes séparateurs ; un contact ou une
 jusqu'à `0,5 mm` est toléré, sauf doublon. Les coordonnées sont limitées à ±1 milliard
 de mm et les dimensions à 1 milliard de mm ; une longueur ou une distance d'orientation
 inférieure ou égale à `0,01 mm` est refusée.
+Avant le test d'axes séparateurs, un filtre par boîtes englobantes et un filtre pour axes
+identiques écartent les pièces manifestement séparées, avec une marge de `0,01 mm` pour
+limiter les erreurs numériques. Les doublons sont vérifiés avant ces filtres. La comparaison
+reste quadratique dans le pire cas ; les résultats ne généralisent pas à toutes les géométries.
 Pour détecter un doublon, les demi-axes correspondants sont comparés en longueur et en
 orientation avec un écart maximal de `0,005 mm` à leur extrémité ; leurs centres doivent
 être distants d'au plus `0,01 mm`. Ce test reste une approximation géométrique de projet.

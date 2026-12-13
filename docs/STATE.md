@@ -189,6 +189,11 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   n'est pas exprimée dans le schéma JSON généré.
 - Deux propriétés de collision (symétrie et translation commune) sont testées avec
   Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
+- Filtrage géométrique des collisions : `python -m tests.benchmark_collision` mesure trois
+  validations successives de 500 poutres espacées, puis trois de 500 poutres inclinées proches.
+  Le 13/12/2026 sur cette machine, les temps de validation étaient respectivement de
+  `0,135–0,155 s` et `0,358–0,476 s` ; les six essais étaient sous une seconde. Mesures
+  propres à ces configurations et à cette machine, sans garantie du pire cas ni de Cadwork.
 - Le contrat de simulation utilise `color_id` entier facultatif au lieu de `color_rgb`.
   Le protocole, le plan et la poutre sont en version `2.0.0` : l'ancien RGB et les versions 1
   explicites sont rejetés, sans conversion automatique. Aucun changement de couleur n'est

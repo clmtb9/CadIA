@@ -1,5 +1,6 @@
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import chain
 from typing import Any, Dict, List, Tuple
 
 from contracts.beam import BeamCreateContract
@@ -7,10 +8,11 @@ from contracts.plan import Plan
 
 Vector = Tuple[float, float, float]
 COLLISION_TOLERANCE_MM = 0.5
+AABB_GUARD_MM = 0.01
 
 
 def _dot(a: Vector, b: Vector) -> float:
-    return sum(x * y for x, y in zip(a, b))
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
 def _cross(a: Vector, b: Vector) -> Vector:
@@ -32,6 +34,34 @@ class OBBBox:
     center: Vector
     axes: Tuple[Vector, Vector, Vector]
     half_lengths: Vector
+    aabb_half_lengths: Vector = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        extents = tuple(
+            sum(half * abs(axis[i]) for half, axis in zip(self.half_lengths, self.axes))
+            for i in range(3)
+        )
+        object.__setattr__(self, "aabb_half_lengths", extents)
+
+    def aabb_may_overlap(self, other: "OBBBox") -> bool:
+        return (
+            abs(self.center[0] - other.center[0])
+            <= self.aabb_half_lengths[0] + other.aabb_half_lengths[0] + AABB_GUARD_MM
+            and abs(self.center[1] - other.center[1])
+            <= self.aabb_half_lengths[1] + other.aabb_half_lengths[1] + AABB_GUARD_MM
+            and abs(self.center[2] - other.center[2])
+            <= self.aabb_half_lengths[2] + other.aabb_half_lengths[2] + AABB_GUARD_MM
+        )
+
+    def parallel_separated(self, other: "OBBBox") -> bool:
+        if self.axes != other.axes:
+            return False
+        delta = _subtract(other.center, self.center)
+        return any(
+            abs(_dot(delta, self.axes[i]))
+            > self.half_lengths[i] + other.half_lengths[i] + AABB_GUARD_MM
+            for i in (1, 2, 0)
+        )
 
     def coincides(self, other: "OBBBox") -> bool:
         if math.dist(self.center, other.center) > 0.01:
@@ -53,15 +83,19 @@ class OBBBox:
 
     def intersects(self, other: "OBBBox") -> bool:
         delta = _subtract(other.center, self.center)
-        axes = list(self.axes) + list(other.axes)
-        axes.extend(_cross(a, b) for a in self.axes for b in other.axes)
+        cross_axes = (_cross(a, b) for a in self.axes for b in other.axes)
+        axes = chain((self.axes[1], self.axes[2], self.axes[0]), other.axes, cross_axes)
         for axis in axes:
-            if math.hypot(*axis) < 1e-12:
+            axis_length = math.hypot(*axis)
+            if axis_length < 1e-12:
                 continue
-            unit = _normalize(axis)
-            radius_a = sum(h * abs(_dot(unit, a)) for h, a in zip(self.half_lengths, self.axes))
-            radius_b = sum(h * abs(_dot(unit, b)) for h, b in zip(other.half_lengths, other.axes))
-            if radius_a + radius_b - abs(_dot(unit, delta)) <= COLLISION_TOLERANCE_MM:
+            radius_a = (self.half_lengths[0] * abs(_dot(axis, self.axes[0]))
+                        + self.half_lengths[1] * abs(_dot(axis, self.axes[1]))
+                        + self.half_lengths[2] * abs(_dot(axis, self.axes[2])))
+            radius_b = (other.half_lengths[0] * abs(_dot(axis, other.axes[0]))
+                        + other.half_lengths[1] * abs(_dot(axis, other.axes[1]))
+                        + other.half_lengths[2] * abs(_dot(axis, other.axes[2])))
+            if radius_a + radius_b - abs(_dot(axis, delta)) <= COLLISION_TOLERANCE_MM * axis_length:
                 return False
         return True
 
@@ -86,7 +120,12 @@ class CadIAEngine:
                       (math.hypot(*axis) / 2, contract.width / 2, contract.height / 2))
 
     def check_collision(self, new_box: OBBBox) -> bool:
-        return any(box.coincides(new_box) or box.intersects(new_box) for box in self.existing_boxes)
+        return any(
+            box.coincides(new_box)
+            or (box.aabb_may_overlap(new_box) and not box.parallel_separated(new_box)
+                and box.intersects(new_box))
+            for box in self.existing_boxes
+        )
 
     def validate_beam(self, contract: BeamCreateContract) -> Dict[str, Any]:
         contract = BeamCreateContract.model_validate(contract.model_dump())

@@ -57,6 +57,25 @@ def test_collision_threshold_and_contact():
     assert engine.validate_beam(candidate)["status"] == "error"
 
 
+@settings(database=None, deadline=None)
+@given(angle=st.integers(min_value=-180, max_value=180),
+       penetration=st.sampled_from([0.0, 0.49, 0.51, 1.0]))
+def test_rotated_parallel_beams_respect_collision_threshold(angle, penetration):
+    import math
+
+    theta = math.radians(angle)
+    dx, dy = 1000 * math.cos(theta), 1000 * math.sin(theta)
+    shift_x = -(100 - penetration) * math.sin(theta)
+    shift_y = (100 - penetration) * math.cos(theta)
+    first = beam({}, {"x": dx, "y": dy}, {"z": 1})
+    second = beam({"x": shift_x, "y": shift_y},
+                  {"x": shift_x + dx, "y": shift_y + dy},
+                  {"x": shift_x, "y": shift_y, "z": 1})
+    engine = CadIAEngine()
+    engine.record_executed_beam(first)
+    assert (engine.validate_beam(second)["status"] == "error") == (penetration > 0.5)
+
+
 def test_short_beam_warns_without_blocking():
     engine = CadIAEngine()
     short = beam({}, {"x": 1}, {"z": 1}, width=200, height=400)
@@ -127,6 +146,59 @@ def test_duplicate_is_rejected_even_for_thin_beams():
     thin = beam({}, {"x": 1000}, {"z": 1}, width=0.1)
     engine.record_executed_beam(thin)
     assert engine.validate_beam(thin)["status"] == "error"
+
+
+def test_near_duplicate_is_rejected_even_when_boxes_do_not_overlap():
+    engine = CadIAEngine()
+    first = beam({}, {"x": 1000}, {"z": 1}, width=0.001)
+    shifted = beam({"y": 0.006}, {"x": 1000, "y": 0.006}, {"y": 0.006, "z": 1},
+                   width=0.001)
+    engine.record_executed_beam(first)
+    assert engine.validate_beam(shifted)["status"] == "error"
+
+
+def test_parallel_filter_handles_overlapping_aabbs_without_hiding_collisions():
+    engine = CadIAEngine()
+    first = beam({}, {"x": 100000, "y": 100000}, {"z": 1}, width=1, height=10)
+    separate = beam({"y": 3}, {"x": 100000, "y": 100003}, {"y": 3, "z": 1},
+                    width=1, height=10)
+    overlap = beam({"y": 0.5}, {"x": 100000, "y": 100000.5}, {"y": 0.5, "z": 1},
+                   width=1, height=10)
+    first_box = engine.compute_beam_box(first)
+    separate_box = engine.compute_beam_box(separate)
+    overlap_box = engine.compute_beam_box(overlap)
+    assert first_box.aabb_may_overlap(separate_box)
+    assert first_box.parallel_separated(separate_box)
+    assert not first_box.intersects(separate_box)
+    assert not first_box.parallel_separated(overlap_box)
+    assert first_box.intersects(overlap_box)
+    engine.existing_boxes.append(first_box)
+    assert not engine.check_collision(separate_box)
+    assert engine.check_collision(overlap_box)
+
+
+@settings(database=None, deadline=None, max_examples=300)
+@given(angle=st.integers(min_value=-180, max_value=180),
+       offset_x=st.integers(min_value=-1500, max_value=1500),
+       offset_y=st.integers(min_value=-1500, max_value=1500),
+       offset_z=st.integers(min_value=-300, max_value=300),
+       slope=st.integers(min_value=-500, max_value=500))
+def test_broad_phase_matches_unfiltered_collision_checks(angle, offset_x, offset_y, offset_z, slope):
+    import math
+
+    engine = CadIAEngine()
+    theta = math.radians(angle)
+    first = beam({}, {"x": 1000}, {"z": 1})
+    second = beam({"x": offset_x, "y": offset_y, "z": offset_z},
+                  {"x": offset_x + 1000 * math.cos(theta),
+                   "y": offset_y + 1000 * math.sin(theta), "z": offset_z + slope},
+                  {"x": offset_x, "y": offset_y, "z": offset_z + 1})
+    a = engine.compute_beam_box(first)
+    b = engine.compute_beam_box(second)
+    engine.existing_boxes.append(a)
+    assert engine.check_collision(b) == (a.coincides(b) or a.intersects(b))
+    engine.existing_boxes[:] = [b]
+    assert engine.check_collision(a) == (b.coincides(a) or b.intersects(a))
 
 
 def test_long_thin_beams_with_different_orientations_are_not_duplicates():

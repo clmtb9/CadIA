@@ -62,6 +62,9 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
 - [ ] Tests à base de propriétés et cas limites (annexe E) : deux propriétés géométriques
   sont couvertes par Hypothesis ; les autres cas et performances restent à examiner.
+- Performance en simulation : `python -m tests.benchmark_collision` mesure 500 validations
+  dans deux configurations ; les six essais du 13/12/2026 étaient sous une seconde sur
+  cette machine. Les performances dans d'autres configurations restent non démontrées.
 - Implémenté en simulation : validation des géométries finies, OBB et contact à 0,5 mm,
   doublons, limites explicites, plan à une poutre et tests ciblés, y compris orientations
   proches et collision inclinée/verticale. Une section dépassant la longueur produit un
