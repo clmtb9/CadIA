@@ -153,10 +153,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 - P0-08, essai avec processus externe maintenu actif : le même processus a préparé une demande
   puis vérifié une réponse indiquant l'ID `414771525` et `100 × 200 × 2150 mm`, comme les dimensions
   de la capture des propriétés, qui ne montre pas l'ID. L'utilisateur rapporte Cadwork réactif et
-  deux lancements; la sortie du premier n'a pas été transmise. Les fichiers de réponse et de fin
-  portent `16:26:32`; la sortie d'erreur à `16:26:56` indique qu'une réponse existait déjà, sans
-  l'avoir écrasée. Cela est compatible avec un premier lancement ayant produit la réponse et un
-  second refusé, sans établir l'origine de la réponse par la sortie du premier. Le déclenchement
+  deux lancements; la sortie du premier confirme l'écriture de la réponse avec le même identifiant
+  et les mêmes valeurs. Les fichiers de réponse et de fin portent `16:26:32`; le second lancement
+  à `16:26:56` signale que la réponse existait déjà et ne l'a pas écrasée. Le déclenchement
   automatique et l'accès aux contrôleurs depuis un autre fil ne sont pas démontrés. La copie
   installée est revenue en mode `LOCAL` et vérifiée identique au dépôt; les fichiers sont conservés.
 
