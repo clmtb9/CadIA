@@ -184,9 +184,11 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ## Prochaine action
 
-Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
-conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
-orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
+Un [bilan de Phase 0](../phase0/rapports/BILAN_PHASE_0.md) est préparé pour discussion, sans
+validation ni passage en Phase 1. Il distingue observations, réserves acceptées et livrables restants.
+Consolider les livrables Phase 0 et présenter les réserves à l'utilisateur ; ne lancer aucun nouvel
+essai sans son accord. Ne pas répéter les mesures sur X et Z de la variante `ORIENTATION` :
+distinguer sa confirmation des dimensions et orientations de l'absence de mesures détaillées.
 P0-09 est clos avec réserves : sur Cadwork 2025 build 533, `get_element_cadwork_guid(-1)` a produit une
 `TypeError` d'arguments incompatibles. Ce résultat ne démontre pas le comportement d'un identifiant
 positif inexistant. Une lecture de largeur avec l'ID positif `2147483647`, supposé inexistant dans

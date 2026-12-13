@@ -5,10 +5,12 @@ Voir cahier des charges section 9.
 | # | Risque | P | I | Mesure | Phase |
 |---|---|---|---|---|---|
 | R1 | L'API Cadwork ne permet pas de recevoir des commandes en continu | M | E | P0-08 : lectures, création et suppression automatiques observées en fenêtres actives ; création et suppression en deux lancements. Fonctionnement durable, réception après fin du plugin et sécurité de production non démontrés ; essais supplémentaires de durée et de fermeture non demandés | 0 |
-| R2 | Fonctions d'assemblage/usinage absentes de l'API | E | M | Inventaire en phase 0, repli (coupes élémentaires) | 0, 6 |
-| R3 | Python embarqué trop ancien ou sans modules utiles | M | M | Plugin sans dépendance, test de version en phase 0 | 0 |
-| R4 | Conventions d'axes, d'unité ou de référence de section mal interprétées | E | E | Tests de lecture/écriture sur pièces réelles | 0 |
-| R5 | Attribut de marqueur et recherche d'éléments CadIA non documentés | E | M | Inspection sans appel en P0-05; aucune API inconnue utilisée avant preuve | 0 |
-| R6 | Identifiants Cadwork instables après réouverture ou changement de fichier | M | M | Mesurer en P0-07; conserver les rapports avant de choisir une clé de rapprochement | 0, 3 |
+| R2 | Fonctions d'assemblage/usinage indisponibles ou inutilisables | E | M | P0-11 : noms observés sans appel ; signatures et effets en 2025 non vérifiés, inventaire non exhaustif | 0, 6 |
+| R3 | Python embarqué trop ancien ou sans modules utiles | M | M | P0-01 : Python 3.12.7 et modules standard inspectés signalés présents ; plugin prévu sans dépendance externe | 0 |
+| R4 | Conventions d'axes, d'unité ou de référence de section mal interprétées | E | E | P0-03/P0-04 : observations sur pièces de test ; formaliser les conventions et les limites sans généraliser à toutes orientations | 0 |
+| R5 | Marqueur écrasé ou élément non retrouvé | E | M | P0-05 : attribut utilisateur 2 persistant sur une pièce, recherche parmi les éléments identifiables ; champ de production non choisi et recherche non exhaustive | 0 |
+| R6 | Identifiants Cadwork instables après réouverture ou changement de fichier | M | M | P0-07 : ID et GUID stables sur une pièce ; stabilité générale non démontrée et lecture du GUID potentiellement modificatrice | 0, 3 |
 | R7 | Transport externe bloquant l'interface ou appelant l'API depuis un thread non sûr | M | E | P0-08 : attente synchrone de cinq secondes avec gel rapporté ; la vue tournait après les opérations automatiques ; sûreté générale de la boucle et des contrôleurs depuis un autre fil non vérifiée. Une réponse n'est apparue qu'après fermeture de la boîte « Enregistrer sous » dans un essai | 0 |
-| R8 | Licence ou modules requis incompatibles avec une distribution | F | E | Vérification documentaire et contact éditeur en P0-12; aucune conclusion juridique automatique | 0 |
+| R8 | Licence ou modules requis non établis | F | E | P0-12 clos avec réserves ; licences exactes en 2025 inconnues. Conditions commerciales et contact éditeur exclus à la demande de l'utilisateur | 0 |
+| R9 | Une opération API ne peut pas être annulée comme attendu | M | E | P0-06 : deux Ctrl+Z sans changement visible au second essai ; leur cible exacte n'est pas établie. Ne pas promettre l'annulation | 0, 3 |
+| R10 | Une création invalide renvoie un ID malgré des erreurs | M | E | P0-09 : dimension nulle et ID retourné malgré des erreurs natives ; rejeter les dimensions invalides avant appel et vérifier le résultat | 0, 1 |
