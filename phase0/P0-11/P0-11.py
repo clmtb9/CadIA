@@ -1,9 +1,10 @@
-"""P0-11: inspect loaded API names only; never invoke assembly or machining functions."""
+"""P0-11: inspect controller names without invoking their functions."""
 
 import sys
 
 
 KEYWORDS = ("assembly", "machin", "tenon", "mortise", "drill", "mill", "cut", "joint")
+MODE = "CHARGES"
 
 
 def _with_test_log(title):
@@ -30,6 +31,23 @@ def _with_test_log(title):
 
 @_with_test_log("CADIA PHASE 0 / P0-11 - ASSEMBLAGES ET USINAGES")
 def main():
+    if MODE == "ENDTYPE":
+        try:
+            import endtype_controller
+        except ImportError as error:
+            print("ÉCHEC de l'import du module endtype_controller:", error)
+            raise
+        names = [name for name in dir(endtype_controller) if not name.startswith("_")]
+        print("Module chargé: endtype_controller")
+        for name in names:
+            print("  nom non vérifié:", name)
+        print("Nombre de noms publics:", len(names))
+        print("Aucune fonction Cadwork n'a été appelée par ce script.")
+        print("Vérifiez les candidats dans la documentation officielle; ne les testez pas ici.")
+        return
+    if MODE != "CHARGES":
+        raise ValueError("MODE doit être CHARGES ou ENDTYPE.")
+
     found = False
     for module_name, module in sorted(sys.modules.items()):
         if module is None or "controller" not in module_name.lower():

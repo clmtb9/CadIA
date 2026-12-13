@@ -1,3 +1,4 @@
+import builtins
 import importlib
 import json
 import logging
@@ -1809,6 +1810,63 @@ def test_p0_10_width_measurement_rejects_missing_marker(p0_10_width_diagnostic):
         main()
     log = Path(main.__globals__["__file__"]).with_name("P0-10-DIAG.log").read_text(encoding="utf-8")
     assert "Temps de recherche par marqueur" not in log
+
+
+@pytest.fixture
+def p0_11_script():
+    root = Path(__file__).resolve().parents[1] / "phase0"
+    assert (root / "P0-11.py").read_bytes() == (root / "P0-11" / "P0-11.py").read_bytes()
+    return runpy.run_path(str(root / "P0-11" / "P0-11.py"))["main"]
+
+
+def test_p0_11_target_lists_all_public_names_without_calling_them(p0_11_script, monkeypatch, capsys):
+    module = ModuleType("endtype_controller")
+    module.create_new_endtype = Mock()
+    module.set_endtype_id_start = Mock()
+    module._private = Mock()
+    monkeypatch.setitem(sys.modules, "endtype_controller", module)
+    p0_11_script.__globals__["MODE"] = "ENDTYPE"
+    p0_11_script()
+    output = capsys.readouterr().out
+    assert "Module chargé: endtype_controller" in output
+    assert "nom non vérifié: create_new_endtype" in output
+    assert "nom non vérifié: set_endtype_id_start" in output
+    assert "_private" not in output
+    module.create_new_endtype.assert_not_called()
+    module.set_endtype_id_start.assert_not_called()
+
+
+def test_p0_11_target_reports_and_propagates_import_failure(p0_11_script, monkeypatch, capsys):
+    original_import = builtins.__import__
+
+    def failing_import(name, *args, **kwargs):
+        if name == "endtype_controller":
+            raise ModuleNotFoundError("module simulé absent")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", failing_import)
+    p0_11_script.__globals__["MODE"] = "ENDTYPE"
+    with pytest.raises(ModuleNotFoundError, match="module simulé absent"):
+        p0_11_script()
+    assert "ÉCHEC de l'import du module endtype_controller" in capsys.readouterr().out
+
+
+def test_p0_11_rejects_invalid_mode(p0_11_script):
+    p0_11_script.__globals__["MODE"] = "INVALIDE"
+    with pytest.raises(ValueError, match="MODE doit être"):
+        p0_11_script()
+
+
+def test_p0_11_default_does_not_import_endtype(p0_11_script, monkeypatch):
+    original_import = builtins.__import__
+
+    def forbid_endtype(name, *args, **kwargs):
+        if name == "endtype_controller":
+            raise AssertionError("Le mode par défaut ne doit pas importer ce module")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", forbid_endtype)
+    p0_11_script()
 
 
 @pytest.fixture

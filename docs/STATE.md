@@ -229,6 +229,8 @@ ce résultat ne démontre pas l'absence de fonctions. La documentation officiell
 des fonctions candidates de profils d'extrémité, recensées dans `docs/CADWORK_API.md`, mais leur
 disponibilité en 2025 n'est pas vérifiée. L'utilisateur indique devoir redémarrer Cadwork pour
 afficher un nouveau plugin ; le lancement de P0-11 est confirmé, pas le redémarrage effectif.
+Une variante ciblée est préparée avec accord pour importer `endtype_controller` et lister ses noms
+publics sans appeler ses fonctions ; elle n'est ni installée ni testée dans Cadwork.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
