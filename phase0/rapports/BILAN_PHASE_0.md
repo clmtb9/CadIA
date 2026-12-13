@@ -44,8 +44,9 @@ ni de répéter les mesures X et Z de la variante d'orientation P0-04.
 
 ## Points restant à préparer pour une décision
 
-1. **Conventions et marqueur** : les conventions sont proposées dans
-   [l'architecture](../../docs/ARCHITECTURE.md), avec leurs limites, mais restent à valider.
+1. **Conventions et marqueur** : les conventions de projet sont acceptées avec leurs limites et
+   consignées dans [l'architecture](../../docs/ARCHITECTURE.md). Elles ne prouvent pas le comportement
+   général de Cadwork.
    L'utilisateur choisit un champ de marquage configurable par projet, à vérifier libre ; seuls
    les essais avec l'attribut utilisateur 2 sont observés.
 2. **Annulation et sécurité** : décider comment traiter l'incertitude sur Ctrl+Z ; ne pas promettre

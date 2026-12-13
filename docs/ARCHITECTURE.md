@@ -3,12 +3,13 @@
 Voir le cahier des charges (`CadIA_2026_Cahier_des_charges_v2.md`), section 3.
 Trois processus en v1 : API (FastAPI + Core + Engine), Link (agent local session utilisateur), Plugin (dans Cadwork).
 
-## Conventions de Phase 0 — proposition à valider
+## Conventions de Phase 0 — choix de projet
 
-Ces conventions de projet reprennent la section 4.1 du cahier des charges. Elles ne constituent
-pas une preuve générale du comportement de Cadwork 2025 et ne valident pas encore la Phase 0.
+Ces conventions de projet reprennent la section 4.1 du cahier des charges et ont été acceptées
+par l'utilisateur le 13 décembre 2026 avec les limites ci-dessous. Elles ne constituent pas une
+preuve générale du comportement de Cadwork 2025 et ne valident pas la Phase 0.
 
-| Sujet | Proposition CadIA | Observations et limites |
+| Sujet | Convention CadIA | Observations et limites |
 |---|---|---|
 | Longueurs | Millimètres en interne ; conversions explicites aux frontières. | Les dimensions lues correspondent aux valeurs affichées en mm sur les pièces des essais P0-03/P0-04 ; pas de preuve pour tous les cas. |
 | Angles | Degrés dans l'interface, radians dans les calculs, avec conversion explicite. | Unité native et sens positif dans l'API Cadwork non vérifiés. |
