@@ -158,6 +158,12 @@ et leurs résultats consignés dans `phase0/rapports/`.
   à `16:26:56` signale que la réponse existait déjà et ne l'a pas écrasée. Le déclenchement
   automatique et l'accès aux contrôleurs depuis un autre fil ne sont pas démontrés. La copie
   installée est revenue en mode `LOCAL` et vérifiée identique au dépôt; les fichiers sont conservés.
+- P0-08, recherche documentaire du 13/12/2026 : aucun mécanisme de réception périodique dans une
+  session ouverte n'a été trouvé dans l'index Python officiel consulté; cela ne prouve pas son absence.
+  La documentation courante vise Cadwork 2026; le lancement de plugin à l'ouverture décrit dans
+  cette documentation n'a pas été vérifié sur 2025 build 533 et ne prouve pas une réception dans
+  la session déjà ouverte. Les attributs calculés ont un autre usage et ne constituent pas une
+  solution prouvée. Les sources et limites sont consignées dans le rapport P0-08.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -183,6 +189,7 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner des modes
 de communication non bloquants et les contrôles d'interaction avec Cadwork avant toute décision de transport.
-Examiner la suite des essais Phase 0; demander l'accord explicite avant installation ou activation.
+Poursuivre P0-08 : demander à l'éditeur les possibilités documentées sur 2025 et examiner les
+cas restants du déclenchement manuel; demander l'accord explicite avant installation ou activation.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
