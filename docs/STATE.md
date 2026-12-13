@@ -242,7 +242,7 @@ noms ; les deux noms de gestion d'erreur ne figurent pas sur la page consultée.
 `docs/CADWORK_API.md` pour les limites et effets documentés. Une variante `CONNECTEUR`, installée et
 activée avec accord puis lancée par l'utilisateur, a importé `connector_axis_controller` et affiché
 51 noms publics sans appel de fonction. Leurs signatures et effets en 2025 restent non vérifiés ;
-la réactivité après l'essai n'a pas encore été précisée. Le mode `CONNECTEUR` reste activé.
+l'utilisateur confirme que Cadwork reste utilisable après l'essai. Le mode `CONNECTEUR` reste activé.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
