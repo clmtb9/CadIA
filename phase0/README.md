@@ -188,6 +188,13 @@ console n'est utilisée sans documentation et vérification.
    résultat ne prouve pas qu'un mécanisme n'existe pas. L'essai réel n'a trouvé aucun nom candidat
    dans les modules déjà chargés; il n'établit pas quels modules étaient absents. Accord explicite
    requis avant installation et activation; après l'essai, remettre la copie installée en mode `LOCAL`.
+   Variante `ESSAI = "FENETRE_TK"` préparée mais non testée dans Cadwork : ouvre une fenêtre Tk
+   et prévoit sa fermeture par minuteur après 3 secondes. L'utilisateur essaie de tourner la vue;
+   la fenêtre peut être fermée manuellement, ce qui est indiqué dans la sortie. L'attente peut
+   figer Cadwork et une erreur peut durer plus longtemps que prévu : sauvegarder son travail et
+   arrêter l'essai en cas d'anomalie. Aucun contrôleur Cadwork, autre fil ni transport automatique
+   n'est testé. Accord explicite requis avant installation et activation; remettre ensuite la
+   copie installée en mode `LOCAL`.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.

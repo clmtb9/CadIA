@@ -181,6 +181,36 @@ def _test_inspect_events():
     print("Absence de nom ne prouve pas l'absence de mécanisme; documentation et tests nécessaires.")
 
 
+def _test_tk_loop():
+    import tkinter
+
+    root = tkinter.Tk()
+    root.title("CadIA P0-08 - essai de fenêtre")
+    root.geometry("360x120")
+    tkinter.Label(
+        root, text="Essai de 3 secondes.\nEssayez de tourner la vue Cadwork.",
+        padx=12, pady=12,
+    ).pack()
+    outcome = {"closed": "non confirme"}
+
+    def close_from_timer():
+        outcome["closed"] = "minuteur"
+        root.destroy()
+
+    def close_from_user():
+        outcome["closed"] = "utilisateur"
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", close_from_user)
+    root.after(3000, close_from_timer)
+    print("Fenêtre ouverte : essayez de tourner la vue; fermeture prévue après 3 secondes.", flush=True)
+    started = time.monotonic()
+    root.mainloop()
+    print("Fin de la fenêtre :", outcome["closed"])
+    print("Durée de la boucle (secondes) :", round(time.monotonic() - started, 3))
+    print("Aucun contrôleur Cadwork, transport automatique ou autre fil n'est testé.")
+
+
 def _wait_for_thread_diagnostic(directory, start_timeout=900, observation_timeout=10):
     _read_file_request(directory, "CADIA_P0_08_DIAGNOSTIC_THREAD")
     if any((directory / stage).exists() for stage in ETAPES_THREAD):
@@ -580,6 +610,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FENETRE_TK":
+        _test_tk_loop()
+        return
     if ESSAI == "FICHIER_SUPPRESSION":
         _test_file_delete()
         return
@@ -610,7 +643,7 @@ def main():
     if ESSAI != "LOCAL":
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
               "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
-              "ou FICHIER_SUPPRESSION.")
+              "FICHIER_SUPPRESSION ou FENETRE_TK.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:

@@ -193,6 +193,8 @@ représentatives restent non vérifiés. Le transport définitif n'est pas déci
 L'utilisateur souhaite poursuivre P0-08 en donnant la priorité à l'automatique. Les fichiers Tk
 sont présents dans le programme installé et la documentation Python courante montre une boucle Tk,
 sans prouver son chargement, sa fluidité ou son utilisation en transport sur la version 2025.
+Un essai de fenêtre Tk à fermeture prévue après trois secondes est préparé, sans contrôleur ni
+transport; il peut figer Cadwork et n'a pas été installé ni testé dans Cadwork.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur

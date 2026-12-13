@@ -538,6 +538,29 @@ def test_p0_08_event_inspection_reports_only_loaded_modules(transport_script, ca
     assert "Absence de nom ne prouve pas" in output
 
 
+@pytest.mark.parametrize(("close_by", "expected"), [
+    ("timer", "Fin de la fenêtre : minuteur"),
+    ("user", "Fin de la fenêtre : utilisateur"),
+])
+def test_p0_08_tk_loop_reports_how_window_closed(
+    transport_script, monkeypatch, capsys, close_by, expected
+):
+    tkinter = ModuleType("tkinter")
+    root = Mock()
+    tkinter.Tk = Mock(return_value=root)
+    tkinter.Label = Mock()
+    monkeypatch.setitem(sys.modules, "tkinter", tkinter)
+    root.mainloop.side_effect = lambda: (
+        root.after.call_args.args[1]() if close_by == "timer" else root.protocol.call_args.args[1]()
+    )
+    main = transport_script["main"]
+    main.__globals__["ESSAI"] = "FENETRE_TK"
+    main()
+    assert root.after.call_args.args[0] == 3000
+    root.destroy.assert_called_once_with()
+    assert expected in capsys.readouterr().out
+
+
 def test_p0_08_thread_diagnostic_records_stages_without_overwriting(transport_script, tmp_path, monkeypatch):
     worker = transport_script["_thread_diagnostic_worker"]
     stages = transport_script["ETAPES_THREAD"]
