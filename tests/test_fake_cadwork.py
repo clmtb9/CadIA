@@ -97,3 +97,22 @@ def test_short_beam_warning_is_recorded_in_simulation():
     assert element_id in fake.elements
     assert fake.execution_log[-1]["mode"] == "SIMULATION"
     assert fake.execution_log[-1]["warnings"][0]["code"] == "W_SECTION_EXCEEDS_LENGTH"
+
+
+def test_p1_comparison_reference_beam_is_simulated():
+    engine = CadIAEngine()
+    fake = FakeCadwork()
+    beam = BeamCreateContract(
+        width=200, height=400,
+        p1=Point3DModel(), p2=Point3DModel(y=3000), p3=Point3DModel(z=100),
+        material=None,
+    )
+    result = engine.validate_beam(beam)
+    assert result["status"] == "success"
+    element_id = fake.execute_plan(result)
+    element = fake.elements[element_id]
+    assert (element["width"], element["height"]) == (200, 400)
+    assert element["p1"] == {"x": 0.0, "y": 0.0, "z": 0.0}
+    assert element["p2"] == {"x": 0.0, "y": 3000.0, "z": 0.0}
+    assert engine.compute_beam_box(beam).axes[0] == pytest.approx((0, 1, 0))
+    assert all(entry["mode"] == "SIMULATION" for entry in fake.execution_log)

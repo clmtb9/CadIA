@@ -76,14 +76,19 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 
 La Phase 1 reste ouverte. Ce protocole ne constitue ni une autorisation d'essai ni une
 validation de `FakeCadwork` ; aucune installation, aucun lancement ni aucune modification
-Cadwork ne doit avoir lieu sans accord explicite distinct. Aucun script de comparaison réel
-n'est encore prêt. La réconciliation automatique et son intégration réelle restent en Phase 3.
+Cadwork ne doit avoir lieu sans accord explicite distinct. Le script source
+`phase1/P1-01.py` est préparé pour examen, désactivé par défaut, non installé et non exécuté
+dans Cadwork. Il ne vérifie ni l'identité ni la sauvegarde du document actif : l'utilisateur
+doit les vérifier lui-même. La réconciliation automatique et son intégration réelle restent
+en Phase 3.
 
 **Référence en SIMULATION.** Exécuter `python -m pytest tests` et
 `npm run typecheck:contracts`. Les tests du parcours API couvrent notamment une création
 simulée et les refus d'une dimension nulle, d'une collision et d'un doublon avant appel à
 `FakeCadwork`. Ces cas ne prouvent pas que tous les plans invalides sont refusés.
 Les cinq extraits Phase 0 sont des transcriptions partielles, pas un rejeu testé.
+Le cas synthétique ci-dessous est également couvert par un test de **SIMULATION**, sans
+définition de matériau ni couleur ; les valeurs simulées ne sont pas des mesures Cadwork.
 
 **Proposition d'essai réel, après accord distinct :**
 1. L'utilisateur choisit lui-même un document de test dédié, sans données client, et confirme
