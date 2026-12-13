@@ -508,6 +508,73 @@ def test_p0_08_repository_copies_match():
     assert (root / "P0-08.py").read_bytes() == (root / "P0-08" / "P0-08.py").read_bytes()
 
 
+def test_p0_08_thread_diagnostic_records_stages_without_overwriting(transport_script, tmp_path, monkeypatch):
+    worker = transport_script["_thread_diagnostic_worker"]
+    stages = transport_script["ETAPES_THREAD"]
+    observed = []
+    monkeypatch.setattr("time.sleep", lambda delay: observed.append(
+        (delay, [stage for stage in stages if (tmp_path / stage).exists()])
+    ))
+    worker(tmp_path)
+    assert observed == [(1, ["demarre"]), (2, ["demarre", "apres_1s"]),
+                        (3, ["demarre", "apres_1s", "apres_3s"])]
+    assert all((tmp_path / stage).exists() for stage in stages)
+    with pytest.raises(FileExistsError):
+        worker(tmp_path)
+
+
+def test_p0_08_thread_diagnostic_starts_without_waiting(transport_script, tmp_path, monkeypatch):
+    main = transport_script["main"]
+    (tmp_path / "demande.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_DIAGNOSTIC_THREAD", "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    main.__globals__.update(ESSAI="THREAD_DIAGNOSTIC", DOSSIER_FICHIER=str(tmp_path))
+    thread = Mock()
+    create_thread = Mock(return_value=thread)
+    monkeypatch.setattr("threading.Thread", create_thread)
+    main()
+    thread.start.assert_called_once_with()
+    thread.join.assert_not_called()
+    assert create_thread.call_args.kwargs["daemon"] is True
+    (tmp_path / "demarre").touch()
+    with pytest.raises(FileExistsError):
+        main()
+    thread.start.assert_called_once_with()
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_p0_08_thread_observer_reports_complete_or_missing_stages(
+    transport_script, tmp_path, monkeypatch, capsys, complete
+):
+    (tmp_path / "demande.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_DIAGNOSTIC_THREAD", "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    stages = transport_script["ETAPES_THREAD"]
+
+    def signal_stages(_delay):
+        for stage in stages if complete else stages[:1]:
+            (tmp_path / stage).touch()
+
+    monkeypatch.setattr("time.sleep", signal_stages)
+    transport_script["_wait_for_thread_diagnostic"](tmp_path, observation_timeout=0)
+    output = capsys.readouterr().out
+    if complete:
+        assert "Toutes les étapes du fil ont été observées" in output
+    else:
+        assert "Étapes non observées" in output
+        assert "Cause inconnue" in output
+    with pytest.raises(FileExistsError):
+        transport_script["_wait_for_thread_diagnostic"](tmp_path)
+
+
+def test_p0_08_thread_observer_times_out_without_start(transport_script, tmp_path):
+    (tmp_path / "demande.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_DIAGNOSTIC_THREAD", "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    with pytest.raises(TimeoutError, match="Démarrage du fil non observé"):
+        transport_script["_wait_for_thread_diagnostic"](tmp_path, start_timeout=0)
+
+
 def test_p0_08_manual_file_exchange_and_existing_response(transport_script, tmp_path, capsys):
     main = transport_script["main"]
     request = {"essai": "CADIA_P0_08_FICHIER", "identifiant": "a" * 32}

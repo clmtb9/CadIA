@@ -20,6 +20,7 @@ ESSAI = "LOCAL"
 PYTHON_EXTERNE = ""
 ATTENTE_SECONDES = 0
 DOSSIER_FICHIER = ""
+ETAPES_THREAD = ("demarre", "apres_1s", "apres_3s", "apres_6s")
 
 
 def _receive_exact(connection, length):
@@ -114,6 +115,60 @@ def _prepare_file_test(test_name="CADIA_P0_08_FICHIER"):
     print("Identifiant de l'essai :", request["identifiant"])
     print("Processus externe de préparation (PID) :", os.getpid())
     return directory
+
+
+def _thread_diagnostic_worker(directory):
+    for stage, delay in zip(ETAPES_THREAD, (0, 1, 2, 3)):
+        if delay:
+            time.sleep(delay)
+        with (directory / stage).open("x", encoding="utf-8"):
+            pass
+
+
+def _test_thread_diagnostic():
+    if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
+        raise ValueError("Dossier du diagnostic de fil absent ou invalide.")
+    directory = Path(DOSSIER_FICHIER)
+    _read_file_request(directory, "CADIA_P0_08_DIAGNOSTIC_THREAD")
+    if any((directory / stage).exists() for stage in ETAPES_THREAD):
+        raise FileExistsError("Un diagnostic existe déjà dans ce dossier.")
+    worker = threading.Thread(target=_thread_diagnostic_worker, args=(directory,), daemon=True)
+    worker.start()
+    print("Fil lancé; sa progression est observée par le processus externe.")
+    print("Tournez la vue et laissez Cadwork ouvert pendant l'observation.")
+    print("Aucun contrôleur Cadwork ni transport automatique n'est testé.")
+
+
+def _wait_for_thread_diagnostic(directory, start_timeout=900, observation_timeout=10):
+    _read_file_request(directory, "CADIA_P0_08_DIAGNOSTIC_THREAD")
+    if any((directory / stage).exists() for stage in ETAPES_THREAD):
+        raise FileExistsError("Un diagnostic existe déjà avant le début de l'attente.")
+    print("Attente du démarrage : 15 minutes au maximum.", flush=True)
+    start_deadline = time.monotonic() + start_timeout
+    while not (directory / ETAPES_THREAD[0]).exists():
+        if time.monotonic() >= start_deadline:
+            raise TimeoutError("Démarrage du fil non observé avant le délai.")
+        time.sleep(0.1)
+    started = time.monotonic()
+    observed = set()
+    deadline = started + observation_timeout
+    while True:
+        for stage in ETAPES_THREAD:
+            if stage not in observed and (directory / stage).exists():
+                observed.add(stage)
+                print("Étape observée : {} ({:.1f} s après détection du démarrage)".format(
+                    stage, time.monotonic() - started
+                ), flush=True)
+        if len(observed) == len(ETAPES_THREAD) or time.monotonic() >= deadline:
+            break
+        time.sleep(0.1)
+    missing = [stage for stage in ETAPES_THREAD if stage not in observed]
+    if missing:
+        print("Étapes non observées avant la fin de l'attente :", ", ".join(missing))
+        print("Cause inconnue : interruption, erreur ou retard restent possibles.")
+    else:
+        print("Toutes les étapes du fil ont été observées.")
+    print("Ce résultat ne prouve ni transport automatique ni sûreté des contrôleurs Cadwork.")
 
 
 def _test_file():
@@ -288,6 +343,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "THREAD_DIAGNOSTIC":
+        _test_thread_diagnostic()
+        return
     if ESSAI == "FICHIER_LECTURE":
         _test_file_read()
         return
@@ -301,7 +359,7 @@ def main():
         _test_external_process()
         return
     if ESSAI != "LOCAL":
-        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, FICHIER ou FICHIER_LECTURE.")
+        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, FICHIER ou FICHIER_LECTURE.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -343,7 +401,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-lecture":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-observer-thread":
+        _wait_for_thread_diagnostic(_prepare_file_test("CADIA_P0_08_DIAGNOSTIC_THREAD"))
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-lecture":
         _wait_for_file_read(_prepare_file_test("CADIA_P0_08_LECTURE"))
     elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer-lecture":
         _prepare_file_test("CADIA_P0_08_LECTURE")
