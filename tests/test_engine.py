@@ -1,3 +1,6 @@
+import math
+
+import pytest
 from contracts.beam import BeamCreateContract, Point3DModel
 from cadia_engine.engine import CadIAEngine
 from contracts.plan import Operation, Plan
@@ -55,6 +58,23 @@ def test_collision_threshold_and_contact():
         assert engine.validate_beam(candidate)["status"] == "success"
     candidate = beam({"y": 99.49}, {"x": 1000, "y": 99.49}, {"y": 99.49, "z": 1})
     assert engine.validate_beam(candidate)["status"] == "error"
+
+
+@pytest.mark.parametrize("base", [0.0, -999_999_000.0, 999_998_000.0])
+@pytest.mark.parametrize("inclined", [False, True])
+@pytest.mark.parametrize(("penetration", "expected"), [(0.49, "success"), (0.51, "error")])
+def test_collision_threshold_near_coordinate_limits(base, inclined, penetration, expected):
+    y_end = base + (1000 if inclined else 0)
+    offset = (100 - penetration) * (math.sqrt(2) if inclined else 1)
+    first = beam({"x": base, "y": base, "z": base},
+                 {"x": base + 1000, "y": y_end, "z": base},
+                 {"x": base, "y": base, "z": base + 1})
+    candidate = beam({"x": base, "y": base + offset, "z": base},
+                     {"x": base + 1000, "y": y_end + offset, "z": base},
+                     {"x": base, "y": base + offset, "z": base + 1})
+    engine = CadIAEngine()
+    engine.record_executed_beam(first)
+    assert engine.validate_beam(candidate)["status"] == expected
 
 
 @settings(database=None, deadline=None)
@@ -155,6 +175,23 @@ def test_near_duplicate_is_rejected_even_when_boxes_do_not_overlap():
                    width=0.001)
     engine.record_executed_beam(first)
     assert engine.validate_beam(shifted)["status"] == "error"
+
+
+@pytest.mark.parametrize("base", [0.0, -999_999_000.0, 999_998_000.0])
+def test_duplicate_center_tolerance_near_coordinate_limits(base):
+    below = base + 0.01
+    above = math.nextafter(below, math.inf)
+    assert below - base <= 0.01 < above - base
+    first = beam({"x": base, "y": base, "z": base},
+                 {"x": base + 1000, "y": base, "z": base},
+                 {"x": base, "y": base, "z": base + 1}, width=0.001)
+    engine = CadIAEngine()
+    engine.record_executed_beam(first)
+    for y, expected in ((below, "error"), (above, "success")):
+        candidate = beam({"x": base, "y": y, "z": base},
+                         {"x": base + 1000, "y": y, "z": base},
+                         {"x": base, "y": y, "z": base + 1}, width=0.001)
+        assert engine.validate_beam(candidate)["status"] == expected
 
 
 def test_parallel_filter_handles_overlapping_aabbs_without_hiding_collisions():

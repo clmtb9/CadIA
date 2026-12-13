@@ -1,4 +1,5 @@
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -62,6 +63,71 @@ def test_beam_contract_rejects_invalid_or_old_color_format(changes):
 def test_invalid_beam_geometry_is_rejected(changes):
     data = {"width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1}}
     data.update(changes)
+    with pytest.raises(ValidationError):
+        BeamCreateContract.model_validate(data)
+
+
+@pytest.mark.parametrize(("length", "accepted"), [
+    (0.009999, False), (0.01, False), (0.010001, True),
+])
+def test_beam_length_around_minimum(length, accepted):
+    data = {"width": 1, "height": 1, "p1": {}, "p2": {"x": length}, "p3": {"z": 1}}
+    if accepted:
+        BeamCreateContract.model_validate(data)
+    else:
+        with pytest.raises(ValidationError, match="longueur"):
+            BeamCreateContract.model_validate(data)
+
+
+@pytest.mark.parametrize(("distance", "accepted"), [
+    (0.009999, False), (0.01, False), (0.010001, True),
+])
+def test_beam_orientation_point_distance_around_minimum(distance, accepted):
+    data = {"width": 1, "height": 1, "p1": {}, "p2": {"x": 1000}, "p3": {"z": distance}}
+    if accepted:
+        BeamCreateContract.model_validate(data)
+    else:
+        with pytest.raises(ValidationError, match="distinct"):
+            BeamCreateContract.model_validate(data)
+
+
+@pytest.mark.parametrize(("distance", "accepted"), [
+    (0.009999, False), (0.01, False), (0.010001, True),
+])
+def test_beam_orientation_around_minimum_perpendicular_distance(distance, accepted):
+    data = {"width": 1, "height": 1, "p1": {}, "p2": {"x": 1000},
+            "p3": {"x": 1000, "z": distance}}
+    if accepted:
+        BeamCreateContract.model_validate(data)
+    else:
+        with pytest.raises(ValidationError, match="colinéaire"):
+            BeamCreateContract.model_validate(data)
+
+
+@pytest.mark.parametrize("base", [-999_999_000.0, 999_998_000.0])
+@pytest.mark.parametrize("threshold", ["length", "orientation"])
+def test_minimum_geometry_at_large_coordinates(base, threshold):
+    below = base + 0.01
+    above = math.nextafter(below, math.inf)
+    assert below - base <= 0.01 < above - base
+    data = {"width": 1, "height": 1, "p1": {"x": base, "z": base},
+            "p2": {"x": base + 1000, "z": base},
+            "p3": {"x": base + 1000, "z": base + 1}}
+    point, coordinate = ("p2", "x") if threshold == "length" else ("p3", "z")
+    data[point][coordinate] = below
+    with pytest.raises(ValidationError):
+        BeamCreateContract.model_validate(data)
+    data[point][coordinate] = above
+    BeamCreateContract.model_validate(data)
+
+
+@pytest.mark.parametrize("limit", [-1e9, 1e9])
+def test_coordinate_limits_accept_boundary_and_reject_next_float(limit):
+    direction = 1 if limit > 0 else -1
+    data = {"width": 1, "height": 1, "p1": {"x": limit},
+            "p2": {"x": limit - direction * 1000}, "p3": {"x": limit, "z": 1}}
+    BeamCreateContract.model_validate(data)
+    data["p1"]["x"] = math.nextafter(limit, math.copysign(math.inf, limit))
     with pytest.raises(ValidationError):
         BeamCreateContract.model_validate(data)
 

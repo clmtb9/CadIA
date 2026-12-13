@@ -197,6 +197,10 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   Aucun verrouillage ni réconciliation automatique n'est implémenté.
 - Deux propriétés de collision (symétrie et translation commune) sont testées avec
   Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
+- Des tests en simulation encadrent les seuils de `0,01 mm` pour la longueur, l'orientation
+  et les doublons, y compris près des limites de coordonnées ±1 milliard de mm. Les limites
+  elles-mêmes et les collisions autour de `0,5 mm` sont testées sur des exemples horizontaux
+  et inclinés ; ces cas ne prouvent pas la précision pour toutes les géométries.
 - Filtrage géométrique des collisions : `python -m tests.benchmark_collision` mesure trois
   validations successives de 500 poutres espacées, puis trois de 500 poutres inclinées proches.
   Le 13/12/2026 sur cette machine, les temps de validation étaient respectivement de
