@@ -412,9 +412,9 @@ console n'est utilisée sans documentation et vérification.
     `MODE = "ENDTYPE"` installée et activée avec accord a chargé le module
     `endtype_controller` et liste tous ses noms publics sans appeler ses fonctions. L'import d'un
     module natif peut échouer ou bloquer Cadwork ; 23 noms ont été observés mais leur signature et
-    leur comportement restent non vérifiés. Une variante `MODE = "MACHINE"` est installée et
-    activée avec accord, mais pas encore lancée ; elle tentera de charger `machine_controller` et
-    listera ses noms sans lancer ses fonctions, de calcul machine, d'export ou d'usinage.
+    leur comportement restent non vérifiés. Une variante `MODE = "MACHINE"` installée et activée
+    avec accord a chargé `machine_controller` et affiché 19 noms publics sans appeler ses fonctions,
+    ni lancer de calcul machine, d'export ou d'usinage. Leurs signatures et effets restent non vérifiés.
     Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de
     l'éditeur sur les licences, modules, conditions et distribution. Le script ne fournit aucun

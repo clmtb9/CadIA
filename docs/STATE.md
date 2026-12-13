@@ -231,9 +231,10 @@ L'utilisateur indique devoir redémarrer Cadwork pour
 afficher un nouveau plugin ; le lancement de P0-11 est confirmé, pas le redémarrage effectif.
 Une variante ciblée a importé `endtype_controller` et affiché 23 noms publics en 2025 build 533,
 sans appeler de fonction Cadwork. Les signatures et effets restent non vérifiés et l'inventaire
-des autres assemblages et usinages incomplet. La documentation courante décrit aussi un contrôleur
-de données machine, non inspecté en 2025. Une variante pour lister ses noms sans appeler ses fonctions
-est installée et activée avec accord ; elle n'a pas encore été lancée dans Cadwork.
+des autres assemblages et usinages incomplet. Une autre variante installée et activée avec accord,
+puis lancée par l'utilisateur, a importé `machine_controller` et affiché 19 noms publics sans appeler
+de fonction Cadwork. Signatures et effets restent non vérifiés ; la réactivité après l'essai n'a pas
+été précisée. Le mode `MACHINE` reste activé dans la copie installée.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
