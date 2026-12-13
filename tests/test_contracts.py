@@ -161,6 +161,98 @@ def test_generated_json_schema_matches_approved_plan_presence_rules():
         assert python_valid == expected
 
 
+def test_json_schemas_match_operation_result_rules():
+    schema_path = Path(__file__).resolve().parents[1] / "contracts" / "generated" / "protocol.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    standalone = OperationResult.model_json_schema()
+    Draft202012Validator.check_schema(standalone)
+    result_schema = {"$ref": "#/$defs/OperationResult", "$defs": schema["$defs"]}
+    validators = [
+        Draft202012Validator(standalone),
+        Draft202012Validator(result_schema),
+    ]
+    full_validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    plan = {
+        "plan_id": "p", "project_id": "project",
+        "operations": [{"operation_id": "op", "idempotency_key": "p:op",
+                        "parameters": {"width": 100, "height": 200, "p1": {},
+                                       "p2": {"x": 1000}, "p3": {"z": 1}}}],
+    }
+    message = {"message_id": "m", "correlation_id": "c", "type": "plan",
+               "sent_at": "2026-12-13T20:00:00Z", "payload": plan}
+    cases = [
+        ({"status": "succeeded", "cadwork_ids": [1]}, True),
+        ({"status": "succeeded", "cadwork_ids": [1], "error_code": None}, True),
+        ({"status": "succeeded"}, False),
+        ({"status": "succeeded", "cadwork_ids": []}, False),
+        ({"status": "succeeded", "cadwork_ids": None}, False),
+        ({"status": "succeeded", "cadwork_ids": [1], "error_code": ""}, False),
+        ({"status": "succeeded", "cadwork_ids": [1], "error_code": "ERROR"}, False),
+        ({"status": "failed"}, False),
+        ({"status": "failed", "error_code": None}, False),
+        ({"status": "failed", "error_code": ""}, False),
+        ({"status": "failed", "error_code": " "}, True),
+        ({"status": "failed", "error_code": "ERROR", "cadwork_ids": [1]}, True),
+        ({"status": "result_unknown"}, False),
+        ({"status": "result_unknown", "error_code": ""}, False),
+        ({"status": "result_unknown", "error_code": "UNKNOWN"}, True),
+        ({"error_code": "ERROR"}, False),
+    ]
+    for fields, expected in cases:
+        result = {"operation_id": "op", **fields}
+        for validator in validators:
+            assert validator.is_valid(result) == expected, result
+        assert full_validator.is_valid({"message": message, "plan": plan, "result": result}) == expected, result
+        if expected:
+            OperationResult.model_validate(result)
+        else:
+            with pytest.raises(ValidationError):
+                OperationResult.model_validate(result)
+
+
+def test_json_schemas_match_message_payload_type():
+    schema_path = Path(__file__).resolve().parents[1] / "contracts" / "generated" / "protocol.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    standalone = Message.model_json_schema()
+    Draft202012Validator.check_schema(standalone)
+    message_schema = {"$ref": "#/$defs/Message", "$defs": schema["$defs"]}
+    validators = [
+        Draft202012Validator(standalone, format_checker=FormatChecker()),
+        Draft202012Validator(message_schema, format_checker=FormatChecker()),
+    ]
+    full_validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    plan = {
+        "plan_id": "p", "project_id": "project",
+        "operations": [{"operation_id": "op", "idempotency_key": "p:op",
+                        "parameters": {"width": 100, "height": 200, "p1": {},
+                                       "p2": {"x": 1000}, "p3": {"z": 1}}}],
+    }
+    result = {"operation_id": "op", "status": "failed", "error_code": "ERROR"}
+    cases = [
+        ("plan", plan, True),
+        ("operation_result", result, True),
+        ("plan", result, False),
+        ("operation_result", plan, False),
+        ("plan", {**plan, "operation_id": "op"}, False),
+        ("operation_result", {**result, "plan_id": "p"}, False),
+        ("plan", {**plan, "status": "approved"}, False),
+        ("operation_result", {"operation_id": "op", "status": "failed"}, False),
+        ("plan", None, False),
+        ("unknown", plan, False),
+    ]
+    for message_type, payload, expected in cases:
+        message = {"message_id": "m", "correlation_id": "c", "type": message_type,
+                   "sent_at": "2026-12-13T20:00:00Z", "payload": payload}
+        for validator in validators:
+            assert validator.is_valid(message) == expected, message
+        assert full_validator.is_valid({"message": message, "plan": plan, "result": result}) == expected, message
+        if expected:
+            Message.model_validate(message)
+        else:
+            with pytest.raises(ValidationError):
+                Message.model_validate(message)
+
+
 def test_generated_contracts_are_up_to_date():
     root = Path(__file__).resolve().parents[1] / "contracts" / "generated"
     schema, types = generate()

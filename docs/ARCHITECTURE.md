@@ -76,6 +76,9 @@ Le modèle Python refuse un statut `approved` sans hash, signataire et signature
 le plan et son approbation ne peuvent pas être réaffectés directement. Ce contrôle vérifie
 uniquement la présence des données, pas leur validité ni leur expiration. Il est également
 exprimé dans le schéma JSON généré (JSON Schema 2020-12), mais pas dans les types TypeScript,
-qui ne vérifient pas cette condition. D'autres règles Python, notamment celles des résultats,
-des messages et de la géométrie, ne sont pas toutes exprimées par le schéma JSON. Ces contrats
-ne remplacent pas les contrôles métier et de sécurité.
+qui ne vérifient pas cette condition. Le schéma JSON exprime aussi les règles Python sur les
+résultats (identifiant et absence d'erreur pour un succès ; code d'erreur non vide sinon) et
+sur la correspondance entre le type d'un message et son contenu. Les types TypeScript ne
+garantissent pas ces conditions. D'autres règles Python, notamment certaines validations
+géométriques, ne sont pas toutes exprimées par le schéma JSON. Ces contrats ne remplacent pas
+les contrôles métier et de sécurité.

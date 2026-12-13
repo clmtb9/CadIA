@@ -78,6 +78,24 @@ class Plan(ContractModel):
 
 
 class OperationResult(ContractModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "if": {"properties": {"status": {"const": "succeeded"}}, "required": ["status"]},
+            "then": {
+                "required": ["cadwork_ids"],
+                "properties": {
+                    "cadwork_ids": {"minItems": 1},
+                    "error_code": {"type": "null"},
+                },
+            },
+            "else": {
+                "required": ["error_code"],
+                "properties": {"error_code": {"type": "string", "minLength": 1}},
+            },
+        },
+    )
+
     operation_id: str
     status: Literal["succeeded", "failed", "result_unknown"]
     execution_mode: Literal["SIMULATION"] = "SIMULATION"
@@ -96,6 +114,16 @@ class OperationResult(ContractModel):
 
 
 class Message(ContractModel):
+    # The payload union forbids extra fields, so these required keys distinguish its members.
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "if": {"properties": {"type": {"const": "plan"}}, "required": ["type"]},
+            "then": {"properties": {"payload": {"required": ["plan_id"]}}},
+            "else": {"properties": {"payload": {"required": ["operation_id"]}}},
+        },
+    )
+
     protocol_version: Literal["2.0.0"] = "2.0.0"
     message_id: str = Field(min_length=1)
     correlation_id: str = Field(min_length=1)

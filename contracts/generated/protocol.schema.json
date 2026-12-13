@@ -106,6 +106,25 @@
     },
     "Message": {
       "additionalProperties": false,
+      "else": {
+        "properties": {
+          "payload": {
+            "required": [
+              "operation_id"
+            ]
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "plan"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
       "properties": {
         "correlation_id": {
           "minLength": 1,
@@ -155,6 +174,15 @@
         "sent_at",
         "payload"
       ],
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "plan_id"
+            ]
+          }
+        }
+      },
       "title": "Message",
       "type": "object"
     },
@@ -208,6 +236,27 @@
     },
     "OperationResult": {
       "additionalProperties": false,
+      "else": {
+        "properties": {
+          "error_code": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "error_code"
+        ]
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "succeeded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
       "properties": {
         "cadwork_ids": {
           "items": {
@@ -277,6 +326,19 @@
         "operation_id",
         "status"
       ],
+      "then": {
+        "properties": {
+          "cadwork_ids": {
+            "minItems": 1
+          },
+          "error_code": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "cadwork_ids"
+        ]
+      },
       "title": "OperationResult",
       "type": "object"
     },

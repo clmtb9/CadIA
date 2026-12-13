@@ -187,6 +187,8 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - Un plan déclaré `approved` exige un hash, un signataire et une signature renseignés dans le
   modèle Python et le schéma JSON généré. Les types TypeScript ne vérifient pas cette condition ;
   l'authenticité et l'expiration ne sont pas contrôlées.
+- Le schéma JSON exprime également les règles Python sur les résultats et la correspondance entre
+  le type d'un message et son contenu. Les types TypeScript ne garantissent pas ces conditions.
 - Deux propriétés de collision (symétrie et translation commune) sont testées avec
   Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
 - Filtrage géométrique des collisions : `python -m tests.benchmark_collision` mesure trois
