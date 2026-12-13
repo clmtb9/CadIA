@@ -213,12 +213,15 @@ Une capture d'une pièce sélectionnée affiche `100,0 × 200,0 × 1000,0 mm`. U
 diagnostique des 100 mêmes IDs a ensuite trouvé 56 largeurs exactement égales à `100.0` et 44
 très légèrement différentes ; écart maximal `0.00000000000728 mm`. Ces écarts suffisent à faire
 échouer une égalité stricte, mais leur origine interne et les valeurs de la première lecture ne
-sont pas établies. La recherche par marqueur n'a pas été exécutée et la lecture de 1000 éléments
-reste reportée. L'utilisateur rapporte que Cadwork est resté utilisable lors du premier essai.
+sont pas établies. Une nouvelle lecture des 100 IDs distincts a pris `0,125 ms` et une recherche
+exacte de marqueur parmi 100 éléments `0,514 ms`, boucles Python comprises, après une première
+relecture. Ces mesures uniques ne démontrent ni les performances à froid ni leur répétabilité.
+La lecture de 1000 éléments reste reportée ; P0-10 n'est pas clos. L'utilisateur rapporte que Cadwork
+est resté utilisable lors du premier essai.
 Aucune suppression automatique ; les copies installées restent activées. Ne pas relancer P0-10 ni
 supprimer les pièces sans diagnostic et accord distinct. Une variante de lecture seule des
-100 pièces et de recherche de marqueur est installée et activée avec une tolérance d'essai de
-`0,01 mm`, après accord de l'utilisateur ; elle n'a pas encore été testée dans Cadwork.
+100 pièces et de recherche de marqueur a été exécutée avec une tolérance d'essai de `0,01 mm`,
+après accord de l'utilisateur.
 Voir `phase0/rapports/P0-10.md`.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas

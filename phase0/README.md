@@ -370,7 +370,8 @@ console n'est utilisée sans documentation et vérification.
    établi ; aucun plugin n'a été exécuté sans document, et aucune fonction ne doit être supposée.
 10. **P0-10** — Essai partiel : 100 IDs et marqueurs confirmés, mais erreur lors de la validation
     des largeurs. Une relecture des 100 mêmes IDs montre 44 écarts infimes par rapport à `100.0` ;
-    les valeurs de la première lecture restent inconnues. Recherche par marqueur non effectuée. La copie
+    les valeurs de la première lecture restent inconnues. Une seconde lecture et une recherche par
+    marqueur ont été mesurées sur ces 100 IDs ; résultats et réserves dans le rapport. La copie
     installée reste activée : ne pas la relancer ni supprimer les pièces sans diagnostic et accord
     distinct. Voir le rapport P0-10. La mesure de 1000 éléments distincts reste reportée.
     Pour un nouvel essai éventuel, après autorisation explicite
@@ -397,8 +398,8 @@ console n'est utilisée sans documentation et vérification.
     exclure des éléments masqués définitivement ; comparer les IDs et marqueurs au premier journal
     avant de conclure. Une lecture peut aussi bloquer ou fermer Cadwork ; mettre son travail à l'abri.
     La copie installée est configurée avec `CONFIRMATION = "LECTURE_SEULE_P0_10"`.
-    Une variante `MODE = "MESURE"` est installée et activée avec l'accord de l'utilisateur, mais
-    n'est pas encore testée dans Cadwork. Elle exige un seul groupe
+    Une variante `MODE = "MESURE"` a été installée, activée et exécutée avec l'accord de
+    l'utilisateur. Elle exige un seul groupe
     complet de 100 marqueurs et exactement ces 100 IDs identifiables, puis mesure séparément les
     100 lectures de largeur et une recherche exacte parmi ces IDs. Les boucles Python sont incluses
     dans les temps ; les sorties du journal ne le sont pas. Elle rejette une largeur non finie ou
