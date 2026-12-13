@@ -75,6 +75,31 @@ def test_duplicate_is_rejected_even_for_thin_beams():
     assert engine.validate_beam(thin)["status"] == "error"
 
 
+def test_long_thin_beams_with_different_orientations_are_not_duplicates():
+    engine = CadIAEngine()
+    first = beam({"x": -50000}, {"x": 50000}, {"x": -50000, "z": 1},
+                 width=0.1)
+    rotated = beam({"x": -50000, "y": -0.1}, {"x": 50000, "y": 0.1},
+                   {"x": -50000, "y": -0.1, "z": 1}, width=0.1)
+    first_box = engine.compute_beam_box(first)
+    rotated_box = engine.compute_beam_box(rotated)
+    assert not first_box.coincides(rotated_box)
+    assert not rotated_box.coincides(first_box)
+    engine.record_executed_beam(first)
+    assert engine.validate_beam(rotated)["status"] == "success"
+
+
+def test_collision_is_symmetric_for_inclined_and_vertical_beams():
+    engine = CadIAEngine()
+    inclined = beam({"x": -1000, "z": -1000}, {"x": 1000, "z": 1000},
+                    {"x": -1000, "y": 1, "z": -1000})
+    vertical = beam({"z": -500}, {"z": 500}, {"x": 1, "z": -500})
+    a = engine.compute_beam_box(inclined)
+    b = engine.compute_beam_box(vertical)
+    assert a.intersects(b)
+    assert b.intersects(a)
+
+
 def test_one_beam_plan_validation_does_not_change_state():
     engine = CadIAEngine()
     piece = beam({}, {"z": 1000}, {"x": 1})

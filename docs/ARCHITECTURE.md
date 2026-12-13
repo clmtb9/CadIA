@@ -43,11 +43,17 @@ Les boîtes orientées sont comparées par axes séparateurs ; un contact ou une
 jusqu'à `0,5 mm` est toléré, sauf doublon. Les coordonnées sont limitées à ±1 milliard
 de mm et les dimensions à 1 milliard de mm ; une longueur ou une distance d'orientation
 inférieure ou égale à `0,01 mm` est refusée.
+Pour détecter un doublon, les demi-axes correspondants sont comparés en longueur et en
+orientation avec un écart maximal de `0,005 mm` à leur extrémité ; leurs centres doivent
+être distants d'au plus `0,01 mm`. Ce test reste une approximation géométrique de projet.
 
 La validation ne modifie pas l'état mémorisé. `FakeCadwork` refuse les géométries invalides
 et les collisions dans son état simulé ; ses identifiants, matériaux, couleurs et résultats
 ne constituent pas une confirmation Cadwork. Le contrat historique `color_rgb` reste propre
 à cette simulation : il ne représente pas le `color_id` entier de l'API Cadwork.
+Le RGB est stocké tel quel par le faux adaptateur ; aucune correspondance entre RGB et
+identifiant de couleur Cadwork n'a été démontrée ni implémentée. L'unification du contrat
+reste nécessaire avant tout raccordement réel.
 
 Les modèles de `contracts/plan.py` décrivent le protocole prévu ; ils ne réalisent pas
 l'authentification, la signature ni la vérification d'approbation, de hash ou d'empreinte.

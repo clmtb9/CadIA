@@ -179,6 +179,9 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - Phase 1 : contrats de plan, opération, résultat et message ; génération JSON Schema et
   TypeScript ; validation d'une poutre et collisions OBB ; parcours simulé avec rejet des cas
   invalides et doublons. Voir `docs/ARCHITECTURE.md` pour les limites.
+- Consolidation géométrique : la comparaison des doublons tient compte de la longueur des
+  axes ; des tests couvrent les poutres longues presque parallèles et les collisions
+  inclinées/verticales dans les deux sens.
 - Le contrat historique `color_rgb` est conservé pour ne pas casser le client de démonstration ;
   il ne correspond pas au `color_id` Cadwork. Son unification reste à décider avant intégration.
 - Les champs de hash et d'approbation sont des données de contrat, sans signature ni contrôle

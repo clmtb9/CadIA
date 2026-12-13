@@ -62,8 +62,9 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
 - [ ] Tests à base de propriétés (Hypothesis) et cas limites (annexe E).
 - Implémenté en simulation : validation des géométries finies, OBB et contact à 0,5 mm,
-  doublons, limites explicites, plan à une poutre et tests ciblés. Les champs d'approbation
-  et de hash ne constituent pas encore des protections opérationnelles.
+  doublons, limites explicites, plan à une poutre et tests ciblés, y compris orientations
+  proches et collision inclinée/verticale. Les champs d'approbation et de hash ne
+  constituent pas encore des protections opérationnelles.
 - **Critère** : un plan « une poutre » validé et exécuté sur `FakeCadwork` ; 0 plan invalide transmis.
 
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web

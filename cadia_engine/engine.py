@@ -39,8 +39,12 @@ class OBBBox:
         unmatched = list(zip(other.axes, other.half_lengths))
         for axis, half_length in zip(self.axes, self.half_lengths):
             for index, (other_axis, other_half_length) in enumerate(unmatched):
-                if (abs(_dot(axis, other_axis)) >= 1 - 1e-10
-                        and abs(half_length - other_half_length) <= 0.005):
+                sign = 1 if _dot(axis, other_axis) >= 0 else -1
+                endpoint_error = math.hypot(*(
+                    half_length * a - sign * other_half_length * b
+                    for a, b in zip(axis, other_axis)
+                ))
+                if endpoint_error <= 0.005:
                     unmatched.pop(index)
                     break
             else:
