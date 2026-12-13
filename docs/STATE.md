@@ -223,12 +223,14 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   avoir rouvert et vérifié le document vide et sa sauvegarde distincte ; il demande la
   réactivation de la copie installée pour un nouvel essai. Une seconde sortie transmet les
   mêmes valeurs ; la copie installée a été désactivée et vérifiée identique au dépôt. La cause
-  du crash reste inconnue ; voir les réserves du rapport `phase1/rapports/P1-01.md`.
+  du crash reste inconnue. Deux captures de mesure transmises sont compatibles avec une
+  section de 200 mm selon X et 400 mm selon Z sur la face montrée ; voir les réserves du
+  rapport `phase1/rapports/P1-01.md`.
 
 ### Non réalisé / en attente
 
-- L'orientation de section de P1-01, la fidélité générale et la réconciliation automatique
-  ne sont pas démontrées.
+- Le centrage de la section de P1-01, la fidélité générale et la réconciliation automatique
+  ne sont pas démontrés.
 - Les limites et essais non réalisés des rapports P0-01 à P0-12 subsistent malgré la clôture avec
   réserves. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
