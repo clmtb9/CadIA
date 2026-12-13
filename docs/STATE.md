@@ -209,13 +209,14 @@ P0-10 est partiel : le 13 décembre 2026, 100 IDs de création et 100 marqueurs 
 confirmés. Temps cumulé des appels de création : 1 624,913 ms ; temps total incluant contrôles,
 marquages et journalisation : 2 663,269 ms. Le script s'est arrêté après la lecture des largeurs :
 au moins une valeur différait exactement de `100.0`, sans enregistrer les valeurs ni le temps.
-Une capture d'une pièce sélectionnée affiche `100,0 × 200,0 × 1000,0 mm` ; son ID et la valeur
-exacte renvoyée par l'API ne sont pas visibles. Cause inconnue ; la recherche par marqueur n'a pas
-été exécutée et la lecture de 1000 éléments reste reportée. L'utilisateur rapporte que Cadwork est
-resté utilisable. Aucune suppression
-automatique ; la copie installée reste activée. Ne pas relancer ni supprimer les pièces sans
-diagnostic et accord distinct. Un diagnostic séparé des largeurs en lecture seule est installé et
-activé avec l'accord de l'utilisateur ; il n'est pas encore testé dans Cadwork.
+Une capture d'une pièce sélectionnée affiche `100,0 × 200,0 × 1000,0 mm`. Une relecture
+diagnostique des 100 mêmes IDs a ensuite trouvé 56 largeurs exactement égales à `100.0` et 44
+très légèrement différentes ; écart maximal `0.00000000000728 mm`. Ces écarts suffisent à faire
+échouer une égalité stricte, mais leur origine interne et les valeurs de la première lecture ne
+sont pas établies. La recherche par marqueur n'a pas été exécutée et la lecture de 1000 éléments
+reste reportée. L'utilisateur rapporte que Cadwork est resté utilisable lors du premier essai.
+Aucune suppression automatique ; les copies installées restent activées. Ne pas relancer P0-10 ni
+supprimer les pièces sans diagnostic et accord distinct.
 Voir `phase0/rapports/P0-10.md`.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas

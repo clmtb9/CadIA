@@ -369,7 +369,8 @@ console n'est utilisée sans documentation et vérification.
    et le chemin du fichier à créer. L'accès aux contrôleurs de l'API depuis CI Start n'est pas
    établi ; aucun plugin n'a été exécuté sans document, et aucune fonction ne doit être supposée.
 10. **P0-10** — Essai partiel : 100 IDs et marqueurs confirmés, mais erreur lors de la validation
-    des largeurs ; valeurs et cause inconnues. Recherche par marqueur non effectuée. La copie
+    des largeurs. Une relecture des 100 mêmes IDs montre 44 écarts infimes par rapport à `100.0` ;
+    les valeurs de la première lecture restent inconnues. Recherche par marqueur non effectuée. La copie
     installée reste activée : ne pas la relancer ni supprimer les pièces sans diagnostic et accord
     distinct. Voir le rapport P0-10. La mesure de 1000 éléments distincts reste reportée.
     Pour un nouvel essai éventuel, après autorisation explicite
@@ -388,8 +389,8 @@ console n'est utilisée sans documentation et vérification.
     pas nécessairement les messages natifs Cadwork. Si le journal ne peut pas être écrit, l'essai
     s'arrête avec une erreur. Conserver également la sortie de la console. Après l'essai, remettre
     la copie installée en mode inactif après accord ; ne pas supprimer le journal.
-    Un diagnostic séparé `P0-10-DIAG\P0-10-DIAG.py` est installé et activé avec l'accord de
-    l'utilisateur, mais n'a pas encore été testé dans Cadwork. Il lit dans le fichier de
+    Un diagnostic séparé `P0-10-DIAG\P0-10-DIAG.py` a été installé, activé et exécuté avec l'accord
+    de l'utilisateur ; ses résultats sont dans le rapport P0-10. Il lit dans le fichier de
     l'essai les attributs des éléments identifiables, puis la largeur brute de ceux dont le marqueur
     commence par `cadia:CADIA_TEST:P0-10:`. Il enregistre ID, marqueur, valeur et type dans
     `P0-10-DIAG.log`, sans créer, modifier ni supprimer de pièce. La liste identifiable peut
