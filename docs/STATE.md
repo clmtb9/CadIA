@@ -187,8 +187,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner des modes
-de communication non bloquants et les contrôles d'interaction avec Cadwork avant toute décision de transport.
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 : le parcours manuel complet
+est démontré une fois; l'automatique, les contrôleurs depuis un autre fil et les latences
+représentatives restent non vérifiés. Le transport définitif n'est pas décidé.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur
@@ -217,10 +218,10 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   test. Aucun plugin n'a été exécuté sans document; les autres configurations restent inconnues.
 - L'utilisateur accepte le déclenchement manuel à titre provisoire pour le parcours complet de
   Phase 0; cela ne prouve pas l'impossibilité d'un transport automatique ni ne décide du produit.
-  Une poutre a été créée, relue, marquée et retrouvée via une demande par fichier; sa présence et
-  ses dimensions ont été confirmées par l'utilisateur. Aucune suppression n'a eu lieu. La copie
-  installée est revenue en mode `LOCAL`, identique au dépôt. Une suppression ciblée a été préparée,
-  mais n'a pas été installée ni testée dans Cadwork; un accord distinct est requis avant toute
-  suppression.
+  Une poutre a été créée, relue, marquée, retrouvée puis supprimée via deux demandes et deux clics,
+  après autorisations distinctes. Sa présence, ses dimensions puis sa disparition ont été
+  confirmées par l'utilisateur; son ID n'était plus dans la liste identifiable. L'utilisateur
+  n'a pas observé de blocage pendant la création ou la suppression. La copie installée est revenue
+  en mode `LOCAL`, confirmations vides et identique au dépôt.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

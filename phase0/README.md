@@ -230,8 +230,8 @@ console n'est utilisée sans documentation et vérification.
    n'est exécuté; une autorisation distincte sera demandée avant toute suppression. Après l'essai,
    remettre la copie installée aux valeurs du dépôt, dont la confirmation vide.
    Lors de l'essai réel, la création, la relecture et la recherche du marqueur ont réussi pour une
-   poutre; l'utilisateur a confirmé sa présence et ses dimensions. Aucune suppression n'a eu lieu.
-   Suppression préparée, non testée dans Cadwork : après accord distinct, l'observateur
+   poutre; l'utilisateur a confirmé sa présence et ses dimensions.
+   Suppression testée une fois dans Cadwork : après accord distinct, l'observateur
    `python -u phase0\P0-08\P0-08.py --p0-08-attendre-suppression "DOSSIER_CREATION"` vérifie
    la réponse complète de création, prépare une demande liée à cette pièce et attend 15 minutes.
    Configurer uniquement la copie installée avec `ESSAI = "FICHIER_SUPPRESSION"`,
@@ -244,7 +244,9 @@ console n'est utilisée sans documentation et vérification.
    Un fichier exclusif empêche une seconde tentative pour la même demande. En cas d'erreur, ne
    pas relancer : l'état de la pièce peut être incertain. Remettre ensuite la copie installée aux
    valeurs du dépôt, dont la confirmation vide. Ce prototype ne démontre pas une sécurité de
-   suppression de production.
+   suppression de production. Lors de l'essai réel, l'ID n'était plus identifiable après l'appel,
+   l'utilisateur a confirmé la disparition visuelle et n'a rapporté aucun blocage pendant les deux
+   opérations de création et de suppression.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.
