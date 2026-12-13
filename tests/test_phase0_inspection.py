@@ -512,12 +512,18 @@ def test_p0_08_thread_diagnostic_records_stages_without_overwriting(transport_sc
     worker = transport_script["_thread_diagnostic_worker"]
     stages = transport_script["ETAPES_THREAD"]
     observed = []
+    first_step = Mock()
+    first_step.set.side_effect = lambda: observed.append(
+        ("signal", [stage for stage in stages if (tmp_path / stage).exists()])
+    )
     monkeypatch.setattr("time.sleep", lambda delay: observed.append(
         (delay, [stage for stage in stages if (tmp_path / stage).exists()])
     ))
-    worker(tmp_path)
-    assert observed == [(1, ["demarre"]), (2, ["demarre", "apres_1s"]),
+    worker(tmp_path, first_step)
+    assert observed == [(1, ["demarre"]), ("signal", ["demarre", "apres_1s"]),
+                        (2, ["demarre", "apres_1s"]),
                         (3, ["demarre", "apres_1s", "apres_3s"])]
+    first_step.set.assert_called_once_with()
     assert all((tmp_path / stage).exists() for stage in stages)
     with pytest.raises(FileExistsError):
         worker(tmp_path)
@@ -540,6 +546,31 @@ def test_p0_08_thread_diagnostic_starts_without_waiting(transport_script, tmp_pa
     with pytest.raises(FileExistsError):
         main()
     thread.start.assert_called_once_with()
+
+
+@pytest.mark.parametrize(("completed", "message"), [
+    (True, "Étape après 1 seconde confirmée pendant que le plugin était actif."),
+    (False, "Étape après 1 seconde non confirmée pendant l'attente de 2 secondes."),
+])
+def test_p0_08_thread_control_reports_bounded_wait(
+    transport_script, tmp_path, monkeypatch, capsys, completed, message
+):
+    main = transport_script["main"]
+    (tmp_path / "demande.json").write_text(json.dumps({
+        "essai": "CADIA_P0_08_DIAGNOSTIC_THREAD", "identifiant": "a" * 32,
+    }), encoding="utf-8")
+    main.__globals__.update(ESSAI="THREAD_TEMOIN", DOSSIER_FICHIER=str(tmp_path))
+    first_step = Mock()
+    first_step.wait.return_value = completed
+    thread = Mock()
+    create_thread = Mock(return_value=thread)
+    monkeypatch.setattr("threading.Event", lambda: first_step)
+    monkeypatch.setattr("threading.Thread", create_thread)
+    main()
+    thread.start.assert_called_once_with()
+    first_step.wait.assert_called_once_with(timeout=2)
+    assert create_thread.call_args.kwargs["args"] == (tmp_path, first_step)
+    assert message in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("complete", [True, False])

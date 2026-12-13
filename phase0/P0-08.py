@@ -117,24 +117,34 @@ def _prepare_file_test(test_name="CADIA_P0_08_FICHIER"):
     return directory
 
 
-def _thread_diagnostic_worker(directory):
+def _thread_diagnostic_worker(directory, first_step=None):
     for stage, delay in zip(ETAPES_THREAD, (0, 1, 2, 3)):
         if delay:
             time.sleep(delay)
         with (directory / stage).open("x", encoding="utf-8"):
             pass
+        if stage == "apres_1s" and first_step is not None:
+            first_step.set()
 
 
-def _test_thread_diagnostic():
+def _test_thread_diagnostic(wait_first_step=False):
     if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
         raise ValueError("Dossier du diagnostic de fil absent ou invalide.")
     directory = Path(DOSSIER_FICHIER)
     _read_file_request(directory, "CADIA_P0_08_DIAGNOSTIC_THREAD")
     if any((directory / stage).exists() for stage in ETAPES_THREAD):
         raise FileExistsError("Un diagnostic existe déjà dans ce dossier.")
-    worker = threading.Thread(target=_thread_diagnostic_worker, args=(directory,), daemon=True)
+    first_step = threading.Event() if wait_first_step else None
+    worker = threading.Thread(target=_thread_diagnostic_worker, args=(directory, first_step), daemon=True)
     worker.start()
     print("Fil lancé; sa progression est observée par le processus externe.")
+    if first_step is not None:
+        print("Essai témoin : essayez de tourner la vue pendant l'attente de 2 secondes "
+              "au maximum; elle peut se figer.", flush=True)
+        if first_step.wait(timeout=2):
+            print("Étape après 1 seconde confirmée pendant que le plugin était actif.")
+        else:
+            print("Étape après 1 seconde non confirmée pendant l'attente de 2 secondes.")
     print("Tournez la vue et laissez Cadwork ouvert pendant l'observation.")
     print("Aucun contrôleur Cadwork ni transport automatique n'est testé.")
 
@@ -343,6 +353,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "THREAD_TEMOIN":
+        _test_thread_diagnostic(wait_first_step=True)
+        return
     if ESSAI == "THREAD_DIAGNOSTIC":
         _test_thread_diagnostic()
         return
@@ -359,7 +372,8 @@ def main():
         _test_external_process()
         return
     if ESSAI != "LOCAL":
-        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, FICHIER ou FICHIER_LECTURE.")
+        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
+              "THREAD_TEMOIN, FICHIER ou FICHIER_LECTURE.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
