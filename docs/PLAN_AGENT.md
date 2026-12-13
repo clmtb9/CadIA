@@ -74,8 +74,9 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 
 #### Préparation de la clôture — protocole et comparaison limitée
 
-La Phase 1 reste ouverte. Ce protocole ne constitue ni une autorisation d'essai ni une
-validation de `FakeCadwork` ; aucune installation, aucun lancement ni aucune modification
+La Phase 1 a été close avec réserves par l'utilisateur le 13/12/2026 ; la Phase 2 est
+autorisée. Cette clôture ne démontre pas la fidélité générale de `FakeCadwork` ; aucune
+installation, aucun lancement ni aucune modification
 Cadwork ne doit avoir lieu sans accord explicite distinct. Le script source
 `phase1/P1-01.py` est installé. Après un premier essai et un crash rapporté, l'utilisateur
 confirme avoir rouvert et vérifié le document vide ainsi que sa sauvegarde distincte ; à sa
@@ -125,8 +126,8 @@ définition de matériau ni couleur ; les valeurs simulées ne sont pas des mesu
 Le résultat ne caractérise que ce cas, cette installation et cette version. Il ne prouve
 ni la fidélité générale du simulateur, ni la persistance des marqueurs, ni la réconciliation.
 La comparaison automatisée entre adaptateurs et les scénarios de coupure restent à concevoir ;
-les essais invalides ou destructifs ne sont pas inclus. Après examen des résultats ou décision
-de conserver ces réserves, l'utilisateur décide séparément de clore ou non la Phase 1.
+les essais invalides ou destructifs ne sont pas inclus. L'utilisateur a accepté ces réserves
+pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non accomplis.
 
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web
 - [ ] API : SQLAlchemy / Alembic (SQLite en dev), `user_id` partout, jeton local, projets, conversations, plans, versions.

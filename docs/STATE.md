@@ -2,14 +2,15 @@
 
 Dernière mise à jour : 13/12/2026.
 
-## Phase actuelle : Phase 1 en SIMULATION
+## Phase actuelle : Phase 2 autorisée
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.
-La Phase 1 a été autorisée après présentation du plan ; son périmètre est limité aux contrats,
-à la validation d'une poutre et à `FakeCadwork`, sans nouvel essai Cadwork. Les phases 1 et suivantes
-ne sont pas validées. Les résultats des essais réalisés par l'utilisateur sont consignés dans
-`phase0/rapports/`.
+La Phase 1 a été autorisée en simulation pour les contrats, la validation d'une poutre et
+`FakeCadwork`. L'utilisateur a ensuite autorisé un essai Cadwork limité, puis approuvé sa
+clôture avec réserves le 13/12/2026 et autorisé la Phase 2. Cette clôture ne démontre ni la
+fidélité générale ni la sûreté d'exécution réelle ; les plantages restent inexpliqués.
+Les résultats sont consignés dans `phase0/rapports/` et `phase1/rapports/P1-01.md`.
 
 ### Dépôt et décisions validées
 
@@ -415,5 +416,5 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   confirmées par l'utilisateur; son ID n'était plus dans la liste identifiable. L'utilisateur
   n'a pas observé de blocage pendant la création ou la suppression. La copie installée est revenue
   en mode `LOCAL`, confirmations vides et identique au dépôt.
-La Phase 1 est autorisée uniquement en simulation ; aucun plugin définitif ni nouvel essai
-Cadwork ne doit être lancé sans accord distinct.
+La Phase 1 est close avec réserves et la Phase 2 est autorisée ; aucun plugin définitif ni
+nouvel essai Cadwork ne doit être lancé sans accord distinct. Le produit reste en SIMULATION.
