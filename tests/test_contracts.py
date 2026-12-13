@@ -1,5 +1,11 @@
 import pytest
+from datetime import datetime, timezone
+from pathlib import Path
+from pydantic import ValidationError
+
 from contracts.beam import BeamCreateContract, Point3DModel
+from contracts.generate import generate
+from contracts.plan import Message, Operation, OperationResult, Plan
 
 
 def test_beam_contract_valid():
@@ -39,3 +45,50 @@ def test_beam_contract_invalid_color():
             p3=Point3DModel(y=100),
             color_rgb=[300, 100, -10]
         )
+
+
+@pytest.mark.parametrize("changes", [
+    {"width": 0},
+    {"height": float("inf")},
+    {"width": float("nan")},
+    {"p1": {"x": float("nan")}},
+    {"p2": {"x": 0}},
+    {"p3": {"x": 500}},
+    {"p1": {"x": 1e10}},
+    {"schema_version": "2.0.0"},
+])
+def test_invalid_beam_geometry_is_rejected(changes):
+    data = {"width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1}}
+    data.update(changes)
+    with pytest.raises(ValidationError):
+        BeamCreateContract.model_validate(data)
+
+
+def test_plan_requires_one_supported_operation():
+    beam = BeamCreateContract(width=100, height=200, p1=Point3DModel(),
+                              p2=Point3DModel(x=1000), p3=Point3DModel(z=1))
+    operation = Operation(operation_id="op1", idempotency_key="plan1:op1", parameters=beam)
+    plan = Plan(plan_id="plan1", project_id="project1", operations=[operation])
+    assert plan.operations[0].parameters == beam
+    with pytest.raises(ValidationError):
+        Plan(plan_id="plan1", project_id="project1", operations=[operation, operation])
+    with pytest.raises(ValidationError):
+        Operation.model_validate({**operation.model_dump(), "operation": "delete_elements"})
+
+
+def test_generated_contracts_are_up_to_date():
+    root = Path(__file__).resolve().parents[1] / "contracts" / "generated"
+    schema, types = generate()
+    assert (root / "protocol.schema.json").read_text(encoding="utf-8") == schema
+    assert (root / "protocol.ts").read_text(encoding="utf-8") == types
+
+
+def test_result_and_message_must_not_disguise_failure():
+    with pytest.raises(ValidationError):
+        OperationResult(operation_id="op", status="succeeded")
+    with pytest.raises(ValidationError):
+        OperationResult(operation_id="op", status="failed")
+    result = OperationResult(operation_id="op", status="failed", error_code="E_VALIDATION_FAILED")
+    with pytest.raises(ValidationError):
+        Message(message_id="m", correlation_id="c", type="plan",
+                sent_at=datetime.now(timezone.utc), payload=result)

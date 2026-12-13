@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from cadia_api.main import app, engine
+from cadia_api.main import app, engine, fake_cw
 
 client = TestClient(app)
 
@@ -62,3 +62,13 @@ def test_validate_then_execute_same_plan_does_not_create_false_collision():
     assert execution.status_code == 200
     assert execution.json()["execution_mode"] == "SIMULATION"
     assert len(engine.existing_boxes) == initial_box_count + 1
+
+
+def test_invalid_beam_is_rejected_before_simulation():
+    initial_count = len(fake_cw.elements)
+    response = client.post("/api/execute", json={
+        "width": 0, "height": 200,
+        "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1},
+    })
+    assert response.status_code == 422
+    assert len(fake_cw.elements) == initial_count

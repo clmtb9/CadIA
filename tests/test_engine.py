@@ -1,5 +1,6 @@
 from contracts.beam import BeamCreateContract, Point3DModel
 from cadia_engine.engine import CadIAEngine
+from contracts.plan import Operation, Plan
 
 
 def test_engine_create_and_collision():
@@ -36,3 +37,51 @@ def test_engine_create_and_collision():
     res2 = engine.validate_beam(contract2)
     assert res2["status"] == "error"
     assert "Collision" in res2["message"]
+
+
+def beam(start, end, orientation, width=100, height=200):
+    return BeamCreateContract.model_validate({
+        "width": width, "height": height, "p1": start, "p2": end, "p3": orientation,
+    })
+
+
+def test_collision_threshold_and_contact():
+    engine = CadIAEngine()
+    first = beam({}, {"x": 1000}, {"z": 1})
+    engine.record_executed_beam(first)
+    for offset in (100, 99.5, 99.51):
+        candidate = beam({"y": offset}, {"x": 1000, "y": offset}, {"y": offset, "z": 1})
+        assert engine.validate_beam(candidate)["status"] == "success"
+    candidate = beam({"y": 99.49}, {"x": 1000, "y": 99.49}, {"y": 99.49, "z": 1})
+    assert engine.validate_beam(candidate)["status"] == "error"
+
+
+def test_oriented_boxes_do_not_confuse_aabb_overlap_with_collision():
+    engine = CadIAEngine()
+    first = beam({}, {"x": 1000, "y": 1000}, {"z": 1})
+    engine.record_executed_beam(first)
+    parallel = beam({"x": -90, "y": 90}, {"x": 910, "y": 1090},
+                    {"x": -90, "y": 90, "z": 1})
+    assert engine.validate_beam(parallel)["status"] == "success"
+    crossing = beam({"x": 500, "y": 400}, {"x": 500, "y": 600},
+                    {"x": 500, "y": 400, "z": 1})
+    assert engine.validate_beam(crossing)["status"] == "error"
+
+
+def test_duplicate_is_rejected_even_for_thin_beams():
+    engine = CadIAEngine()
+    thin = beam({}, {"x": 1000}, {"z": 1}, width=0.1)
+    engine.record_executed_beam(thin)
+    assert engine.validate_beam(thin)["status"] == "error"
+
+
+def test_one_beam_plan_validation_does_not_change_state():
+    engine = CadIAEngine()
+    piece = beam({}, {"z": 1000}, {"x": 1})
+    plan = Plan(plan_id="p1", project_id="project", operations=[
+        Operation(operation_id="o1", idempotency_key="p1:o1", parameters=piece),
+    ])
+    result = engine.validate_plan(plan)
+    assert result["status"] == "success"
+    assert result["operation_id"] == "o1"
+    assert engine.existing_boxes == []

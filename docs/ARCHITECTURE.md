@@ -32,3 +32,25 @@ ne démontre pas l'absence d'un marqueur sur un élément masqué définitivemen
 Le format prévu reste `cadia:<plan_id>:<operation_id>`. La configuration, la détection des conflits,
 la recherche exhaustive et la réconciliation restent à concevoir et vérifier ultérieurement ;
 ce choix ne prouve pas l'absence de doublons et n'autorise aucune modification Cadwork.
+
+## Phase 1 — géométrie en SIMULATION
+
+L'Engine traite uniquement une poutre rectangulaire centrée : `p1` et `p2` définissent
+l'axe longitudinal, la projection de `p3 - p1` dans le plan normal définit la direction
+de hauteur ; la largeur complète le repère. Ce choix permet un calcul déterministe en
+simulation et ne démontre pas la correspondance avec toutes les orientations Cadwork.
+Les boîtes orientées sont comparées par axes séparateurs ; un contact ou une pénétration
+jusqu'à `0,5 mm` est toléré, sauf doublon. Les coordonnées sont limitées à ±1 milliard
+de mm et les dimensions à 1 milliard de mm ; une longueur ou une distance d'orientation
+inférieure ou égale à `0,01 mm` est refusée.
+
+La validation ne modifie pas l'état mémorisé. `FakeCadwork` refuse les géométries invalides
+et les collisions dans son état simulé ; ses identifiants, matériaux, couleurs et résultats
+ne constituent pas une confirmation Cadwork. Le contrat historique `color_rgb` reste propre
+à cette simulation : il ne représente pas le `color_id` entier de l'API Cadwork.
+
+Les modèles de `contracts/plan.py` décrivent le protocole prévu ; ils ne réalisent pas
+l'authentification, la signature ni la vérification d'approbation, de hash ou d'empreinte.
+Ces protections et le raccordement réel restent hors de cette simulation. Les schémas JSON
+et types TypeScript se régénèrent avec `python -m contracts.generate` ; les tests vérifient
+qu'ils correspondent aux modèles Python.

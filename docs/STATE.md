@@ -2,11 +2,12 @@
 
 Dernière mise à jour : 13/12/2026.
 
-## Phase actuelle : Phase 0 close avec réserves
+## Phase actuelle : Phase 1 en SIMULATION
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.
-La Phase 1 n'a pas été commencée ; son démarrage n'a pas été demandé. Les phases 1 et suivantes
+La Phase 1 a été autorisée après présentation du plan ; son périmètre est limité aux contrats,
+à la validation d'une poutre et à `FakeCadwork`, sans nouvel essai Cadwork. Les phases 1 et suivantes
 ne sont pas validées. Les résultats des essais réalisés par l'utilisateur sont consignés dans
 `phase0/rapports/`.
 
@@ -175,6 +176,16 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - `cadwork_plugin/src/plugin.py` : code de démonstration, pas un plugin prêt à l'emploi.
 - `apps/studio_web/` : uniquement `manifest.json`.
 - `/api/execute` utilise `FakeCadwork` et sa réponse est signalée **SIMULATION**.
+- Phase 1 : contrats de plan, opération, résultat et message ; génération JSON Schema et
+  TypeScript ; validation d'une poutre et collisions OBB ; parcours simulé avec rejet des cas
+  invalides et doublons. Voir `docs/ARCHITECTURE.md` pour les limites.
+- Le contrat historique `color_rgb` est conservé pour ne pas casser le client de démonstration ;
+  il ne correspond pas au `color_id` Cadwork. Son unification reste à décider avant intégration.
+- Les champs de hash et d'approbation sont des données de contrat, sans signature ni contrôle
+  d'expiration ou d'empreinte ; aucune exécution Cadwork réelle n'est autorisée par ces champs.
+- Vérification locale en cours de Phase 1 : `python -m pytest tests` a donné 198 réussites,
+  4 tests ignorés et un avertissement tiers ; Ruff et mypy réussissent. Les tests de l'adaptateur
+  réel utilisent des modules simulés. Le compilateur TypeScript n'est pas installé localement.
 
 ### Non réalisé / en attente
 
@@ -182,13 +193,17 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   réserves. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
   la couleur temporaire des autres scripts n'est pas un substitut persistant.
-- Rejeu testé des extraits de référence pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
+- Les cinq extraits de Phase 0 ne sont pas un rejeu testé et ne suffisent pas à démontrer
+  la fidélité de `FakeCadwork`. Tests de contrat sur Cadwork réel, tests Hypothesis, détection
+  des assemblages intentionnels et autres validations complètes restent non réalisés.
+- L'idempotence, les signatures et le contrôle du hash, de l'expiration et de l'empreinte ne
+  sont pas implémentés ; les types TypeScript générés ne sont pas compilés localement.
 
 ## Prochaine action
 
 Le [bilan de Phase 0](../phase0/rapports/BILAN_PHASE_0.md) consigne la clôture approuvée avec
-réserves, les observations et les points non démontrés. Attendre la demande de l'utilisateur
-avant de commencer la Phase 1.
+réserves, les observations et les points non démontrés. Attendre l'accord de l'utilisateur
+avant toute phase ultérieure, nouvel essai Cadwork ou installation de plugin.
 Les conventions de projet dans `docs/ARCHITECTURE.md` sont acceptées par l'utilisateur avec leurs
 limites, sans validation générale de Cadwork ; le champ de marquage est configurable par projet et
 doit être vérifié libre avant écriture. Les extraits
@@ -344,5 +359,5 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   confirmées par l'utilisateur; son ID n'était plus dans la liste identifiable. L'utilisateur
   n'a pas observé de blocage pendant la création ou la suppression. La copie installée est revenue
   en mode `LOCAL`, confirmations vides et identique au dépôt.
-Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
-vert de l'utilisateur.
+La Phase 1 est autorisée uniquement en simulation ; aucun plugin définitif ni nouvel essai
+Cadwork ne doit être lancé sans accord distinct.

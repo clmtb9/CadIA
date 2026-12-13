@@ -35,7 +35,7 @@
 ### Étape 1 — Phase 0 : prototype Cadwork (Annexe A complète, P0-01 à P0-12)
 **Close avec réserves le 13/12/2026**, sur décision de l'utilisateur. Les cases non cochées
 représentent des limites ou livrables non entièrement démontrés, pas des essais relancés. Voir
-`phase0/rapports/BILAN_PHASE_0.md`. Le démarrage de la Phase 1 n'a pas été demandé.
+`phase0/rapports/BILAN_PHASE_0.md`. Le démarrage de la Phase 1 en simulation a ensuite été autorisé.
 
 Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025 de test vide (`TestPython.3d`), rapports renvoyés à l'agent :
 - [ ] **P0-01** : Environnement (version Cadwork, version/chemin Python embarqué, modules stdlib disponibles).
@@ -55,11 +55,15 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 
 ### Étape 2 — Phase 1 : contrats, Engine, `FakeCadwork` fidèle
 - [ ] Contrats Pydantic versionnés : enveloppe de message, plan (`plan_id`, `plan_hash`, `base_snapshot_hash`, `hypotheses`, opérations, statut, approbation), opération (`idempotency_key`, statut), résultat, `schema_version`, codes d'erreur.
-- [ ] Génération des schémas JSON puis des types TypeScript.
+- [x] Génération du schéma JSON et des types TypeScript depuis les modèles Pydantic.
 - [ ] Engine : validation complète (dimensions, NaN, collisions classées, doublons, limites de plan), tolérances 0,01 mm / 0,5 mm, OBB réelles.
-- [ ] Unifier le contrat de couleur (`color_id` entier partout).
+- [ ] Unifier le contrat de couleur (`color_id` entier partout) : le squelette utilise encore
+  `color_rgb` en simulation, sans prétendre correspondre à la couleur Cadwork.
 - [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
 - [ ] Tests à base de propriétés (Hypothesis) et cas limites (annexe E).
+- Implémenté en simulation : validation des géométries finies, OBB et contact à 0,5 mm,
+  doublons, limites explicites, plan à une poutre et tests ciblés. Les champs d'approbation
+  et de hash ne constituent pas encore des protections opérationnelles.
 - **Critère** : un plan « une poutre » validé et exécuté sur `FakeCadwork` ; 0 plan invalide transmis.
 
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web

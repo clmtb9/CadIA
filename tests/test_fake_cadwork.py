@@ -2,6 +2,7 @@ import pytest
 from contracts.beam import BeamCreateContract, Point3DModel
 from cadia_engine.engine import CadIAEngine
 from fake_cadwork.adapter import FakeCadwork
+from contracts.plan import Operation, Plan
 
 
 def test_fake_cadwork_lifecycle_execution():
@@ -39,3 +40,31 @@ def test_fake_cadwork_lifecycle_execution():
     
     with pytest.raises(ValueError):
         fake_cw.get_element_cadwork_guid(element_id)
+
+
+def test_plan_simulation_rejects_tampering_and_duplicates():
+    engine = CadIAEngine()
+    fake = FakeCadwork()
+    beam = BeamCreateContract(width=100, height=200, material="GL24h", p1=Point3DModel(),
+                              p2=Point3DModel(x=1000), p3=Point3DModel(z=1))
+    plan = Plan(plan_id="p", project_id="project", operations=[
+        Operation(operation_id="o", idempotency_key="p:o", parameters=beam),
+    ])
+    result = engine.validate_plan(plan)
+    invalid = {**result, "parameters": {**result["parameters"], "width": 0}}
+    with pytest.raises(ValueError):
+        fake.execute_plan(invalid)
+    assert fake.elements == {}
+    element_id = fake.execute_plan(result)
+    assert fake.elements[element_id]["width"] == 100
+    assert fake.elements[element_id]["material"] == "GL24h"
+    assert all(entry["mode"] == "SIMULATION" for entry in fake.execution_log)
+    with pytest.raises(ValueError):
+        fake.execute_plan(result)
+    assert len(fake.elements) == 1
+    with pytest.raises(ValueError):
+        fake.delete_elements([element_id, 999])
+    assert not fake.elements[element_id]["deleted"]
+    with pytest.raises(ValueError):
+        fake.set_color([element_id], [256, 0, 0])
+    assert fake.elements[element_id]["color"] == [200, 150, 100]

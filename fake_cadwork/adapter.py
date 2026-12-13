@@ -1,5 +1,8 @@
 import uuid
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+
+from cadia_engine.engine import CadIAEngine
+from contracts.beam import BeamCreateContract
 
 
 class FakeCadwork:
@@ -18,8 +21,24 @@ class FakeCadwork:
         height: float,
         p1: Dict[str, float],
         p2: Dict[str, float],
-        p3: Dict[str, float]
+        p3: Dict[str, float],
+        material: Optional[str] = "C24"
     ) -> int:
+        beam = BeamCreateContract.model_validate({
+            "width": width, "height": height, "p1": p1, "p2": p2, "p3": p3,
+            "material": material,
+        })
+        engine = CadIAEngine()
+        for element in self.elements.values():
+            if not element["deleted"]:
+                engine.record_executed_beam(BeamCreateContract.model_validate({
+                    key: element[key] for key in ("width", "height", "p1", "p2", "p3")
+                }))
+        validation = engine.validate_beam(beam)
+        if validation["status"] != "success":
+            raise ValueError(validation["message"])
+        width, height = beam.width, beam.height
+        p1, p2, p3 = (point.model_dump() for point in (beam.p1, beam.p2, beam.p3))
         element_id = self._next_id
         self._next_id += 1
         
@@ -32,6 +51,7 @@ class FakeCadwork:
             "p1": p1,
             "p2": p2,
             "p3": p3,
+            "material": beam.material,
             "color": [200, 150, 100],
             "deleted": False
         }
@@ -41,14 +61,18 @@ class FakeCadwork:
             "function": "create_rectangular_beam_points",
             "element_id": element_id,
             "guid": guid,
-            "args": {"width": width, "height": height, "p1": p1, "p2": p2, "p3": p3}
+            "args": {"width": width, "height": height, "p1": p1, "p2": p2, "p3": p3,
+                     "material": beam.material}
         })
         return element_id
 
     def set_color(self, element_ids: List[int], color_rgb: List[int]) -> None:
+        BeamCreateContract.validate_color(color_rgb)
+        missing = [eid for eid in element_ids if eid not in self.elements or self.elements[eid]["deleted"]]
+        if missing:
+            raise ValueError(f"Éléments introuvables ou supprimés : {missing}")
         for eid in element_ids:
-            if eid in self.elements and not self.elements[eid]["deleted"]:
-                self.elements[eid]["color"] = color_rgb
+            self.elements[eid]["color"] = color_rgb
         self.execution_log.append({
             "mode": self.execution_mode,
             "function": "set_color",
@@ -62,9 +86,11 @@ class FakeCadwork:
         raise ValueError(f"Élément introuvable ou supprimé : {element_id}")
 
     def delete_elements(self, element_ids: List[int]) -> None:
+        missing = [eid for eid in element_ids if eid not in self.elements or self.elements[eid]["deleted"]]
+        if missing:
+            raise ValueError(f"Éléments introuvables ou supprimés : {missing}")
         for eid in element_ids:
-            if eid in self.elements:
-                self.elements[eid]["deleted"] = True
+            self.elements[eid]["deleted"] = True
         self.execution_log.append({
             "mode": self.execution_mode,
             "function": "delete_elements",
@@ -80,15 +106,16 @@ class FakeCadwork:
         action = creation_result["action"]
         
         if action == "create_rectangular_beam_points":
+            beam = BeamCreateContract.model_validate(params)
             eid = self.create_rectangular_beam_points(
-                width=params["width"],
-                height=params["height"],
-                p1=params["p1"],
-                p2=params["p2"],
-                p3=params["p3"]
+                width=beam.width,
+                height=beam.height,
+                p1=beam.p1.model_dump(),
+                p2=beam.p2.model_dump(),
+                p3=beam.p3.model_dump(),
+                material=beam.material,
             )
-            if "color_rgb" in params:
-                self.set_color([eid], params["color_rgb"])
+            self.set_color([eid], beam.color_rgb)
             return eid
         else:
             raise NotImplementedError(f"Action non supportée : {action}")
