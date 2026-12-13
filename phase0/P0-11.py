@@ -31,14 +31,18 @@ def _with_test_log(title):
 
 @_with_test_log("CADIA PHASE 0 / P0-11 - ASSEMBLAGES ET USINAGES")
 def main():
-    if MODE == "ENDTYPE":
+    if MODE in ("ENDTYPE", "MACHINE"):
+        module_name = "endtype_controller" if MODE == "ENDTYPE" else "machine_controller"
         try:
-            import endtype_controller
+            if MODE == "ENDTYPE":
+                import endtype_controller as controller
+            else:
+                import machine_controller as controller
         except ImportError as error:
-            print("ÉCHEC de l'import du module endtype_controller:", error)
+            print("ÉCHEC de l'import du module {}:".format(module_name), error)
             raise
-        names = [name for name in dir(endtype_controller) if not name.startswith("_")]
-        print("Module chargé: endtype_controller")
+        names = [name for name in dir(controller) if not name.startswith("_")]
+        print("Module chargé:", module_name)
         for name in names:
             print("  nom non vérifié:", name)
         print("Nombre de noms publics:", len(names))
@@ -46,7 +50,7 @@ def main():
         print("Vérifiez les candidats dans la documentation officielle; ne les testez pas ici.")
         return
     if MODE != "CHARGES":
-        raise ValueError("MODE doit être CHARGES ou ENDTYPE.")
+        raise ValueError("MODE doit être CHARGES, ENDTYPE ou MACHINE.")
 
     found = False
     for module_name, module in sorted(sys.modules.items()):

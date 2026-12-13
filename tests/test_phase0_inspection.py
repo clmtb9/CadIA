@@ -1819,36 +1819,49 @@ def p0_11_script():
     return runpy.run_path(str(root / "P0-11" / "P0-11.py"))["main"]
 
 
-def test_p0_11_target_lists_all_public_names_without_calling_them(p0_11_script, monkeypatch, capsys):
-    module = ModuleType("endtype_controller")
-    module.create_new_endtype = Mock()
-    module.set_endtype_id_start = Mock()
+@pytest.mark.parametrize(
+    ("mode", "module_name", "names"),
+    [
+        ("ENDTYPE", "endtype_controller", ("create_new_endtype", "set_endtype_id_start")),
+        ("MACHINE", "machine_controller", ("calculate_btl_machine_data", "export_btl")),
+    ],
+)
+def test_p0_11_target_lists_all_public_names_without_calling_them(
+    p0_11_script, monkeypatch, capsys, mode, module_name, names
+):
+    module = ModuleType(module_name)
+    for name in names:
+        setattr(module, name, Mock())
     module._private = Mock()
-    monkeypatch.setitem(sys.modules, "endtype_controller", module)
-    p0_11_script.__globals__["MODE"] = "ENDTYPE"
+    monkeypatch.setitem(sys.modules, module_name, module)
+    p0_11_script.__globals__["MODE"] = mode
     p0_11_script()
     output = capsys.readouterr().out
-    assert "Module chargé: endtype_controller" in output
-    assert "nom non vérifié: create_new_endtype" in output
-    assert "nom non vérifié: set_endtype_id_start" in output
+    assert f"Module chargé: {module_name}" in output
+    for name in names:
+        assert f"nom non vérifié: {name}" in output
+        getattr(module, name).assert_not_called()
     assert "_private" not in output
-    module.create_new_endtype.assert_not_called()
-    module.set_endtype_id_start.assert_not_called()
 
 
-def test_p0_11_target_reports_and_propagates_import_failure(p0_11_script, monkeypatch, capsys):
+@pytest.mark.parametrize(("mode", "module_name"), [
+    ("ENDTYPE", "endtype_controller"), ("MACHINE", "machine_controller"),
+])
+def test_p0_11_target_reports_and_propagates_import_failure(
+    p0_11_script, monkeypatch, capsys, mode, module_name
+):
     original_import = builtins.__import__
 
     def failing_import(name, *args, **kwargs):
-        if name == "endtype_controller":
+        if name == module_name:
             raise ModuleNotFoundError("module simulé absent")
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", failing_import)
-    p0_11_script.__globals__["MODE"] = "ENDTYPE"
+    p0_11_script.__globals__["MODE"] = mode
     with pytest.raises(ModuleNotFoundError, match="module simulé absent"):
         p0_11_script()
-    assert "ÉCHEC de l'import du module endtype_controller" in capsys.readouterr().out
+    assert f"ÉCHEC de l'import du module {module_name}" in capsys.readouterr().out
 
 
 def test_p0_11_rejects_invalid_mode(p0_11_script):
@@ -1857,15 +1870,15 @@ def test_p0_11_rejects_invalid_mode(p0_11_script):
         p0_11_script()
 
 
-def test_p0_11_default_does_not_import_endtype(p0_11_script, monkeypatch):
+def test_p0_11_default_does_not_import_target_controllers(p0_11_script, monkeypatch):
     original_import = builtins.__import__
 
-    def forbid_endtype(name, *args, **kwargs):
-        if name == "endtype_controller":
+    def forbid_target(name, *args, **kwargs):
+        if name in ("endtype_controller", "machine_controller"):
             raise AssertionError("Le mode par défaut ne doit pas importer ce module")
         return original_import(name, *args, **kwargs)
 
-    monkeypatch.setattr(builtins, "__import__", forbid_endtype)
+    monkeypatch.setattr(builtins, "__import__", forbid_target)
     p0_11_script()
 
 
