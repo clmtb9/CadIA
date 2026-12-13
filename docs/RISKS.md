@@ -4,7 +4,7 @@ Voir cahier des charges section 9.
 
 | # | Risque | P | I | Mesure | Phase |
 |---|---|---|---|---|---|
-| R1 | L'API Cadwork ne permet pas de recevoir des commandes en continu | M | E | P0-08 : parcours manuel par fichier démontré sur une poutre; réception automatique non démontrée ni exclue; décision définitive en attente | 0 |
+| R1 | L'API Cadwork ne permet pas de recevoir des commandes en continu | M | E | P0-08 : parcours manuel complet et échange automatique élémentaire pendant fenêtre active; contrôleurs, fonctionnement continu et sécurité de production non démontrés | 0 |
 | R2 | Fonctions d'assemblage/usinage absentes de l'API | E | M | Inventaire en phase 0, repli (coupes élémentaires) | 0, 6 |
 | R3 | Python embarqué trop ancien ou sans modules utiles | M | M | Plugin sans dépendance, test de version en phase 0 | 0 |
 | R4 | Conventions d'axes, d'unité ou de référence de section mal interprétées | E | E | Tests de lecture/écriture sur pièces réelles | 0 |

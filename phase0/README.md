@@ -197,7 +197,7 @@ console n'est utilisée sans documentation et vérification.
    prévue de 3 secondes; l'utilisateur a pu tourner la vue. Une durée maximale n'est pas garantie.
    Accord explicite requis avant installation et activation; remettre ensuite la copie installée
    en mode `LOCAL`.
-   Variante `ESSAI = "FENETRE_AUTO"` préparée mais non testée dans Cadwork : l'observateur
+   Variante `ESSAI = "FENETRE_AUTO"` testée une fois dans Cadwork : l'observateur
    `python -u phase0\P0-08\P0-08.py --p0-08-attendre-auto` prépare un dossier unique et attend
    le plugin pendant 15 minutes. Après accord explicite, configurer uniquement la copie installée
    avec ce dossier dans `DOSSIER_FICHIER` et lancer une fois dans Cadwork. Après le signal de
@@ -206,7 +206,9 @@ console n'est utilisée sans documentation et vérification.
    prévoit sa fermeture après 8 secondes; le délai peut être plus long et la vue peut se figer.
    L'utilisateur observe la vue, puis le processus externe vérifie la réponse et mesure le temps
    depuis le dépôt de la demande. L'essai n'appelle aucun contrôleur, n'exécute aucun code reçu et
-   n'établit ni sécurité de production ni fluidité générale. En cas d'erreur, ne pas relancer;
+   n'établit ni sécurité de production ni fluidité générale. Lors de l'essai réel, la réponse a
+   été vérifiée en `219,0 ms` depuis le dépôt de la demande, la vue pouvait tourner et la fenêtre
+   s'est fermée après `8,375 s`; aucun contrôleur n'était utilisé. En cas d'erreur, ne pas relancer;
    remettre ensuite la copie installée en mode `LOCAL` et vider `DOSSIER_FICHIER`.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
