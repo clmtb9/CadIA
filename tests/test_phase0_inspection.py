@@ -1149,7 +1149,7 @@ def test_p0_08_auto_create_observer_verifies_response(tk_auto_script, monkeypatc
     if valid_confirmation:
         wait(directory, create_piece=True)
     else:
-        with pytest.raises(ValueError, match="Confirmation de création automatique invalide"):
+        with pytest.raises(ValueError, match="Confirmation de modification automatique invalide"):
             wait(directory, create_piece=True)
 
 
@@ -1237,6 +1237,82 @@ def test_p0_08_delete_verifier_rejects_mismatched_response(file_delete_script):
         verify(directory)
 
 
+@pytest.mark.parametrize("case", ["valid", "selection", "changed_request", "thread", "unauthorized_id"])
+def test_p0_08_auto_delete_checks_request_and_reuses_guards(file_delete_script, monkeypatch, case):
+    main, verify, elements, _, _, directory = file_delete_script
+    request_path = directory / "demande.json"
+    request = json.loads(request_path.read_text(encoding="utf-8"))
+    request_path.unlink()
+    (directory / "configuration.json").write_text(json.dumps(request), encoding="utf-8")
+    main.__globals__.update(
+        ESSAI="FENETRE_AUTO_SUPPRESSION", ID_SUPPRESSION_AUTORISE=11 if case == "unauthorized_id" else 10,
+    )
+    if case == "selection":
+        elements.get_active_identifiable_element_ids.return_value = [11]
+    if case == "thread":
+        main.__globals__["threading"] = SimpleNamespace(get_ident=Mock(side_effect=[1, 2]))
+    tkinter = ModuleType("tkinter")
+    root = Mock()
+    tkinter.Tk = Mock(return_value=root)
+    tkinter.Label = Mock()
+    monkeypatch.setitem(sys.modules, "tkinter", tkinter)
+
+    def run_loop():
+        assert (directory / "plugin.pret").exists()
+        sent = dict(request, element_id=11) if case == "changed_request" else request
+        request_path.write_text(json.dumps(sent), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        callbacks = {call.args[0]: call.args[1] for call in root.after.call_args_list}
+        callbacks[200]()
+        if case == "valid":
+            callbacks[15000]()
+
+    root.mainloop.side_effect = run_loop
+    if case == "valid":
+        main()
+        verify(directory)
+        assert "fin de la suppression" in tkinter.Label.call_args.kwargs["text"]
+        elements.delete_elements.assert_called_once_with([10])
+        with pytest.raises(FileExistsError):
+            main()
+        elements.delete_elements.assert_called_once()
+    else:
+        with pytest.raises((ValueError, RuntimeError)):
+            main()
+        elements.delete_elements.assert_not_called()
+        assert not (directory / "reponse.prete").exists()
+
+
+@pytest.mark.parametrize("valid_confirmation", [True, False])
+def test_p0_08_auto_delete_observer_validates_response(tk_auto_script, monkeypatch, valid_confirmation):
+    main, _, directory = tk_auto_script
+    request = {
+        "essai": "CADIA_P0_08_SUPPRESSION", "identifiant": "b" * 32,
+        "creation": "a" * 32, "element_id": 10,
+    }
+    (directory / "configuration.json").write_text(json.dumps(request), encoding="utf-8")
+
+    def simulate_plugin(_delay):
+        if not (directory / "plugin.pret").exists():
+            assert not (directory / "demande.json").exists()
+            (directory / "plugin.pret").touch()
+        elif (directory / "demande.prete").exists():
+            assert json.loads((directory / "demande.json").read_text(encoding="utf-8")) == request
+            response = dict(request, id_absent_des_identifiables=True)
+            (directory / "reponse.json").write_text(json.dumps(response), encoding="utf-8")
+            (directory / "reponse.prete").write_text(
+                request["identifiant"] if valid_confirmation else "c" * 32, encoding="utf-8",
+            )
+
+    monkeypatch.setattr("time.sleep", simulate_plugin)
+    wait = main.__globals__["_wait_for_tk_auto"]
+    if valid_confirmation:
+        wait(directory, delete_piece=True)
+    else:
+        with pytest.raises(ValueError, match="Confirmation de modification automatique invalide"):
+            wait(directory, delete_piece=True)
+
+
 def test_p0_08_external_delete_wait_checks_completed_response(file_delete_script, monkeypatch, capsys):
     main, verify, _, _, _, directory = file_delete_script
     monkeypatch.setattr("time.sleep", lambda _: main())
@@ -1253,6 +1329,9 @@ def test_p0_08_delete_request_uses_verified_creation(file_create_script, monkeyp
     make_directory = Mock(return_value=str(tmp_path / "suppression"))
     (tmp_path / "suppression").mkdir()
     monkeypatch.setattr("tempfile.mkdtemp", make_directory)
+    with pytest.raises(ValueError, match="ID autorisé"):
+        main.__globals__["_prepare_delete_test"](creation_directory, expected_element_id=11)
+    make_directory.assert_not_called()
     delete_directory = main.__globals__["_prepare_delete_test"](creation_directory)
     request = json.loads((delete_directory / "demande.json").read_text(encoding="utf-8"))
     assert request["creation"] == "a" * 32

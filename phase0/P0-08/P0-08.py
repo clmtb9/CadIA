@@ -22,6 +22,7 @@ ATTENTE_SECONDES = 0
 DOSSIER_FICHIER = ""
 CONFIRMATION_CREATION = ""
 CONFIRMATION_SUPPRESSION = ""
+ID_SUPPRESSION_AUTORISE = 0
 ETAPES_THREAD = ("demarre", "apres_1s", "apres_3s", "apres_6s")
 
 
@@ -222,7 +223,11 @@ def _prepare_auto_test(test_name="CADIA_P0_08_AUTO"):
     return directory
 
 
-def _auto_test_name(read_piece, repetitions, create_piece=False):
+def _auto_test_name(read_piece, repetitions, create_piece=False, delete_piece=False):
+    if delete_piece and not read_piece and not create_piece and repetitions == 1:
+        return "CADIA_P0_08_SUPPRESSION"
+    if delete_piece:
+        raise ValueError("Configuration de suppression automatique invalide.")
     if create_piece and not read_piece and repetitions == 1:
         return "CADIA_P0_08_CREATION"
     if create_piece:
@@ -242,14 +247,22 @@ def _auto_file_names(index, repetitions):
     )
 
 
-def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
+def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False, delete_piece=False):
     if create_piece and CONFIRMATION_CREATION != "COPIE_VIDE_ET_SAUVEGARDEE":
         raise ValueError("Création bloquée : fichier de test vide et sauvegarde non confirmés.")
+    if delete_piece and CONFIRMATION_SUPPRESSION != "SUPPRIMER_PIECE_TEST_CONFIRME":
+        raise ValueError("Suppression bloquée : confirmation distincte absente.")
     if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
         raise ValueError("Dossier de l'essai automatique absent ou invalide.")
     directory = Path(DOSSIER_FICHIER)
-    test_name = _auto_test_name(read_piece, repetitions, create_piece)
-    identifier = _read_file_request(directory, test_name, "configuration.json")
+    test_name = _auto_test_name(read_piece, repetitions, create_piece, delete_piece)
+    if delete_piece:
+        delete_request = _read_delete_request(directory, "configuration.json")
+        if type(ID_SUPPRESSION_AUTORISE) is not int or ID_SUPPRESSION_AUTORISE != delete_request["element_id"]:
+            raise ValueError("ID de suppression différent de l'ID autorisé.")
+        identifier = delete_request["identifiant"]
+    else:
+        identifier = _read_file_request(directory, test_name, "configuration.json")
     names = ["plugin.pret"]
     for index in range(1, repetitions + 1):
         names.extend(_auto_file_names(index, repetitions))
@@ -272,8 +285,19 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
             if not (directory / request_ready).exists():
                 root.after(200, check_request)
                 return
-            if _read_file_request(directory, test_name, request_file) != identifier:
+            if delete_piece:
+                if _read_delete_request(directory, request_file) != delete_request:
+                    raise ValueError("La demande automatique ne correspond pas à la configuration.")
+            elif _read_file_request(directory, test_name, request_file) != identifier:
                 raise ValueError("La demande automatique ne correspond pas à la configuration.")
+            if delete_piece:
+                if threading.get_ident() != plugin_thread:
+                    raise RuntimeError("La suppression n'est pas exécutée dans le fil du plugin.")
+                print("Début de la suppression automatique; ne manipulez pas la vue.", flush=True)
+                _test_file_delete(delete_request)
+                outcome["count"] += 1
+                print("Suppression automatique terminée; vous pouvez tourner la vue.", flush=True)
+                return
             if create_piece:
                 if threading.get_ident() != plugin_thread:
                     raise RuntimeError("La création n'est pas exécutée dans le fil du plugin.")
@@ -315,7 +339,9 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
     try:
         root.title("CadIA P0-08 - échange automatique")
         root.geometry("360x120")
-        if create_piece:
+        if delete_piece:
+            instructions = "Attendez la fin de la suppression dans la console,\npuis essayez de tourner la vue."
+        elif create_piece:
             instructions = "Attendez la fin de la création dans la console,\npuis essayez de tourner la vue."
         elif read_piece:
             instructions = "Attendez la fin des lectures dans la console,\npuis essayez de tourner la vue."
@@ -324,10 +350,13 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
         tkinter.Label(root, text=instructions, padx=12, pady=12).pack()
         root.protocol("WM_DELETE_WINDOW", lambda: close_window("utilisateur"))
         root.after(200, check_request)
-        root.after(15000 if repetitions > 1 or create_piece else 8000, lambda: close_window("minuteur"))
+        root.after(15000 if repetitions > 1 or create_piece or delete_piece else 8000,
+                   lambda: close_window("minuteur"))
         with (directory / "plugin.pret").open("x", encoding="utf-8"):
             pass
-        if create_piece:
+        if delete_piece:
+            print("Fenêtre prête : attendez la fin de la suppression avant de tourner la vue.", flush=True)
+        elif create_piece:
             print("Fenêtre prête : attendez la fin de la création avant de tourner la vue.", flush=True)
         elif repetitions > 1:
             print("Fenêtre prête : attendez la fin des 3 lectures avant de tourner la vue.", flush=True)
@@ -345,7 +374,9 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
         raise outcome["error"]
     if outcome["count"] != repetitions:
         raise TimeoutError("Demandes automatiques incomplètes avant la fin de la fenêtre.")
-    if create_piece:
+    if delete_piece:
+        print("Suppression dans le fil du plugin; aucun code reçu n'a été exécuté.")
+    elif create_piece:
         print("Création dans le fil du plugin; aucun code reçu n'a été exécuté.")
     elif read_piece:
         print("Lecture seule dans le fil du plugin; aucun code reçu n'a été exécuté.")
@@ -355,10 +386,15 @@ def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
 
 
 def _wait_for_tk_auto(
-    directory, start_timeout=900, response_timeout=30, read_piece=False, repetitions=1, create_piece=False
+    directory, start_timeout=900, response_timeout=30, read_piece=False, repetitions=1, create_piece=False,
+    delete_piece=False,
 ):
-    test_name = _auto_test_name(read_piece, repetitions, create_piece)
-    identifier = _read_file_request(directory, test_name, "configuration.json")
+    test_name = _auto_test_name(read_piece, repetitions, create_piece, delete_piece)
+    if delete_piece:
+        delete_request = _read_delete_request(directory, "configuration.json")
+        identifier = delete_request["identifiant"]
+    else:
+        identifier = _read_file_request(directory, test_name, "configuration.json")
     names = ["plugin.pret"]
     for index in range(1, repetitions + 1):
         names.extend(_auto_file_names(index, repetitions))
@@ -373,7 +409,7 @@ def _wait_for_tk_auto(
     previous_read = None
     for index in range(1, repetitions + 1):
         request_file, request_ready, response_file, response_ready = _auto_file_names(index, repetitions)
-        request = {"essai": test_name, "identifiant": identifier}
+        request = delete_request if delete_piece else {"essai": test_name, "identifiant": identifier}
         started = time.monotonic()
         with (directory / request_file).open("x", encoding="utf-8") as file:
             json.dump(request, file)
@@ -385,10 +421,13 @@ def _wait_for_tk_auto(
             if time.monotonic() >= deadline:
                 raise TimeoutError("Aucune réponse automatique complète avant le délai.")
             time.sleep(0.1)
-        if create_piece:
+        if create_piece or delete_piece:
             if (directory / response_ready).read_text(encoding="utf-8") != identifier:
-                raise ValueError("Confirmation de création automatique invalide.")
-            _verify_file_create(directory)
+                raise ValueError("Confirmation de modification automatique invalide.")
+            if delete_piece:
+                _verify_file_delete(directory)
+            else:
+                _verify_file_create(directory)
             print("Temps externe depuis le dépôt de la demande (ms) :",
                   round((time.monotonic() - started) * 1000, 3))
             continue
@@ -412,7 +451,7 @@ def _wait_for_tk_auto(
         print("Temps externe depuis le dépôt de la demande (ms) :", round((time.monotonic() - started) * 1000, 3))
         if index < repetitions:
             time.sleep(1)
-    if create_piece:
+    if create_piece or delete_piece:
         print("Un seul essai; sûreté générale et sécurité du transport non vérifiées.")
     elif read_piece:
         print("{} lecture(s); sûreté générale et sécurité du transport non vérifiées.".format(repetitions))
@@ -633,8 +672,8 @@ def _verify_file_create(directory):
     print("Aucune suppression n'a été effectuée.")
 
 
-def _read_delete_request(directory):
-    request = json.loads((directory / "demande.json").read_text(encoding="utf-8"))
+def _read_delete_request(directory, filename="demande.json"):
+    request = json.loads((directory / filename).read_text(encoding="utf-8"))
     if not isinstance(request, dict) or set(request) != {
         "essai", "identifiant", "creation", "element_id"
     } or request["essai"] != "CADIA_P0_08_SUPPRESSION":
@@ -649,18 +688,20 @@ def _read_delete_request(directory):
     return request
 
 
-def _prepare_delete_test(creation_directory):
+def _prepare_delete_test(creation_directory, filename="demande.json", expected_element_id=None):
     creation_id = _read_file_request(creation_directory, "CADIA_P0_08_CREATION")
     if (creation_directory / "reponse.prete").read_text(encoding="utf-8") != creation_id:
         raise ValueError("Confirmation de création invalide.")
     _verify_file_create(creation_directory)
     creation = json.loads((creation_directory / "reponse.json").read_text(encoding="utf-8"))
+    if expected_element_id is not None and creation["element_id"] != expected_element_id:
+        raise ValueError("La pièce créée ne correspond pas à l'ID autorisé.")
     directory = Path(tempfile.mkdtemp(prefix="cadia_p0_08_suppression_"))
     request = {
         "essai": "CADIA_P0_08_SUPPRESSION", "identifiant": secrets.token_hex(16),
         "creation": creation_id, "element_id": creation["element_id"],
     }
-    with (directory / "demande.json").open("x", encoding="utf-8") as file:
+    with (directory / filename).open("x", encoding="utf-8") as file:
         json.dump(request, file)
     print("Dossier de l'essai :", directory)
     print("Identifiant de l'essai :", request["identifiant"])
@@ -669,13 +710,15 @@ def _prepare_delete_test(creation_directory):
     return directory
 
 
-def _test_file_delete():
+def _test_file_delete(expected_request=None):
     if CONFIRMATION_SUPPRESSION != "SUPPRIMER_PIECE_TEST_CONFIRME":
         raise ValueError("Suppression bloquée : confirmation distincte absente.")
     if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
         raise ValueError("Dossier de la demande de suppression absent ou invalide.")
     directory = Path(DOSSIER_FICHIER)
     request = _read_delete_request(directory)
+    if expected_request is not None and request != expected_request:
+        raise ValueError("La demande de suppression a changé; suppression refusée.")
     if (directory / "reponse.json").exists() or (directory / "reponse.prete").exists():
         raise FileExistsError("Une réponse existe déjà; suppression refusée.")
     import attribute_controller
@@ -826,6 +869,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FENETRE_AUTO_SUPPRESSION":
+        _test_tk_auto(delete_piece=True)
+        return
     if ESSAI == "FENETRE_AUTO_CREATION":
         _test_tk_auto(create_piece=True)
         return
@@ -872,7 +918,7 @@ def main():
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
               "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
               "FICHIER_SUPPRESSION, FENETRE_TK, FENETRE_AUTO, FENETRE_AUTO_LECTURE "
-              "FENETRE_AUTO_LECTURES ou FENETRE_AUTO_CREATION.")
+              "FENETRE_AUTO_LECTURES, FENETRE_AUTO_CREATION ou FENETRE_AUTO_SUPPRESSION.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -914,7 +960,12 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-creation":
+    if len(sys.argv) == 4 and sys.argv[1] == "--p0-08-attendre-auto-suppression":
+        _wait_for_tk_auto(
+            _prepare_delete_test(Path(sys.argv[2]), "configuration.json", int(sys.argv[3])),
+            delete_piece=True,
+        )
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-creation":
         _wait_for_tk_auto(_prepare_auto_test("CADIA_P0_08_CREATION"), create_piece=True)
     elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-lectures":
         _wait_for_tk_auto(

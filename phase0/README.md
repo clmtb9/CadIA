@@ -255,6 +255,22 @@ console n'est utilisée sans documentation et vérification.
    dimensions et tourné la vue après la création; la fenêtre s'est fermée après `15,282 s`.
    La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt. Cet essai ne
    prouve ni transport de production ni fonctionnement après la fin du plugin.
+   Variante `ESSAI = "FENETRE_AUTO_SUPPRESSION"` préparée, non testée dans Cadwork : après
+   autorisations distinctes, l'observateur `python -u phase0\P0-08\P0-08.py
+   --p0-08-attendre-auto-suppression "DOSSIER_CREATION" ID_AUTORISE` vérifie la réponse de
+   création, prépare un dossier unique et attend le plugin. Configurer uniquement la copie
+   installée avec ce dossier, `CONFIRMATION_SUPPRESSION = "SUPPRIMER_PIECE_TEST_CONFIRME"` et
+   `ID_SUPPRESSION_AUTORISE` égal à l'ID explicitement approuvé. Dans le même fichier de test,
+   sauvegardé séparément, sélectionner uniquement la pièce. Après un seul lancement du plugin,
+   la fenêtre reçoit la demande et vérifie l'ID autorisé, la sélection, les IDs identifiables, le
+   marqueur et les dimensions avant suppression. Elle vérifie ensuite l'absence de l'ID identifiable;
+   le processus externe contrôle la réponse et l'utilisateur vérifie la disparition visuelle.
+   Ne pas manipuler la vue avant l'annonce de fin de suppression. La fermeture est prévue après
+   15 secondes sans limite garantie. Un gel ou une fermeture inattendue reste possible. En cas
+   d'erreur, ne pas relancer : la pièce peut avoir été supprimée. Le nom du fichier ouvert n'est
+   pas vérifié et les éléments masqués définitivement ne sont pas inclus dans la liste des IDs
+   identifiables. Remettre ensuite la copie installée en mode `LOCAL`, avec dossier, confirmation
+   et ID de suppression remis aux valeurs du dépôt, après accord.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.
