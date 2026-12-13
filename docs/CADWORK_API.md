@@ -30,6 +30,34 @@
 Dans ces signatures documentées, `ElementId` et `EndtypeId` sont des alias de `int` selon la
 documentation officielle courante ; leur correspondance avec Cadwork 2025 reste à vérifier.
 
+### Autres candidats de profils observés en P0-11
+
+Source : [documentation officielle courante des profils d'extrémité](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/endtype_controller/).
+Ces noms ont été observés dans Cadwork 2025 build 533 sans être appelés. Leur caractère appelable,
+leurs signatures et leurs effets en 2025 restent **non vérifiés**. Les cinq autres candidats de ce
+contrôleur sont recensés dans le tableau principal.
+
+| Nom observé | Signature de la documentation courante | Indication de la documentation courante |
+|---|---|---|
+| `get_endtype_id_end` | `(element_id: ElementId) -> EndtypeId` | Identifiant du profil appliqué en fin d'élément. |
+| `get_endtype_id_facet` | `(element_id: ElementId, face_number: int) -> EndtypeId` | Identifiant du profil appliqué sur une face ; index de face à partir de zéro. |
+| `get_endtype_name` | `(endtype_id: EndtypeId) -> str` | Recherche du nom dans la bibliothèque. |
+| `get_endtype_name_end` | `(element_id: ElementId) -> str` | Nom du profil appliqué en fin d'élément. |
+| `get_endtype_name_facet` | `(element_id: ElementId, face_number: int) -> str` | Nom du profil appliqué sur une face ; index de face à partir de zéro. |
+| `get_endtype_name_start` | `(element_id: ElementId) -> str` | Nom du profil appliqué en début d'élément. |
+| `get_existing_dovetail_dado_ids` | `() -> list[EndtypeId]` | Identifiants des profils de mortaise en queue d'aronde. |
+| `get_existing_dovetail_ids` | `() -> list[EndtypeId]` | Identifiants des profils de tenon en queue d'aronde. |
+| `get_existing_japanese_tenon_ids` | `() -> list[EndtypeId]` | Identifiants des profils de tenon japonais. |
+| `get_existing_lengthening_ids` | `() -> list[EndtypeId]` | Selon la documentation courante, renvoie actuellement les mêmes identifiants que la recherche des tenons, et non des prolongements. |
+| `set_endtype_id_end` | `(element_id: ElementId, endtype_id: EndtypeId) -> None` | Affecte un profil en fin ; modification non enregistrée pour annulation. |
+| `set_endtype_id_facet` | `(element_id: ElementId, endtype_id: EndtypeId, face_number: int) -> None` | Affecte un profil sur une face ; modification non enregistrée pour annulation. |
+| `set_endtype_name_end` | `(element_id: ElementId, name: str) -> None` | Affecte un profil par nom en fin ; modification non enregistrée pour annulation. |
+| `set_endtype_name_facet` | `(element_id: ElementId, name: str, face_number: int) -> None` | Affecte un profil par nom sur une face ; modification non enregistrée pour annulation. |
+| `set_endtype_name_start` | `(element_id: ElementId, name: str) -> None` | Affecte un profil par nom en début ; modification non enregistrée pour annulation. |
+| `start_endtype_dialog` | `() -> int` | Ouvre un dialogue et bloque le script jusqu'à sa fermeture. |
+| `clear_errors` | Non trouvée sur la page du contrôleur consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
+| `get_last_error` | Non trouvée sur la page du contrôleur consultée. | Nom observé uniquement ; signature et effet non vérifiés. |
+
 ### Candidats machine observés en P0-11
 
 Source des signatures et des effets ci-dessous : [documentation officielle courante du contrôleur

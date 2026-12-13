@@ -230,7 +230,9 @@ des fonctions candidates de profils d'extrémité, recensées dans `docs/CADWORK
 L'utilisateur indique devoir redémarrer Cadwork pour
 afficher un nouveau plugin ; le lancement de P0-11 est confirmé, pas le redémarrage effectif.
 Une variante ciblée a importé `endtype_controller` et affiché 23 noms publics en 2025 build 533,
-sans appeler de fonction Cadwork. Les signatures et effets restent non vérifiés et l'inventaire
+sans appeler de fonction Cadwork. La documentation courante décrit les signatures de 21 de ces noms ;
+les deux noms de gestion d'erreur ne figurent pas sur la page consultée. Les signatures et effets
+restent non vérifiés en 2025 et l'inventaire
 des autres assemblages et usinages incomplet. Une autre variante installée et activée avec accord,
 puis lancée par l'utilisateur, a importé `machine_controller` et affiché 19 noms publics sans appeler
 de fonction Cadwork. Signatures et effets restent non vérifiés ; la réactivité après l'essai n'a pas
