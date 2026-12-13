@@ -222,7 +222,11 @@ def _prepare_auto_test(test_name="CADIA_P0_08_AUTO"):
     return directory
 
 
-def _auto_test_name(read_piece, repetitions):
+def _auto_test_name(read_piece, repetitions, create_piece=False):
+    if create_piece and not read_piece and repetitions == 1:
+        return "CADIA_P0_08_CREATION"
+    if create_piece:
+        raise ValueError("Configuration de création automatique invalide.")
     if repetitions == 3 and read_piece:
         return "CADIA_P0_08_AUTO_LECTURES"
     if repetitions == 1:
@@ -238,11 +242,13 @@ def _auto_file_names(index, repetitions):
     )
 
 
-def _test_tk_auto(read_piece=False, repetitions=1):
+def _test_tk_auto(read_piece=False, repetitions=1, create_piece=False):
+    if create_piece and CONFIRMATION_CREATION != "COPIE_VIDE_ET_SAUVEGARDEE":
+        raise ValueError("Création bloquée : fichier de test vide et sauvegarde non confirmés.")
     if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
         raise ValueError("Dossier de l'essai automatique absent ou invalide.")
     directory = Path(DOSSIER_FICHIER)
-    test_name = _auto_test_name(read_piece, repetitions)
+    test_name = _auto_test_name(read_piece, repetitions, create_piece)
     identifier = _read_file_request(directory, test_name, "configuration.json")
     names = ["plugin.pret"]
     for index in range(1, repetitions + 1):
@@ -268,6 +274,14 @@ def _test_tk_auto(read_piece=False, repetitions=1):
                 return
             if _read_file_request(directory, test_name, request_file) != identifier:
                 raise ValueError("La demande automatique ne correspond pas à la configuration.")
+            if create_piece:
+                if threading.get_ident() != plugin_thread:
+                    raise RuntimeError("La création n'est pas exécutée dans le fil du plugin.")
+                print("Début de la création automatique; ne manipulez pas la vue.", flush=True)
+                _test_file_create()
+                outcome["count"] += 1
+                print("Création automatique terminée; vous pouvez tourner la vue.", flush=True)
+                return
             response = {"essai": test_name, "identifiant": identifier, "reponse": "RECU"}
             if read_piece:
                 if threading.get_ident() != plugin_thread:
@@ -301,17 +315,21 @@ def _test_tk_auto(read_piece=False, repetitions=1):
     try:
         root.title("CadIA P0-08 - échange automatique")
         root.geometry("360x120")
-        instructions = (
-            "Attendez la fin des lectures dans la console,\npuis essayez de tourner la vue."
-            if read_piece else "Essai automatique de 8 secondes.\nEssayez de tourner la vue Cadwork."
-        )
+        if create_piece:
+            instructions = "Attendez la fin de la création dans la console,\npuis essayez de tourner la vue."
+        elif read_piece:
+            instructions = "Attendez la fin des lectures dans la console,\npuis essayez de tourner la vue."
+        else:
+            instructions = "Essai automatique de 8 secondes.\nEssayez de tourner la vue Cadwork."
         tkinter.Label(root, text=instructions, padx=12, pady=12).pack()
         root.protocol("WM_DELETE_WINDOW", lambda: close_window("utilisateur"))
         root.after(200, check_request)
-        root.after(15000 if repetitions > 1 else 8000, lambda: close_window("minuteur"))
+        root.after(15000 if repetitions > 1 or create_piece else 8000, lambda: close_window("minuteur"))
         with (directory / "plugin.pret").open("x", encoding="utf-8"):
             pass
-        if repetitions > 1:
+        if create_piece:
+            print("Fenêtre prête : attendez la fin de la création avant de tourner la vue.", flush=True)
+        elif repetitions > 1:
             print("Fenêtre prête : attendez la fin des 3 lectures avant de tourner la vue.", flush=True)
         elif read_piece:
             print("Fenêtre prête : attendez la fin de la lecture avant de tourner la vue.", flush=True)
@@ -327,15 +345,19 @@ def _test_tk_auto(read_piece=False, repetitions=1):
         raise outcome["error"]
     if outcome["count"] != repetitions:
         raise TimeoutError("Demandes automatiques incomplètes avant la fin de la fenêtre.")
-    if read_piece:
+    if create_piece:
+        print("Création dans le fil du plugin; aucun code reçu n'a été exécuté.")
+    elif read_piece:
         print("Lecture seule dans le fil du plugin; aucun code reçu n'a été exécuté.")
     else:
         print("Aucun contrôleur Cadwork, autre fil ou code reçu n'a été exécuté.")
     print("La réponse doit être vérifiée par le processus externe.")
 
 
-def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30, read_piece=False, repetitions=1):
-    test_name = _auto_test_name(read_piece, repetitions)
+def _wait_for_tk_auto(
+    directory, start_timeout=900, response_timeout=30, read_piece=False, repetitions=1, create_piece=False
+):
+    test_name = _auto_test_name(read_piece, repetitions, create_piece)
     identifier = _read_file_request(directory, test_name, "configuration.json")
     names = ["plugin.pret"]
     for index in range(1, repetitions + 1):
@@ -363,6 +385,13 @@ def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30, read_pi
             if time.monotonic() >= deadline:
                 raise TimeoutError("Aucune réponse automatique complète avant le délai.")
             time.sleep(0.1)
+        if create_piece:
+            if (directory / response_ready).read_text(encoding="utf-8") != identifier:
+                raise ValueError("Confirmation de création automatique invalide.")
+            _verify_file_create(directory)
+            print("Temps externe depuis le dépôt de la demande (ms) :",
+                  round((time.monotonic() - started) * 1000, 3))
+            continue
         response = json.loads((directory / response_file).read_text(encoding="utf-8"))
         expected_keys = {"essai", "identifiant", "reponse"}
         if read_piece:
@@ -383,7 +412,9 @@ def _wait_for_tk_auto(directory, start_timeout=900, response_timeout=30, read_pi
         print("Temps externe depuis le dépôt de la demande (ms) :", round((time.monotonic() - started) * 1000, 3))
         if index < repetitions:
             time.sleep(1)
-    if read_piece:
+    if create_piece:
+        print("Un seul essai; sûreté générale et sécurité du transport non vérifiées.")
+    elif read_piece:
         print("{} lecture(s); sûreté générale et sécurité du transport non vérifiées.".format(repetitions))
     else:
         print("Un seul essai; contrôleurs Cadwork et sécurité du transport non vérifiés.")
@@ -795,6 +826,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FENETRE_AUTO_CREATION":
+        _test_tk_auto(create_piece=True)
+        return
     if ESSAI == "FENETRE_AUTO_LECTURES":
         _test_tk_auto(read_piece=True, repetitions=3)
         return
@@ -838,7 +872,7 @@ def main():
         print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, THREAD_DIAGNOSTIC, "
               "THREAD_TEMOIN, INSPECTION_EVENTS, FICHIER, FICHIER_LECTURE, FICHIER_CREATION "
               "FICHIER_SUPPRESSION, FENETRE_TK, FENETRE_AUTO, FENETRE_AUTO_LECTURE "
-              "ou FENETRE_AUTO_LECTURES.")
+              "FENETRE_AUTO_LECTURES ou FENETRE_AUTO_CREATION.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -880,7 +914,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-lectures":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-creation":
+        _wait_for_tk_auto(_prepare_auto_test("CADIA_P0_08_CREATION"), create_piece=True)
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-auto-lectures":
         _wait_for_tk_auto(
             _prepare_auto_test("CADIA_P0_08_AUTO_LECTURES"), read_piece=True, repetitions=3,
         )

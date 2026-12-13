@@ -237,6 +237,21 @@ console n'est utilisée sans documentation et vérification.
    réel a vérifié trois lectures identiques avec des temps externes de `203,0`, `203,0` et
    `219,0 ms`; la vue tournait après les lectures et la fenêtre s'est fermée après `15,0 s`.
    Remettre ensuite la copie installée en mode `LOCAL`.
+   Variante `ESSAI = "FENETRE_AUTO_CREATION"` préparée, non testée dans Cadwork : après accord
+   explicite pour l'installation, l'activation et la création, l'observateur
+   `python -u phase0\P0-08\P0-08.py --p0-08-attendre-auto-creation` prépare un dossier unique et
+   attend le plugin. Configurer uniquement la copie installée avec ce dossier et
+   `CONFIRMATION_CREATION = "COPIE_VIDE_ET_SAUVEGARDEE"`. Utiliser un fichier de test distinct,
+   vide y compris les éléments masqués et sauvegardé séparément : le contrôle des IDs identifiables
+   ne détecte pas nécessairement les éléments masqués définitivement. Après un lancement du plugin,
+   la fenêtre Tk attend une demande puis crée une poutre de `100 × 200 × 1500 mm`, la marque, relit
+   ses dimensions et recherche son marqueur. L'observateur vérifie la réponse et l'utilisateur
+   contrôle la pièce. Ne pas manipuler la vue avant l'annonce de fin de création. La fermeture est
+   prévue après 15 secondes, sans limite garantie. Un gel ou une fermeture inattendue reste possible.
+   En cas d'erreur ou de délai dépassé, ne pas relancer ni supprimer : une pièce non marquée peut
+   exister. Aucune suppression n'est incluse; elle exige une autorisation distincte. Remettre ensuite
+   la copie installée en mode `LOCAL` et vider le dossier et la confirmation de création, après accord.
+   Cet essai ne prouve ni transport de production ni fonctionnement après la fin du plugin.
    Variante `FICHIER` : un processus externe prépare un dossier temporaire unique et une demande
    identifiée avec `python phase0\P0-08\P0-08.py --p0-08-preparer`. Après accord explicite,
    installer la variante en indiquant ce dossier dans `DOSSIER_FICHIER` et `ESSAI = "FICHIER"`.

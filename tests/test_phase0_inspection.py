@@ -1052,6 +1052,107 @@ def test_p0_08_create_verifier_rejects_mismatched_marker(file_create_script):
         verify(directory)
 
 
+@pytest.mark.parametrize("valid_dimensions", [True, False])
+def test_p0_08_auto_create_uses_existing_creation_guards(file_create_script, monkeypatch, valid_dimensions):
+    main, verify, elements, _, geometry, directory = file_create_script
+    request_path = directory / "demande.json"
+    request = request_path.read_text(encoding="utf-8")
+    request_path.unlink()
+    (directory / "configuration.json").write_text(request, encoding="utf-8")
+    main.__globals__["ESSAI"] = "FENETRE_AUTO_CREATION"
+    if not valid_dimensions:
+        geometry.get_length.return_value = 1400.0
+    tkinter = ModuleType("tkinter")
+    root = Mock()
+    tkinter.Tk = Mock(return_value=root)
+    tkinter.Label = Mock()
+    monkeypatch.setitem(sys.modules, "tkinter", tkinter)
+
+    def run_loop():
+        assert (directory / "plugin.pret").exists()
+        request_path.write_text(request, encoding="utf-8")
+        (directory / "demande.prete").touch()
+        callbacks = {call.args[0]: call.args[1] for call in root.after.call_args_list}
+        callbacks[200]()
+        if valid_dimensions:
+            callbacks[15000]()
+
+    root.mainloop.side_effect = run_loop
+    if valid_dimensions:
+        main()
+        verify(directory)
+    else:
+        with pytest.raises(RuntimeError, match="Dimensions relues inattendues"):
+            main()
+        assert (directory / "creation.demarree").exists()
+        assert not (directory / "reponse.prete").exists()
+    root.destroy.assert_called_once_with()
+    elements.create_rectangular_beam_points.assert_called_once()
+    elements.delete_elements.assert_not_called()
+    with pytest.raises(FileExistsError):
+        main()
+    elements.create_rectangular_beam_points.assert_called_once()
+
+
+@pytest.mark.parametrize("failure", ["confirmation", "different_thread"])
+def test_p0_08_auto_create_rejects_unsafe_setup(tk_auto_script, failure):
+    main, root, directory = tk_auto_script
+    test_name = "CADIA_P0_08_CREATION"
+    request = {"essai": test_name, "identifiant": "a" * 32}
+    (directory / "configuration.json").write_text(json.dumps(request), encoding="utf-8")
+    create = Mock()
+    main.__globals__.update(
+        ESSAI="FENETRE_AUTO_CREATION", _test_file_create=create,
+        CONFIRMATION_CREATION="" if failure == "confirmation" else "COPIE_VIDE_ET_SAUVEGARDEE",
+        threading=SimpleNamespace(get_ident=Mock(side_effect=[1, 2])),
+    )
+
+    def run_loop():
+        (directory / "demande.json").write_text(json.dumps(request), encoding="utf-8")
+        (directory / "demande.prete").touch()
+        root.after.call_args_list[0].args[1]()
+
+    root.mainloop.side_effect = run_loop
+    expected_error = ValueError if failure == "confirmation" else RuntimeError
+    with pytest.raises(expected_error):
+        main()
+    create.assert_not_called()
+    assert not (directory / "reponse.prete").exists()
+
+
+@pytest.mark.parametrize("valid_confirmation", [True, False])
+def test_p0_08_auto_create_observer_verifies_response(tk_auto_script, monkeypatch, valid_confirmation):
+    main, _, directory = tk_auto_script
+    test_name = "CADIA_P0_08_CREATION"
+    identifier = "a" * 32
+    (directory / "configuration.json").write_text(json.dumps({
+        "essai": test_name, "identifiant": identifier,
+    }), encoding="utf-8")
+
+    def simulate_plugin(_delay):
+        if not (directory / "plugin.pret").exists():
+            (directory / "plugin.pret").touch()
+        elif (directory / "demande.prete").exists():
+            response = {
+                "essai": test_name, "identifiant": identifier, "element_id": 10,
+                "marqueur": "cadia:CADIA_TEST:" + identifier,
+                "dimensions_mm": {"largeur": 100.0, "hauteur": 200.0, "longueur": 1500.0},
+                "ids_retrouves": [10],
+            }
+            (directory / "reponse.json").write_text(json.dumps(response), encoding="utf-8")
+            (directory / "reponse.prete").write_text(
+                identifier if valid_confirmation else "b" * 32, encoding="utf-8",
+            )
+
+    monkeypatch.setattr("time.sleep", simulate_plugin)
+    wait = main.__globals__["_wait_for_tk_auto"]
+    if valid_confirmation:
+        wait(directory, create_piece=True)
+    else:
+        with pytest.raises(ValueError, match="Confirmation de création automatique invalide"):
+            wait(directory, create_piece=True)
+
+
 @pytest.fixture
 def file_delete_script(transport_script, tmp_path, monkeypatch):
     elements = ModuleType("element_controller")
