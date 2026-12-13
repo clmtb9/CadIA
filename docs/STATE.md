@@ -176,8 +176,8 @@ et leurs résultats consignés dans `phase0/rapports/`.
 
 ### Non réalisé / en attente
 
-- Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs, conventions et
-  `PluginTransport`, et décision go/no-go.
+- Rapports et essais Cadwork complets P0-01 à P0-12, décisions sur les marqueurs et conventions,
+  et décision go/no-go. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
   la couleur temporaire des autres scripts n'est pas un substitut persistant.
 - Enregistrements réels pour `FakeCadwork`, et phases 1 à 7 selon le cahier des charges.
@@ -187,12 +187,16 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 : le parcours manuel complet,
+Examiner P0-09 et ses garde-fous avant de proposer son installation ou son lancement.
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
+demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
+effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
+pour la suite ; ce choix ne valide ni le prototype pour la production ni la Phase 0 complète.
+P0-08 : le parcours manuel complet,
 des lectures automatiques, ainsi qu'une création et une suppression automatiques dans deux fenêtres
 distinctes sont démontrés.
 La sûreté générale des contrôleurs dans cette boucle ou depuis un autre fil, la réception après fin du plugin
-et les latences représentatives restent non vérifiées. Le transport définitif n'est pas décidé.
-L'utilisateur souhaite poursuivre P0-08 en donnant la priorité à l'automatique. Les fichiers Tk
+et les latences représentatives restent non vérifiées. Les fichiers Tk
 sont présents dans le programme installé et la documentation Python courante montre une boucle Tk,
 sans prouver son chargement, sa fluidité ou son utilisation en transport sur la version 2025.
 Un essai de fenêtre Tk sans contrôleur ni transport s'est fermé par minuteur après `4,281 s`
@@ -231,8 +235,7 @@ précise qu'elle est apparue après « Annuler », que la boîte a été ouverte
 était ensuite utilisable. La fenêtre a été fermée manuellement après `82,547 s`; aucun contrôleur
 n'a été appelé. L'ordre exact des fermetures n'a pas d'horodatage indépendant. La copie installée
 est revenue en mode `LOCAL` et a été vérifiée identique au dépôt.
-Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
-un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
+Un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur
 confirme pouvoir tourner la vue. La copie installée est revenue en mode `LOCAL` et a été vérifiée
 identique au dépôt. L'ordre précis entre fin du plugin et détection du départ n'est pas établi.
@@ -257,8 +260,8 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   ni de réception automatique. La copie installée est revenue en mode `LOCAL`, identique au dépôt.
 - P0-08, sans document : l'utilisateur indique que Cadwork 3D se ferme en fermant le fichier de
   test. Aucun plugin n'a été exécuté sans document; les autres configurations restent inconnues.
-- L'utilisateur accepte le déclenchement manuel à titre provisoire pour le parcours complet de
-  Phase 0; cela ne prouve pas l'impossibilité d'un transport automatique ni ne décide du produit.
+- L'utilisateur a accepté le déclenchement manuel à titre provisoire pour un parcours complet de
+  Phase 0, avant de retenir le mode automatique pour la suite.
   Une poutre a été créée, relue, marquée, retrouvée puis supprimée via deux demandes et deux clics,
   après autorisations distinctes. Sa présence, ses dimensions puis sa disparition ont été
   confirmées par l'utilisateur; son ID n'était plus dans la liste identifiable. L'utilisateur

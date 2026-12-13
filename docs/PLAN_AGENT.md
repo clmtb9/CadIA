@@ -41,7 +41,7 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [ ] **P0-05** : Marquage d'un élément (`cadia:<plan>:<op>`), persistance et recherche par marqueur.
 - [ ] **P0-06** : Suppression par l'API et comportement de l'historique d'annulation (undo) Cadwork.
 - [ ] **P0-07** : Stabilité des identifiants après enregistrement, fermeture, réouverture et changement de fichier.
-- [ ] **P0-08** : Transport / communication externe (`PluginTransport` : socket local `127.0.0.1`, file de fichiers, ou plan B déclenchement manuel ; fluidité UI, threads, latence).
+- [x] **P0-08** : clos avec réserves à la demande de l'utilisateur ; mode automatique par fichiers pendant une fenêtre active retenu pour la suite. Durée, fermeture en cours d'opération et sécurité de production restent non vérifiées.
 - [ ] **P0-09** : Comportement en erreur (dimension nulle, ID inexistant, aucun document ouvert) pour le catalogue d'erreurs.
 - [ ] **P0-10** : Performances (création de 100 poutres, lecture de 1000 éléments, recherche par marqueur).
 - [ ] **P0-11** : Inventaire des fonctions d'assemblages et d'usinages natifs disponibles (sans les appeler).
