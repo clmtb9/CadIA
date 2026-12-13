@@ -79,7 +79,9 @@ Les modèles de `contracts/plan.py` décrivent le protocole prévu ; ils ne réa
 l'authentification, la signature ni la vérification d'approbation, de hash ou d'empreinte.
 Ces protections et le raccordement réel restent hors de cette simulation. Les schémas JSON
 et types TypeScript se régénèrent avec `python -m contracts.generate` ; les tests vérifient
-qu'ils correspondent aux modèles Python.
+leur synchronisation avec les modèles Python. Après `npm ci --ignore-scripts`,
+`npm run typecheck:contracts` compile sans émission les types générés et des exemples de
+contrats valides ou invalides. La compilation ne remplace pas la validation à l'exécution.
 Le modèle Python refuse un statut `approved` sans hash, signataire et signature renseignés ;
 le plan et son approbation ne peuvent pas être réaffectés directement. Ce contrôle vérifie
 uniquement la présence des données, pas leur validité ni leur expiration. Il est également

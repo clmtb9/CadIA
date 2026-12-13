@@ -126,6 +126,33 @@ def test_collision_is_symmetric_under_rotation_and_translation(angle, offset_x, 
     assert a.intersects(b) == b.intersects(a)
 
 
+@settings(database=None, deadline=None, max_examples=200)
+@given(angle=st.integers(min_value=-180, max_value=180),
+       axis=st.sampled_from([(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 2, 3), (1, -1, 2)]),
+       offset=st.sampled_from([-110, -90, 90, 110]))
+def test_common_3d_rotation_preserves_beam_dimensions_and_collision(angle, axis, offset):
+    length = math.hypot(*axis)
+    ux, uy, uz = (value / length for value in axis)
+    theta = math.radians(angle)
+    cosine, sine = math.cos(theta), math.sin(theta)
+
+    def rotate(x, y, z):
+        dot = ux * x + uy * y + uz * z
+        return {
+            "x": x * cosine + (uy * z - uz * y) * sine + ux * dot * (1 - cosine),
+            "y": y * cosine + (uz * x - ux * z) * sine + uy * dot * (1 - cosine),
+            "z": z * cosine + (ux * y - uy * x) * sine + uz * dot * (1 - cosine),
+        }
+
+    first = beam(rotate(0, 0, 0), rotate(1000, 0, 0), rotate(0, 0, 1))
+    second = beam(rotate(0, offset, 0), rotate(1000, offset, 0), rotate(0, offset, 1))
+    engine = CadIAEngine()
+    box = engine.compute_beam_box(first)
+    assert box.half_lengths == pytest.approx((500, 50, 100))
+    engine.record_executed_beam(first)
+    assert (engine.validate_beam(second)["status"] == "error") == (abs(offset) == 90)
+
+
 @settings(database=None, deadline=None)
 @given(offset_x=st.integers(min_value=-1100, max_value=1100),
        offset_y=st.integers(min_value=-250, max_value=250),

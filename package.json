@@ -1,0 +1,10 @@
+{
+  "name": "cadia-contract-checks",
+  "private": true,
+  "scripts": {
+    "typecheck:contracts": "tsc --noEmit --strict --target ES2020 tests/typescript/contracts.ts"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

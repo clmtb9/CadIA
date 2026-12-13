@@ -60,8 +60,8 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [x] Unifier le contrat de couleur (`color_id` entier facultatif) en simulation ; version
   majeure 2, sans conversion RGB ni garantie sur la palette réelle.
 - [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
-- [ ] Tests à base de propriétés et cas limites (annexe E) : deux propriétés géométriques
-  sont couvertes par Hypothesis ; les autres cas et performances restent à examiner.
+- [ ] Tests à base de propriétés et cas limites (annexe E) : symétrie, translation et rotations
+  3D sur plusieurs axes sont testées avec Hypothesis ; la couverture reste partielle.
 - Performance en simulation : `python -m tests.benchmark_collision` mesure 500 validations
   dans deux configurations ; les six essais du 13/12/2026 étaient sous une seconde sur
   cette machine. Les performances dans d'autres configurations restent non démontrées.

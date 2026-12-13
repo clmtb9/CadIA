@@ -195,8 +195,8 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   avec `E_SIMULATION_PARTIAL_EXECUTION`, `result_unknown`, l'identifiant simulé et `SIMULATION`.
   L'élément peut subsister sans être enregistré par l'Engine : ne pas relancer sans réconciliation.
   Aucun verrouillage ni réconciliation automatique n'est implémenté.
-- Deux propriétés de collision (symétrie et translation commune) sont testées avec
-  Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
+- Des propriétés de collision (symétrie, translation commune et rotations 3D sur plusieurs axes)
+  sont testées avec Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
 - Des tests en simulation encadrent les seuils de `0,01 mm` pour la longueur, l'orientation
   et les doublons, y compris près des limites de coordonnées ±1 milliard de mm. Les limites
   elles-mêmes et les collisions autour de `0,5 mm` sont testées sur des exemples horizontaux
@@ -212,8 +212,9 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   simulé si l'identifiant est absent ; la palette et les valeurs valides de Cadwork restent inconnues.
 - Les champs de hash et d'approbation sont des données de contrat, sans signature ni contrôle
   d'expiration ou d'empreinte ; aucune exécution Cadwork réelle n'est autorisée par ces champs.
-- Les tests de l'adaptateur réel utilisent des modules simulés. Le compilateur TypeScript
-  n'est pas installé localement.
+- Les tests de l'adaptateur réel utilisent des modules simulés. Les types TypeScript générés
+  et des exemples de contrats sont compilés sans émission par `npm run typecheck:contracts`,
+  également prévu en CI après `npm ci --ignore-scripts`.
 
 ### Non réalisé / en attente
 
@@ -225,7 +226,7 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   la fidélité de `FakeCadwork`. Tests de contrat sur Cadwork réel, couverture complète des
   cas géométriques, détection des assemblages intentionnels et autres validations restent à faire.
 - L'idempotence, les signatures et le contrôle du hash, de l'expiration et de l'empreinte ne
-  sont pas implémentés ; les types TypeScript générés ne sont pas compilés localement.
+  sont pas implémentés ; la compilation TypeScript ne garantit pas les validations métier.
 
 ## Prochaine action
 
