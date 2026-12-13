@@ -209,5 +209,9 @@ résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée 
   `414771525` a fourni `100 × 200 × 2150 mm` ; la réponse externe et la conformité aux
   propriétés Cadwork ont été vérifiées. Cela ne teste ni réception automatique ni tous les
   dialogues. La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt.
+- P0-08, fermeture : une demande externe est restée sans réponse après la fermeture confirmée de
+  Cadwork. Après réouverture et lancement manuel, la réponse a été vérifiée et l'utilisateur
+  confirme les dimensions de la pièce. Ce n'est pas un test de fermeture pendant une opération
+  ni de réception automatique. La copie installée est revenue en mode `LOCAL`, identique au dépôt.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
