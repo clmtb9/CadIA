@@ -150,6 +150,11 @@ et leurs résultats consignés dans `phase0/rapports/`.
   La première tentative d'installation a échoué avec une erreur de périphérique; la copie précédente
   était intacte et Windows indiquait ensuite `Healthy` et `OK`. Une nouvelle tentative a réussi;
   la cause de la première erreur n'est pas connue.
+- P0-08, essai autorisé avec processus externe maintenu actif : une nouvelle demande de lecture
+  unique est en attente; le processus externe s'arrête après 15 minutes sans réponse complète.
+  La copie installée est temporairement réglée sur `FICHIER_LECTURE`; l'utilisateur seul lance
+  le script. Après l'essai, vérifier le résultat du processus puis remettre la copie en mode `LOCAL`.
+  L'attente ne se fait pas dans Cadwork et le lancement n'est pas automatique.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -175,6 +180,7 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner des modes
 de communication non bloquants et les contrôles d'interaction avec Cadwork avant toute décision de transport.
-Proposer la suite des essais et attendre l'accord explicite avant toute installation ou activation.
+Attendre l'essai manuel avec le processus externe actif, puis vérifier sa réponse et remettre
+la copie installée en mode `LOCAL`. Ne pas relancer après erreur sans diagnostic.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.

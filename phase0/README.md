@@ -179,6 +179,11 @@ console n'est utilisée sans documentation et vérification.
    dimensions aux propriétés affichées dans Cadwork. En cas d'erreur, ne pas relancer et conserver
    la sortie. Remettre ensuite la copie installée aux valeurs du dépôt. Le transport automatique
    et les contrôleurs depuis un autre fil ne sont pas testés.
+   Essai avec processus externe maintenu actif : `python -u phase0\P0-08\P0-08.py
+   --p0-08-attendre-lecture` prépare la demande puis attend au maximum 15 minutes un marqueur
+   écrit après fermeture du fichier de réponse. Le même processus vérifie la réponse. Le lancement
+   dans Cadwork reste manuel et l'attente a lieu uniquement dans le processus externe. En cas de
+   délai dépassé ou d'erreur, conserver la sortie et ne pas relancer sans diagnostic.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.

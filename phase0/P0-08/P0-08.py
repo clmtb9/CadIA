@@ -113,6 +113,7 @@ def _prepare_file_test(test_name="CADIA_P0_08_FICHIER"):
     print("Dossier de l'essai :", directory)
     print("Identifiant de l'essai :", request["identifiant"])
     print("Processus externe de préparation (PID) :", os.getpid())
+    return directory
 
 
 def _test_file():
@@ -169,6 +170,8 @@ def _test_file_read():
     }
     with (directory / "reponse.json").open("x", encoding="utf-8") as file:
         json.dump(response, file, allow_nan=False)
+    with (directory / "reponse.prete").open("x", encoding="utf-8") as file:
+        file.write(identifier)
     print("Demande lue, réponse écrite; identifiant :", identifier)
     print("Processus Cadwork ou lanceur (PID) :", os.getpid())
     print("ID pièce :", element_id)
@@ -197,6 +200,22 @@ def _verify_file_read(directory):
     print("Processus externe de vérification (PID) :", os.getpid())
     print("ID pièce :", element_id, "; dimensions en mm :", dimensions)
     print("La conformité des dimensions doit être comparée aux propriétés Cadwork.")
+
+
+def _wait_for_file_read(directory, timeout=900):
+    identifier = _read_file_request(directory, "CADIA_P0_08_LECTURE")
+    ready = directory / "reponse.prete"
+    if ready.exists() or (directory / "reponse.json").exists():
+        raise FileExistsError("Une réponse existe déjà avant le début de l'attente.")
+    deadline = time.monotonic() + timeout
+    print("Attente externe active pendant 15 minutes au maximum.", flush=True)
+    while not ready.exists():
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Aucune réponse complète reçue avant le délai.")
+        time.sleep(0.2)
+    if ready.read_text(encoding="utf-8") != identifier:
+        raise ValueError("Identifiant de fin de réponse invalide.")
+    _verify_file_read(directory)
 
 
 def _test_external_process():
@@ -324,7 +343,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer-lecture":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-attendre-lecture":
+        _wait_for_file_read(_prepare_file_test("CADIA_P0_08_LECTURE"))
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer-lecture":
         _prepare_file_test("CADIA_P0_08_LECTURE")
     elif len(sys.argv) == 3 and sys.argv[1] == "--p0-08-verifier-lecture":
         _verify_file_read(Path(sys.argv[2]))

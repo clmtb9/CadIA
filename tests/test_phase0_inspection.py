@@ -568,6 +568,7 @@ def test_p0_08_file_read_returns_selection_and_dimensions(file_read_script, caps
         "essai": "CADIA_P0_08_LECTURE", "identifiant": "a" * 32, "element_id": 10,
         "dimensions_mm": {"largeur": 200.0, "hauteur": 400.0, "longueur": 3000.0},
     }
+    assert (directory / "reponse.prete").read_text(encoding="utf-8") == "a" * 32
     elements.get_active_identifiable_element_ids.assert_called_once_with()
     for read in (geometry.get_width, geometry.get_height, geometry.get_length):
         read.assert_called_once_with(10)
@@ -604,6 +605,24 @@ def test_p0_08_file_read_verifier_rejects_other_request(file_read_script):
     response_path.write_text(json.dumps(response), encoding="utf-8")
     with pytest.raises(ValueError, match="différente de la demande"):
         verify(directory)
+
+
+def test_p0_08_external_wait_reads_only_completed_response(file_read_script, monkeypatch, capsys):
+    main, _, _, _, directory = file_read_script
+    wait = main.__globals__["_wait_for_file_read"]
+    sleep = Mock(side_effect=lambda _: main())
+    monkeypatch.setattr("time.sleep", sleep)
+    wait(directory)
+    sleep.assert_called_once_with(0.2)
+    assert "Réponse vérifiée" in capsys.readouterr().out
+    with pytest.raises(FileExistsError, match="avant le début"):
+        wait(directory)
+
+
+def test_p0_08_external_wait_times_out(file_read_script):
+    main, _, _, _, directory = file_read_script
+    with pytest.raises(TimeoutError, match="Aucune réponse complète"):
+        main.__globals__["_wait_for_file_read"](directory, timeout=0)
 
 
 def test_p0_08_process_test_requires_explicit_python(transport_script, capsys, monkeypatch):
