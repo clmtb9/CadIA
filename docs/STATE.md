@@ -201,6 +201,10 @@ l'utilisateur ne voit pas de poutre à l'écran mais signale qu'un élément est
 Cadwork reste utilisable ; la représentation interne de l'élément reste inconnue et il n'a pas
 été supprimé. L'utilisateur choisit de le conserver comme témoin. La copie installée a été remise en mode
 inactif et vérifiée identique au dépôt. Obtenir un accord distinct avant toute suppression.
+Une tentative ultérieure de sauvegarde du fichier de test a affiché une erreur ; le lien causal
+avec l'élément de dimension nulle n'est pas établi. Une copie de contrôle d'une sauvegarde `.3db`
+s'est ouverte dans une deuxième fenêtre, sans vérification de son enregistrement. L'utilisateur
+indique ne pas avoir besoin de récupérer cette sauvegarde ; ne pas supprimer les fichiers ou copies.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu
