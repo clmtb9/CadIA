@@ -187,7 +187,7 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-09 est partiel : sur Cadwork 2025 build 533, `get_element_cadwork_guid(-1)` a produit une
+P0-09 est clos avec réserves : sur Cadwork 2025 build 533, `get_element_cadwork_guid(-1)` a produit une
 `TypeError` d'arguments incompatibles. Ce résultat ne démontre pas le comportement d'un identifiant
 positif inexistant. Une lecture de largeur avec l'ID positif `2147483647`, supposé inexistant dans
 un fichier déclaré vide, a renvoyé `0.0` sans erreur affichée. Les deux essais utilisent des
@@ -205,6 +205,8 @@ Une tentative ultérieure de sauvegarde du fichier de test a affiché une erreur
 avec l'élément de dimension nulle n'est pas établi. Une copie de contrôle d'une sauvegarde `.3db`
 s'est ouverte dans une deuxième fenêtre, sans vérification de son enregistrement. L'utilisateur
 indique ne pas avoir besoin de récupérer cette sauvegarde ; ne pas supprimer les fichiers ou copies.
+Prochaine étape : revoir P0-10 avant toute installation ou activation ; son script actuel supprime
+automatiquement les IDs collectés et ne mesure ni 1000 éléments distincts ni recherche par marqueur.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu

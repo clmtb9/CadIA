@@ -42,7 +42,7 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [ ] **P0-06** : Suppression par l'API et comportement de l'historique d'annulation (undo) Cadwork.
 - [ ] **P0-07** : Stabilité des identifiants après enregistrement, fermeture, réouverture et changement de fichier.
 - [x] **P0-08** : clos avec réserves à la demande de l'utilisateur ; mode automatique par fichiers pendant une fenêtre active retenu pour la suite. Durée, fermeture en cours d'opération et sécurité de production restent non vérifiées.
-- [ ] **P0-09** : Comportement en erreur (dimension nulle, ID inexistant, aucun document ouvert) pour le catalogue d'erreurs.
+- [x] **P0-09** : clos avec réserves ; dimension nulle et deux appels avec IDs invalides observés, API sans document non vérifiée.
 - [ ] **P0-10** : Performances (création de 100 poutres, lecture de 1000 éléments, recherche par marqueur).
 - [ ] **P0-11** : Inventaire des fonctions d'assemblages et d'usinages natifs disponibles (sans les appeler).
 - [ ] **P0-12** : Vérification des licences/modules Cadwork requis et des conditions d'un plugin commercial.
