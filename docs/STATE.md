@@ -201,6 +201,8 @@ est revenue en mode `LOCAL` et a été vérifiée identique au dépôt. Demander
 toute installation ou activation. L'archive locale de l'API C++ 2025 mentionne un contrôleur
 d'abonnement aux événements, sans fournir son interface; son exposition à Python et son utilité
 pour un transport restent inconnues. Aucun appel n'a été effectué. Une inspection des noms des
-modules déjà chargés est préparée mais n'a pas été installée ni testée dans Cadwork.
+modules déjà chargés n'a trouvé aucun candidat; les modules absents ne sont pas connus et ce
+résultat ne prouve pas l'absence d'un mécanisme ailleurs. La copie installée est revenue en mode
+`LOCAL` et a été vérifiée identique au dépôt.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
