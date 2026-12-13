@@ -224,13 +224,15 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   réactivation de la copie installée pour un nouvel essai. Une seconde sortie transmet les
   mêmes valeurs ; la copie installée a été désactivée et vérifiée identique au dépôt. La cause
   du crash reste inconnue. Deux captures de mesure transmises sont compatibles avec une
-  section de 200 mm selon X et 400 mm selon Z sur la face montrée ; voir les réserves du
-  rapport `phase1/rapports/P1-01.md`.
+  section de 200 mm selon X et 400 mm selon Z sur la face montrée. Une mesure de point milieu
+  confirmée par l'utilisateur indique `(0, 0, 0) mm` et est compatible avec un axe centré à
+  cette extrémité. Une autre capture, annoncée comme point milieu, affiche `(0, 3000, 0) mm`,
+  compatible avec un axe centré à l'autre extrémité ; voir les réserves du rapport
+  `phase1/rapports/P1-01.md`.
 
 ### Non réalisé / en attente
 
-- Le centrage de la section de P1-01, la fidélité générale et la réconciliation automatique
-  ne sont pas démontrés.
+- La fidélité générale et la réconciliation automatique ne sont pas démontrées.
 - Les limites et essais non réalisés des rapports P0-01 à P0-12 subsistent malgré la clôture avec
   réserves. Le mode automatique est retenu pour la suite avec les réserves de P0-08.
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
