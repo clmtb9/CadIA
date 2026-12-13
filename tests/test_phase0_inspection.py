@@ -541,6 +541,71 @@ def test_p0_08_manual_file_exchange_rejects_bad_request_and_response(transport_s
         transport_script["_verify_file_test"](tmp_path)
 
 
+@pytest.fixture
+def file_read_script(transport_script, tmp_path, monkeypatch):
+    elements = ModuleType("element_controller")
+    geometry = ModuleType("geometry_controller")
+    elements.get_active_identifiable_element_ids = Mock(return_value=[10])
+    geometry.get_width = Mock(return_value=200.0)
+    geometry.get_height = Mock(return_value=400.0)
+    geometry.get_length = Mock(return_value=3000.0)
+    monkeypatch.setitem(sys.modules, "element_controller", elements)
+    monkeypatch.setitem(sys.modules, "geometry_controller", geometry)
+    (tmp_path / "demande.json").write_text(
+        json.dumps({"essai": "CADIA_P0_08_LECTURE", "identifiant": "a" * 32}),
+        encoding="utf-8",
+    )
+    main = transport_script["main"]
+    main.__globals__.update(ESSAI="FICHIER_LECTURE", DOSSIER_FICHIER=str(tmp_path))
+    return main, transport_script["_verify_file_read"], elements, geometry, tmp_path
+
+
+def test_p0_08_file_read_returns_selection_and_dimensions(file_read_script, capsys):
+    main, verify, elements, geometry, directory = file_read_script
+    main()
+    verify(directory)
+    assert json.loads((directory / "reponse.json").read_text(encoding="utf-8")) == {
+        "essai": "CADIA_P0_08_LECTURE", "identifiant": "a" * 32, "element_id": 10,
+        "dimensions_mm": {"largeur": 200.0, "hauteur": 400.0, "longueur": 3000.0},
+    }
+    elements.get_active_identifiable_element_ids.assert_called_once_with()
+    for read in (geometry.get_width, geometry.get_height, geometry.get_length):
+        read.assert_called_once_with(10)
+    assert "Réponse vérifiée" in capsys.readouterr().out
+    with pytest.raises(FileExistsError):
+        main()
+
+
+@pytest.mark.parametrize("ids", [[], [10, 11], [0], [True]])
+def test_p0_08_file_read_rejects_wrong_selection(file_read_script, ids):
+    main, _, elements, geometry, directory = file_read_script
+    elements.get_active_identifiable_element_ids.return_value = ids
+    with pytest.raises(ValueError):
+        main()
+    geometry.get_width.assert_not_called()
+    assert not (directory / "reponse.json").exists()
+
+
+@pytest.mark.parametrize("value", [0.0, float("nan"), float("inf")])
+def test_p0_08_file_read_rejects_invalid_dimensions(file_read_script, value):
+    main, _, _, geometry, directory = file_read_script
+    geometry.get_width.return_value = value
+    with pytest.raises(ValueError, match="Dimensions invalides"):
+        main()
+    assert not (directory / "reponse.json").exists()
+
+
+def test_p0_08_file_read_verifier_rejects_other_request(file_read_script):
+    main, verify, _, _, directory = file_read_script
+    main()
+    response_path = directory / "reponse.json"
+    response = json.loads(response_path.read_text(encoding="utf-8"))
+    response["identifiant"] = "b" * 32
+    response_path.write_text(json.dumps(response), encoding="utf-8")
+    with pytest.raises(ValueError, match="différente de la demande"):
+        verify(directory)
+
+
 def test_p0_08_process_test_requires_explicit_python(transport_script, capsys, monkeypatch):
     main = transport_script["main"]
     main.__globals__.update(ESSAI="PROCESSUS", PYTHON_EXTERNE="")

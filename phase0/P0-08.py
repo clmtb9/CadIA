@@ -1,6 +1,7 @@
 """P0-08: test local loopback and a temporary file queue; no external network access."""
 
 import json
+import math
 import os
 import secrets
 import socket
@@ -89,13 +90,13 @@ def _test_thread():
     print("Aucun contrôleur Cadwork ni transport entre processus n'est testé.")
 
 
-def _read_file_request(directory):
+def _read_file_request(directory, test_name="CADIA_P0_08_FICHIER"):
     request = json.loads((directory / "demande.json").read_text(encoding="utf-8"))
     if not isinstance(request, dict) or set(request) != {"essai", "identifiant"}:
         raise ValueError("Format de demande invalide.")
     identifier = request["identifiant"]
     if (
-        request["essai"] != "CADIA_P0_08_FICHIER"
+        request["essai"] != test_name
         or not isinstance(identifier, str)
         or len(identifier) != 32
         or any(character not in "0123456789abcdef" for character in identifier)
@@ -104,9 +105,9 @@ def _read_file_request(directory):
     return identifier
 
 
-def _prepare_file_test():
+def _prepare_file_test(test_name="CADIA_P0_08_FICHIER"):
     directory = Path(tempfile.mkdtemp(prefix="cadia_p0_08_fichier_"))
-    request = {"essai": "CADIA_P0_08_FICHIER", "identifiant": secrets.token_hex(16)}
+    request = {"essai": test_name, "identifiant": secrets.token_hex(16)}
     with (directory / "demande.json").open("x", encoding="utf-8") as file:
         json.dump(request, file)
     print("Dossier de l'essai :", directory)
@@ -137,6 +138,65 @@ def _verify_file_test(directory):
         raise ValueError("Réponse absente, invalide ou différente de la demande.")
     print("Réponse vérifiée pour l'identifiant :", identifier)
     print("Processus externe de vérification (PID) :", os.getpid())
+
+
+def _test_file_read():
+    if not DOSSIER_FICHIER or not Path(DOSSIER_FICHIER).is_dir():
+        raise ValueError("Dossier de l'essai fichier absent ou invalide.")
+    directory = Path(DOSSIER_FICHIER)
+    test_name = "CADIA_P0_08_LECTURE"
+    identifier = _read_file_request(directory, test_name)
+    import element_controller
+    import geometry_controller
+
+    ids = element_controller.get_active_identifiable_element_ids()
+    if len(ids) != 1:
+        raise ValueError("Sélectionnez exactement une pièce de test.")
+    element_id = ids[0]
+    if type(element_id) is not int or element_id <= 0:
+        raise ValueError("Identifiant de pièce invalide.")
+    dimensions = {
+        "largeur": geometry_controller.get_width(element_id),
+        "hauteur": geometry_controller.get_height(element_id),
+        "longueur": geometry_controller.get_length(element_id),
+    }
+    if any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0
+           for value in dimensions.values()):
+        raise ValueError("Dimensions invalides ou nulles : lecture non confirmée.")
+    response = {
+        "essai": test_name, "identifiant": identifier, "element_id": element_id,
+        "dimensions_mm": dimensions,
+    }
+    with (directory / "reponse.json").open("x", encoding="utf-8") as file:
+        json.dump(response, file, allow_nan=False)
+    print("Demande lue, réponse écrite; identifiant :", identifier)
+    print("Processus Cadwork ou lanceur (PID) :", os.getpid())
+    print("ID pièce :", element_id)
+    print("Dimensions lues en mm (largeur, hauteur, longueur) :",
+          dimensions["largeur"], dimensions["hauteur"], dimensions["longueur"])
+    print("Lecture seule; réponse à vérifier séparément et dimensions à comparer dans Cadwork.")
+    print("Aucun fil séparé ni transport automatique n'est testé.")
+
+
+def _verify_file_read(directory):
+    test_name = "CADIA_P0_08_LECTURE"
+    identifier = _read_file_request(directory, test_name)
+    response = json.loads((directory / "reponse.json").read_text(encoding="utf-8"))
+    if not isinstance(response, dict) or set(response) != {
+        "essai", "identifiant", "element_id", "dimensions_mm"
+    } or response["essai"] != test_name or response["identifiant"] != identifier:
+        raise ValueError("Réponse invalide ou différente de la demande.")
+    element_id = response["element_id"]
+    dimensions = response["dimensions_mm"]
+    if (type(element_id) is not int or element_id <= 0 or not isinstance(dimensions, dict)
+            or set(dimensions) != {"largeur", "hauteur", "longueur"}
+            or any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0
+                   for value in dimensions.values())):
+        raise ValueError("Identifiant ou dimensions de la réponse invalides.")
+    print("Réponse vérifiée pour l'identifiant :", identifier)
+    print("Processus externe de vérification (PID) :", os.getpid())
+    print("ID pièce :", element_id, "; dimensions en mm :", dimensions)
+    print("La conformité des dimensions doit être comparée aux propriétés Cadwork.")
 
 
 def _test_external_process():
@@ -209,6 +269,9 @@ def _test_external_process():
 
 @_with_test_log("CADIA PHASE 0 / P0-08 - TRANSPORT LOCAL")
 def main():
+    if ESSAI == "FICHIER_LECTURE":
+        _test_file_read()
+        return
     if ESSAI == "FICHIER":
         _test_file()
         return
@@ -219,7 +282,7 @@ def main():
         _test_external_process()
         return
     if ESSAI != "LOCAL":
-        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD ou FICHIER.")
+        print("BLOQUÉ: ESSAI doit être LOCAL, PROCESSUS, THREAD, FICHIER ou FICHIER_LECTURE.")
         return
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -261,7 +324,11 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer":
+    if len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer-lecture":
+        _prepare_file_test("CADIA_P0_08_LECTURE")
+    elif len(sys.argv) == 3 and sys.argv[1] == "--p0-08-verifier-lecture":
+        _verify_file_read(Path(sys.argv[2]))
+    elif len(sys.argv) == 2 and sys.argv[1] == "--p0-08-preparer":
         _prepare_file_test()
     elif len(sys.argv) == 3 and sys.argv[1] == "--p0-08-verifier":
         _verify_file_test(Path(sys.argv[2]))

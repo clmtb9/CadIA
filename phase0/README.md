@@ -169,6 +169,16 @@ console n'est utilisée sans documentation et vérification.
    Remettre ensuite la copie installée aux valeurs du dépôt, après l'essai. Ce test n'établit
    ni un transport automatique, ni la sûreté des contrôleurs dans un autre fil; la durée affichée
    ne comprend pas le délai entre la préparation et le lancement manuel.
+   Variante `FICHIER_LECTURE` : après accord explicite, préparer une demande avec
+   `python phase0\P0-08\P0-08.py --p0-08-preparer-lecture`, installer et activer la variante
+   pour son dossier temporaire, puis sélectionner exactement une pièce dans un fichier de test
+   sauvegardé. L'utilisateur lance P0-08 une fois. Le script lit l'identifiant et les dimensions
+   par les contrôleurs documentés, sans modifier la pièce, et écrit une réponse; il refuse toute
+   sélection incorrecte et n'écrase pas une réponse existante. Vérifier la réponse avec
+   `python phase0\P0-08\P0-08.py --p0-08-verifier-lecture "CHEMIN_DU_DOSSIER"` et comparer les
+   dimensions aux propriétés affichées dans Cadwork. En cas d'erreur, ne pas relancer et conserver
+   la sortie. Remettre ensuite la copie installée aux valeurs du dépôt. Le transport automatique
+   et les contrôleurs depuis un autre fil ne sont pas testés.
 9. **P0-09** — Dans une copie vide, modifier `CONFIRMATION` puis lancer le cas dimension 0 et ID
    inexistant. Noter type et texte exacts; tester « aucun document » manuellement, sans inventer
    de fonction de connexion.
