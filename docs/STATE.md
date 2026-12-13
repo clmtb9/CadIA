@@ -135,12 +135,12 @@ et leurs résultats consignés dans `phase0/rapports/`.
   la vue; après cinq secondes, le fichier indiquait encore `DÉMARRÉ`. La fin du fil et la cause
   restent inconnues; aucun contrôleur ni transport n'était testé. La copie installée a été remise
   en mode `LOCAL` et vérifiée identique au dépôt.
-- P0-08, suite autorisée : une variante d'échange par fichier à déclenchement manuel est préparée.
-  Elle lit une demande créée par un processus externe et écrit une réponse identifiée, sans
-  contrôleur Cadwork ni fil séparé. L'essai dans Cadwork et la vérification externe de sa réponse
-  restent à faire; il ne démontrera ni transport autonome ni accès aux contrôleurs depuis un fil.
-  La copie P0-08 installée est temporairement réglée sur `FICHIER`; le chemin du dossier
-  temporaire figure dans `DOSSIER_FICHIER`. Après l'essai, la remettre aux valeurs du dépôt.
+- P0-08, variante `FICHIER` du 13/12/2026 : après préparation d'une demande par un processus
+  externe, l'utilisateur a lancé P0-08 dans Cadwork et indique que Cadwork est resté actif.
+  Le script rapporte une lecture et une écriture en `1,967 ms` pour cet unique essai; le temps
+  d'attente du lancement manuel n'est pas compris. Un autre processus externe a vérifié la réponse
+  et son identifiant. Aucun contrôleur Cadwork, fil séparé ni transport automatique n'a été testé.
+  La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt par empreinte.
 
 ### Squelettes (ne pas considérer comme fonctionnels)
 
@@ -166,6 +166,6 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner des modes
 de communication non bloquants et les contrôles d'interaction avec Cadwork avant toute décision de transport.
-Attendre le lancement manuel de l'essai `FICHIER` par l'utilisateur, puis vérifier sa réponse externe.
+Proposer la suite des essais et attendre l'accord explicite avant toute installation ou activation.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
