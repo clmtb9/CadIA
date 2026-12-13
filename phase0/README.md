@@ -355,6 +355,9 @@ console n'est utilisée sans documentation et vérification.
    de test distinct, vide y compris les éléments masqués, avec une sauvegarde séparée. Le contrôle
    des IDs identifiables ne détecte pas nécessairement les éléments masqués définitivement. Le
    nom du fichier ouvert n'est pas contrôlé.
+   Le cas `ID_INEXISTANT` interroge la largeur pour l'ID positif `2147483647`, supposé inexistant ;
+   il ne crée ni ne supprime de pièce. Une précédente tentative avec l'ID `-1` et une autre fonction
+   a été rejetée par une erreur de type ; elle ne répond pas au cas positif.
    Les exceptions ne sont pas interceptées : relever le type, le texte et toute la console Cadwork.
    Un appel invalide peut figer ou fermer Cadwork ; en cas d'erreur, ne pas relancer.
    Le cas dimension 0 tente une création et exige une autorisation distincte. Une pièce pourrait

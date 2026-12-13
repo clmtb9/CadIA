@@ -187,10 +187,15 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-09 est préparé mais n'a pas été exécuté dans Cadwork : les deux cas d'erreur sont séparés,
-les exceptions ne sont pas masquées et aucune suppression automatique n'est effectuée. Un appel
-de création peut laisser une pièce non marquée en cas d'erreur. Obtenir l'accord explicite avant
-chaque installation ou activation, et une autorisation distincte avant le cas de création.
+P0-09 est partiel : sur Cadwork 2025 build 533, `get_element_cadwork_guid(-1)` a produit une
+`TypeError` d'arguments incompatibles. Ce résultat ne démontre pas le comportement d'un identifiant
+positif inexistant ; l'utilisateur confirme que Cadwork est resté utilisable. La copie installée a
+été remise en mode inactif. Une variante de lecture de largeur pour un ID positif supposé inexistant
+est préparée dans le dépôt, sans avoir été installée ni exécutée dans Cadwork.
+Le cas dimension 0 n'a pas été exécuté ; les cas d'erreur sont séparés, les exceptions ne sont pas
+masquées et aucune suppression automatique n'est effectuée. Un appel de création peut laisser une
+pièce non marquée en cas d'erreur. Obtenir l'accord explicite avant chaque installation ou activation,
+et une autorisation distincte avant le cas de création.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est clos avec réserves à la
 demande de l'utilisateur : les essais supplémentaires de durée et de fermeture ne seront pas
 effectués à ce stade. Le mode automatique par fichiers pendant une fenêtre active est retenu

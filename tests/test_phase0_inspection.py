@@ -1400,9 +1400,10 @@ def test_p0_08_delete_request_uses_verified_creation(file_create_script, monkeyp
 def p0_09_script(monkeypatch):
     elements = ModuleType("element_controller")
     attributes = ModuleType("attribute_controller")
+    geometry = ModuleType("geometry_controller")
     elements.get_all_identifiable_element_ids = Mock(return_value=[])
     elements.create_rectangular_beam_points = Mock(return_value=10)
-    elements.get_element_cadwork_guid = Mock(return_value="")
+    geometry.get_width = Mock(return_value=0.0)
     elements.delete_elements = Mock()
     attributes.get_user_attribute = Mock(side_effect=["", "cadia:CADIA_TEST:P0-09_ZERO"])
     attributes.set_user_attribute = Mock()
@@ -1410,6 +1411,7 @@ def p0_09_script(monkeypatch):
     cadwork.point_3d = Mock(side_effect=lambda *coordinates: coordinates)
     monkeypatch.setitem(sys.modules, "element_controller", elements)
     monkeypatch.setitem(sys.modules, "attribute_controller", attributes)
+    monkeypatch.setitem(sys.modules, "geometry_controller", geometry)
     monkeypatch.setitem(sys.modules, "cadwork", cadwork)
     script = Path(__file__).resolve().parents[1] / "phase0" / "P0-09" / "P0-09.py"
     main = runpy.run_path(str(script))["main"]
@@ -1435,7 +1437,7 @@ def test_p0_09_blocks_unsafe_setup(p0_09_script, reason):
     else:
         main()
     elements.create_rectangular_beam_points.assert_not_called()
-    elements.get_element_cadwork_guid.assert_not_called()
+    sys.modules["geometry_controller"].get_width.assert_not_called()
     elements.delete_elements.assert_not_called()
 
 
@@ -1447,7 +1449,7 @@ def test_p0_09_zero_dimension_marks_but_never_deletes_created_piece(p0_09_script
     elements.get_all_identifiable_element_ids.side_effect = [[], [10]]
     main()
     elements.create_rectangular_beam_points.assert_called_once()
-    elements.get_element_cadwork_guid.assert_not_called()
+    sys.modules["geometry_controller"].get_width.assert_not_called()
     elements.delete_elements.assert_not_called()
     sys.modules["attribute_controller"].set_user_attribute.assert_called_once_with(
         [10], 2, "cadia:CADIA_TEST:P0-09_ZERO",
@@ -1471,10 +1473,10 @@ def test_p0_09_preserves_errors_and_does_not_run_other_case(p0_09_script, case):
     main.__globals__.update(CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE", CAS=case)
     tested = (
         elements.create_rectangular_beam_points if case == "DIMENSION_ZERO"
-        else elements.get_element_cadwork_guid
+        else sys.modules["geometry_controller"].get_width
     )
     other = (
-        elements.get_element_cadwork_guid if case == "DIMENSION_ZERO"
+        sys.modules["geometry_controller"].get_width if case == "DIMENSION_ZERO"
         else elements.create_rectangular_beam_points
     )
     tested.side_effect = RuntimeError("erreur Cadwork simulée")
@@ -1489,10 +1491,10 @@ def test_p0_09_invalid_id_returns_without_modification(p0_09_script, capsys):
     main, elements = p0_09_script
     main.__globals__.update(CONFIRMATION="FICHIER_TEST_VIDE_ET_SAUVEGARDE", CAS="ID_INEXISTANT")
     main()
-    elements.get_element_cadwork_guid.assert_called_once_with(-1)
+    sys.modules["geometry_controller"].get_width.assert_called_once_with(2147483647)
     elements.create_rectangular_beam_points.assert_not_called()
     elements.delete_elements.assert_not_called()
-    assert "ID inexistant: retour ''" in capsys.readouterr().out
+    assert "ID inexistant: retour 0.0" in capsys.readouterr().out
 
 
 @pytest.fixture

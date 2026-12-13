@@ -3,7 +3,7 @@
 CAS = "AUCUN"
 CONFIRMATION = ""
 REQUIRED_CONFIRMATION = "FICHIER_TEST_VIDE_ET_SAUVEGARDE"
-NONEXISTENT_ELEMENT_ID = -1
+NONEXISTENT_ELEMENT_ID = 2147483647
 
 
 def _with_test_log(title):
@@ -74,7 +74,10 @@ def main():
             print("Marqueur relu :", marker)
         print("Vérifiez aussi visuellement le fichier. Aucune suppression n'a été effectuée.")
     else:
-        result = element_controller.get_element_cadwork_guid(NONEXISTENT_ELEMENT_ID)
+        import geometry_controller
+
+        print("Lecture de la largeur pour l'ID supposé inexistant :", NONEXISTENT_ELEMENT_ID, flush=True)
+        result = geometry_controller.get_width(NONEXISTENT_ELEMENT_ID)
         print("ID inexistant: retour {!r}".format(result))
 
 
