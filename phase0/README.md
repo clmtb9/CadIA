@@ -417,8 +417,8 @@ console n'est utilisée sans documentation et vérification.
     ni lancer de calcul machine, d'export ou d'usinage. Leurs signatures et effets restent non vérifiés.
     Une variante `MODE = "CONNECTEUR"` installée et activée avec accord a chargé le module des axes
     de connecteurs et affiché 51 noms publics sans appeler ses fonctions ; signatures et effets non vérifiés.
-    Une variante `MODE = "ELEMENTS"` est installée et activée avec accord, mais pas encore lancée ; elle
-    vérifie uniquement la présence de 27 noms documentés, sans appeler de fonction.
+    Une variante `MODE = "ELEMENTS"` installée et activée avec accord a affiché les 27 noms candidats
+    comme présents, sans appeler de fonction ; signatures et effets en 2025 restent non vérifiés.
     Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
 12. **P0-12** — Lancer `P0-12\P0-12.py`, puis obtenir les réponses officielles de
     l'éditeur sur les licences, modules, conditions et distribution. Le script ne fournit aucun

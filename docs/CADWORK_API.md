@@ -164,9 +164,9 @@ Ces indications ne sont pas vérifiées en 2025.
 ### Pistes documentaires : coupes, perçages et assemblages
 
 Source : [documentation officielle courante du contrôleur d'éléments](https://docs.cadwork.com/projects/cwapi3dpython/en/latest/documentation/element_controller/).
-Ces noms ont été relevés dans la documentation, sans inspection ciblée ni appel en Cadwork 2025
-build 533. Leur présence, leur caractère appelable, leurs signatures et leurs effets en 2025 sont
-**non vérifiés**. Cette liste par mots-clés n'est pas exhaustive.
+Ces noms ont été relevés dans la documentation, puis observés lors de l'inspection ciblée P0-11
+en Cadwork 2025 build 533, sans appel de fonction. Leur caractère appelable, leurs signatures et
+leurs effets en 2025 sont **non vérifiés**. Cette liste par mots-clés n'est pas exhaustive.
 
 | Candidat dans `element_controller` | Signature de la documentation courante |
 |---|---|
