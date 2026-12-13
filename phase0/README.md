@@ -368,12 +368,13 @@ console n'est utilisée sans documentation et vérification.
    L'utilisateur indique que CI Start peut être ouvert sans document pour choisir l'initialisation
    et le chemin du fichier à créer. L'accès aux contrôleurs de l'API depuis CI Start n'est pas
    établi ; aucun plugin n'a été exécuté sans document, et aucune fonction ne doit être supposée.
-10. **P0-10** — Essai partiel : 100 IDs et marqueurs confirmés, mais erreur lors de la validation
+10. **P0-10** — Clos avec réserve à la demande de l'utilisateur : 100 IDs et marqueurs confirmés,
+    mais erreur lors de la première validation
     des largeurs. Une relecture des 100 mêmes IDs montre 44 écarts infimes par rapport à `100.0` ;
     les valeurs de la première lecture restent inconnues. Une seconde lecture et une recherche par
     marqueur ont été mesurées sur ces 100 IDs ; résultats et réserves dans le rapport. La copie
     installée reste activée : ne pas la relancer ni supprimer les pièces sans diagnostic et accord
-    distinct. Voir le rapport P0-10. La mesure de 1000 éléments distincts reste reportée.
+    distinct. Voir le rapport P0-10. La mesure de 1000 éléments distincts reste non réalisée.
     Pour un nouvel essai éventuel, après autorisation explicite
     pour l'installation, l'activation et la création, utiliser un nouveau fichier de test vide,
     y compris les éléments masqués, avec sauvegarde séparée. Configurer uniquement la copie installée

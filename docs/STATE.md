@@ -205,7 +205,7 @@ Une tentative ultérieure de sauvegarde du fichier de test a affiché une erreur
 avec l'élément de dimension nulle n'est pas établi. Une copie de contrôle d'une sauvegarde `.3db`
 s'est ouverte dans une deuxième fenêtre, sans vérification de son enregistrement. L'utilisateur
 indique ne pas avoir besoin de récupérer cette sauvegarde ; ne pas supprimer les fichiers ou copies.
-P0-10 est partiel : le 13 décembre 2026, 100 IDs de création et 100 marqueurs relus ont été
+P0-10 est clos avec réserve à la demande de l'utilisateur : le 13 décembre 2026, 100 IDs de création et 100 marqueurs relus ont été
 confirmés. Temps cumulé des appels de création : 1 624,913 ms ; temps total incluant contrôles,
 marquages et journalisation : 2 663,269 ms. Le script s'est arrêté après la lecture des largeurs :
 au moins une valeur différait exactement de `100.0`, sans enregistrer les valeurs ni le temps.
@@ -216,8 +216,8 @@ très légèrement différentes ; écart maximal `0.00000000000728 mm`. Ces éca
 sont pas établies. Une nouvelle lecture des 100 IDs distincts a pris `0,125 ms` et une recherche
 exacte de marqueur parmi 100 éléments `0,514 ms`, boucles Python comprises, après une première
 relecture. Ces mesures uniques ne démontrent ni les performances à froid ni leur répétabilité.
-La lecture de 1000 éléments reste reportée ; P0-10 n'est pas clos. L'utilisateur rapporte que Cadwork
-est resté utilisable lors du premier essai.
+La lecture de 1000 éléments distincts reste non mesurée. Cette clôture ne valide pas la Phase 0.
+L'utilisateur rapporte que Cadwork est resté utilisable lors du premier essai.
 Aucune suppression automatique ; les copies installées restent activées. Ne pas relancer P0-10 ni
 supprimer les pièces sans diagnostic et accord distinct. Une variante de lecture seule des
 100 pièces et de recherche de marqueur a été exécutée avec une tolérance d'essai de `0,01 mm`,
