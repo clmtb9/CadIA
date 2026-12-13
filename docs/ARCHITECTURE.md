@@ -61,6 +61,14 @@ facultatif : sans identifiant fourni, la simulation ne demande aucun changement 
 Les identifiants acceptés et les couleurs correspondantes dans Cadwork ne sont pas établis.
 Il n'existe aucune conversion automatique depuis le RGB.
 
+Si l'application de la couleur échoue avec `TypeError` ou `ValueError`, ou si la lecture du
+GUID simulé échoue avec `ValueError` après création, l'API signale une erreur HTTP 500
+`E_SIMULATION_PARTIAL_EXECUTION` et `result_unknown`, avec l'identifiant simulé et la mention
+`SIMULATION`. L'élément simulé n'est pas annulé et l'Engine n'enregistre pas l'exécution non
+confirmée. Il ne faut pas relancer sans réconciliation ; aucun mécanisme automatique de
+réconciliation ou de verrouillage n'est encore fourni. D'autres erreurs inattendues ne sont
+pas converties en ce résultat structuré. Cela ne démontre aucun comportement de Cadwork réel.
+
 Le remplacement de `color_rgb` est incompatible avec la version 1 : la poutre, le plan et
 l'enveloppe portent désormais la version `2.0.0`. Une requête explicitement versionnée 1 ou
 contenant `color_rgb` est rejetée. Pour migrer une requête, retirer le RGB et renseigner

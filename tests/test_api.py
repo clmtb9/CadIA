@@ -1,5 +1,12 @@
+from copy import deepcopy
+
+import pytest
 from fastapi.testclient import TestClient
+
+import cadia_api.main as api
+from cadia_engine.engine import CadIAEngine
 from cadia_api.main import app, engine, fake_cw
+from fake_cadwork.adapter import FakeCadwork
 
 client = TestClient(app)
 
@@ -97,3 +104,95 @@ def test_short_beam_warning_is_returned_on_validation_and_simulated_execution():
     assert execution.status_code == 200
     assert execution.json()["execution_mode"] == "SIMULATION"
     assert execution.json()["warnings"][0]["code"] == "W_SECTION_EXCEEDS_LENGTH"
+
+
+@pytest.fixture
+def isolated_simulation(monkeypatch):
+    simulation_engine = CadIAEngine()
+    simulation = FakeCadwork()
+    monkeypatch.setattr(api, "engine", simulation_engine)
+    monkeypatch.setattr(api, "fake_cw", simulation)
+    return simulation_engine, simulation
+
+
+def test_simulation_refusals_do_not_change_state(isolated_simulation):
+    simulation_engine, simulation = isolated_simulation
+    beam = {"width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1}}
+    validation = client.post("/api/plan/validate", json=beam)
+    assert validation.status_code == 200
+    assert simulation_engine.existing_boxes == []
+    assert simulation.elements == {}
+    created = client.post("/api/execute", json=beam)
+    assert created.status_code == 200
+    assert created.json()["execution_mode"] == "SIMULATION"
+    initial_boxes = list(simulation_engine.existing_boxes)
+    initial_elements = deepcopy(simulation.elements)
+    initial_log = deepcopy(simulation.execution_log)
+
+    overlapping = {**beam, "p1": {"x": 500}, "p2": {"x": 1500}, "p3": {"x": 500, "z": 1}}
+    invalid = {**beam, "width": 0}
+    for candidate, status_code in ((beam, 400), (overlapping, 400), (invalid, 422)):
+        response = client.post("/api/execute", json=candidate)
+        assert response.status_code == status_code
+        assert simulation_engine.existing_boxes == initial_boxes
+        assert simulation.elements == initial_elements
+        assert simulation.execution_log == initial_log
+
+
+def test_simulation_failure_before_creation_does_not_change_state(isolated_simulation, monkeypatch):
+    simulation_engine, simulation = isolated_simulation
+
+    def fail_before_creation(result):
+        raise ValueError("Échec simulé avant création")
+
+    monkeypatch.setattr(simulation, "execute_plan", fail_before_creation)
+    with TestClient(app, raise_server_exceptions=False) as failing_client:
+        response = failing_client.post("/api/execute", json={
+            "width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1},
+        })
+    assert response.status_code == 500
+    assert simulation_engine.existing_boxes == []
+    assert simulation.elements == {}
+    assert simulation.execution_log == []
+
+
+@pytest.mark.parametrize(("failure_step", "failure_type"), [
+    ("color", ValueError), ("color", TypeError), ("guid", ValueError),
+])
+def test_partial_simulation_failure_is_reported_without_recording(
+    isolated_simulation, monkeypatch, failure_step, failure_type,
+):
+    simulation_engine, simulation = isolated_simulation
+    initial = client.post("/api/execute", json={
+        "width": 100, "height": 200,
+        "p1": {"x": -3000}, "p2": {"x": -2000}, "p3": {"x": -3000, "z": 1},
+    })
+    assert initial.status_code == 200
+    initial_boxes = list(simulation_engine.existing_boxes)
+    initial_elements = deepcopy(simulation.elements)
+
+    def fail_after_creation(*args):
+        raise failure_type("Échec simulé après création")
+
+    method = "set_color" if failure_step == "color" else "get_element_cadwork_guid"
+    monkeypatch.setattr(simulation, method, fail_after_creation)
+    with TestClient(app, raise_server_exceptions=False) as failing_client:
+        response = failing_client.post("/api/execute", json={
+            "width": 100, "height": 200, "p1": {}, "p2": {"x": 1000}, "p3": {"z": 1},
+            "color_id": 5,
+        })
+    assert response.status_code == 500
+    detail = response.json()["detail"]
+    assert detail["status"] == "result_unknown"
+    assert detail["error_code"] == "E_SIMULATION_PARTIAL_EXECUTION"
+    assert detail["execution_mode"] == "SIMULATION"
+    assert detail["simulated_element_id"] in simulation.elements
+    assert "ne pas relancer" in detail["message"]
+    assert ("couleur" if failure_step == "color" else "GUID") in detail["message"]
+    assert simulation_engine.existing_boxes == initial_boxes
+    assert len(simulation.elements) == 2
+    assert all(simulation.elements[eid] == element for eid, element in initial_elements.items())
+    partial_element = simulation.elements[detail["simulated_element_id"]]
+    assert partial_element["color_id"] == (None if failure_step == "color" else 5)
+    assert simulation.execution_log[1]["function"] == "create_rectangular_beam_points"
+    assert simulation.execution_log[1]["mode"] == "SIMULATION"

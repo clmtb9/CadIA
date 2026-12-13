@@ -189,6 +189,12 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
   l'authenticité et l'expiration ne sont pas contrôlées.
 - Le schéma JSON exprime également les règles Python sur les résultats et la correspondance entre
   le type d'un message et son contenu. Les types TypeScript ne garantissent pas ces conditions.
+- Le parcours API de simulation a été vérifié pour un succès, des refus de géométrie, collision
+  et doublon, et un échec avant création : ces refus n'ajoutent pas d'élément ni d'état Engine.
+  Après création, certains échecs de couleur ou de lecture du GUID sont signalés en HTTP 500
+  avec `E_SIMULATION_PARTIAL_EXECUTION`, `result_unknown`, l'identifiant simulé et `SIMULATION`.
+  L'élément peut subsister sans être enregistré par l'Engine : ne pas relancer sans réconciliation.
+  Aucun verrouillage ni réconciliation automatique n'est implémenté.
 - Deux propriétés de collision (symétrie et translation commune) sont testées avec
   Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
 - Filtrage géométrique des collisions : `python -m tests.benchmark_collision` mesure trois

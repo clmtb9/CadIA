@@ -5,6 +5,13 @@ from cadia_engine.engine import CadIAEngine
 from contracts.beam import BeamCreateContract
 
 
+class PartialSimulationError(RuntimeError):
+    def __init__(self, element_id: int, step: str) -> None:
+        self.element_id = element_id
+        self.step = step
+        super().__init__(f"SIMULATION : échec après création de l'élément {element_id} ({step})")
+
+
 class FakeCadwork:
     """SIMULATION only: this adapter does not create or inspect real Cadwork elements."""
 
@@ -118,7 +125,10 @@ class FakeCadwork:
                 material=beam.material,
             )
             if beam.color_id is not None:
-                self.set_color([eid], beam.color_id)
+                try:
+                    self.set_color([eid], beam.color_id)
+                except (TypeError, ValueError) as exc:
+                    raise PartialSimulationError(eid, "application de la couleur") from exc
             return eid
         else:
             raise NotImplementedError(f"Action non supportée : {action}")

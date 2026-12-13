@@ -4,7 +4,7 @@ from typing import Optional
 
 from contracts.beam import BeamCreateContract, Point3DModel
 from cadia_engine.engine import CadIAEngine
-from fake_cadwork.adapter import FakeCadwork
+from fake_cadwork.adapter import FakeCadwork, PartialSimulationError
 from cadia_api.auth import get_current_user_id
 
 app = FastAPI(title="CadIA Local API", version="2.0.0")
@@ -70,8 +70,23 @@ def execute_plan(contract: BeamCreateContract, user_id: str = Depends(get_curren
     if result["status"] == "error":
         raise HTTPException(status_code=400, detail=result["message"])
     
-    element_id = fake_cw.execute_plan(result)
-    guid = fake_cw.get_element_cadwork_guid(element_id)
+    try:
+        element_id = fake_cw.execute_plan(result)
+        try:
+            guid = fake_cw.get_element_cadwork_guid(element_id)
+        except ValueError as exc:
+            raise PartialSimulationError(element_id, "lecture du GUID") from exc
+    except PartialSimulationError as exc:
+        raise HTTPException(status_code=500, detail={
+            "status": "result_unknown",
+            "error_code": "E_SIMULATION_PARTIAL_EXECUTION",
+            "execution_mode": "SIMULATION",
+            "simulated_element_id": exc.element_id,
+            "message": (
+                f"Création simulée non confirmée après {exc.step}. "
+                "L'état de l'Engine n'a pas été mis à jour ; ne pas relancer sans réconciliation."
+            ),
+        }) from exc
     engine.record_executed_beam(contract)
     
     return {
