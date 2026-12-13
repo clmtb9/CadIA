@@ -409,8 +409,8 @@ console n'est utilisée sans documentation et vérification.
 11. **P0-11** — Essai partiel : aucun candidat affiché parmi les contrôleurs déjà chargés filtrés
     par mots-clés. Ce résultat ne prouve pas l'absence de fonction. La documentation officielle
     courante décrit des fonctions candidates, non vérifiées en Cadwork 2025 ; voir le rapport et
-    l'inventaire API. Une variante `MODE = "ENDTYPE"` est préparée, ni installée ni testée dans
-    Cadwork : après accords d'installation et d'activation, elle tente de charger le module
+    l'inventaire API. Une variante `MODE = "ENDTYPE"` est installée et activée avec accord, mais pas
+    encore testée dans Cadwork : elle tente de charger le module
     `endtype_controller` et liste tous ses noms publics sans appeler ses fonctions. L'import d'un
     module natif peut échouer ou bloquer Cadwork ; une liste de noms ne vérifie pas leur comportement.
     Ne cliquer/appeler aucune fonction d'assemblage ou d'usinage.
