@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from contracts.beam import BeamCreateContract, Point3DModel
 from contracts.generate import generate
-from contracts.plan import Message, Operation, OperationResult, Plan
+from contracts.plan import Approval, Message, Operation, OperationResult, Plan
 
 
 def test_beam_contract_valid():
@@ -73,6 +73,30 @@ def test_plan_requires_one_supported_operation():
         Plan(plan_id="plan1", project_id="project1", operations=[operation, operation])
     with pytest.raises(ValidationError):
         Operation.model_validate({**operation.model_dump(), "operation": "delete_elements"})
+
+
+def test_approved_plan_requires_hash_and_nonempty_approval():
+    beam = BeamCreateContract(width=100, height=200, p1=Point3DModel(),
+                              p2=Point3DModel(x=1000), p3=Point3DModel(z=1))
+    operation = Operation(operation_id="op", idempotency_key="p:op", parameters=beam)
+    approval = Approval(approved_by="user", approved_at=datetime.now(timezone.utc),
+                        expires_at=datetime.now(timezone.utc), signature="signature")
+    base = {"plan_id": "p", "project_id": "project", "operations": [operation], "status": "approved"}
+    for changes in ({}, {"plan_hash": "hash"}, {"approval": approval},
+                    {"plan_hash": " ", "approval": approval},
+                    {"plan_hash": "hash", "approval": approval.model_copy(update={"signature": ""})}):
+        with pytest.raises(ValidationError):
+            Plan.model_validate({**base, **changes})
+    approved = Plan.model_validate({**base, "plan_hash": "hash", "approval": approval})
+    assert approved.status == "approved"
+    with pytest.raises(ValidationError):
+        approved.approval = None
+    with pytest.raises(ValidationError):
+        approval.signature = ""
+    draft = Plan.model_validate({**base, "status": "draft"})
+    with pytest.raises(ValidationError):
+        draft.status = "approved"
+    assert draft.status == "draft"
 
 
 def test_generated_contracts_are_up_to_date():

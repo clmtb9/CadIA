@@ -182,15 +182,21 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - Consolidation géométrique : la comparaison des doublons tient compte de la longueur des
   axes ; des tests couvrent les poutres longues presque parallèles et les collisions
   inclinées/verticales dans les deux sens.
+- Une section supérieure à la longueur produit l'avertissement non bloquant
+  `W_SECTION_EXCEEDS_LENGTH` en validation, exécution et journal de simulation.
+- Un plan Python déclaré `approved` exige un hash, un signataire et une signature renseignés.
+  Leur authenticité et leur expiration ne sont pas contrôlées ; cette règle de présence
+  n'est pas exprimée dans le schéma JSON généré.
+- Deux propriétés de collision (symétrie et translation commune) sont testées avec
+  Hypothesis, dépendance de test déclarée dans `requirements-test.txt`.
 - Le contrat de simulation utilise `color_id` entier facultatif au lieu de `color_rgb`.
   Le protocole, le plan et la poutre sont en version `2.0.0` : l'ancien RGB et les versions 1
   explicites sont rejetés, sans conversion automatique. Aucun changement de couleur n'est
   simulé si l'identifiant est absent ; la palette et les valeurs valides de Cadwork restent inconnues.
 - Les champs de hash et d'approbation sont des données de contrat, sans signature ni contrôle
   d'expiration ou d'empreinte ; aucune exécution Cadwork réelle n'est autorisée par ces champs.
-- Vérification locale en cours de Phase 1 : `python -m pytest tests` a donné 198 réussites,
-  4 tests ignorés et un avertissement tiers ; Ruff et mypy réussissent. Les tests de l'adaptateur
-  réel utilisent des modules simulés. Le compilateur TypeScript n'est pas installé localement.
+- Les tests de l'adaptateur réel utilisent des modules simulés. Le compilateur TypeScript
+  n'est pas installé localement.
 
 ### Non réalisé / en attente
 
@@ -199,8 +205,8 @@ ne sont pas validées. Les résultats des essais réalisés par l'utilisateur so
 - La persistance du marquage `CADIA_TEST` a été observée sur les trois barres P0-04 dans cet essai;
   la couleur temporaire des autres scripts n'est pas un substitut persistant.
 - Les cinq extraits de Phase 0 ne sont pas un rejeu testé et ne suffisent pas à démontrer
-  la fidélité de `FakeCadwork`. Tests de contrat sur Cadwork réel, tests Hypothesis, détection
-  des assemblages intentionnels et autres validations complètes restent non réalisés.
+  la fidélité de `FakeCadwork`. Tests de contrat sur Cadwork réel, couverture complète des
+  cas géométriques, détection des assemblages intentionnels et autres validations restent à faire.
 - L'idempotence, les signatures et le contrôle du hash, de l'expiration et de l'empreinte ne
   sont pas implémentés ; les types TypeScript générés ne sont pas compilés localement.
 

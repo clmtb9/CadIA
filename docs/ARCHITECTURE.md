@@ -46,6 +46,9 @@ inférieure ou égale à `0,01 mm` est refusée.
 Pour détecter un doublon, les demi-axes correspondants sont comparés en longueur et en
 orientation avec un écart maximal de `0,005 mm` à leur extrémité ; leurs centres doivent
 être distants d'au plus `0,01 mm`. Ce test reste une approximation géométrique de projet.
+Lorsque la largeur ou la hauteur dépasse la longueur, l'Engine émet l'avertissement
+`W_SECTION_EXCEEDS_LENGTH` sans bloquer la simulation. Il est renvoyé par les points
+de validation et d'exécution de l'API et enregistré dans le journal de `FakeCadwork`.
 
 La validation ne modifie pas l'état mémorisé. `FakeCadwork` refuse les géométries invalides
 et les collisions dans son état simulé ; ses identifiants, matériaux, couleurs et résultats
@@ -65,3 +68,7 @@ l'authentification, la signature ni la vérification d'approbation, de hash ou d
 Ces protections et le raccordement réel restent hors de cette simulation. Les schémas JSON
 et types TypeScript se régénèrent avec `python -m contracts.generate` ; les tests vérifient
 qu'ils correspondent aux modèles Python.
+Le modèle Python refuse un statut `approved` sans hash, signataire et signature renseignés ;
+le plan et son approbation ne peuvent pas être réaffectés directement. Ce contrôle vérifie
+uniquement la présence des données, pas leur validité ni leur expiration ; il n'est pas
+exprimé par le schéma JSON généré et ne remplace pas les contrôles métier et de sécurité.

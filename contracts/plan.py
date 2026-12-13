@@ -11,6 +11,8 @@ class ContractModel(BaseModel):
 
 
 class Approval(ContractModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
     approved_by: str
     approved_at: datetime
     expires_at: datetime
@@ -27,6 +29,8 @@ class Operation(ContractModel):
 
 
 class Plan(ContractModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
     schema_version: Literal["2.0.0"] = "2.0.0"
     plan_id: str = Field(min_length=1)
     plan_hash: Optional[str] = None
@@ -36,6 +40,14 @@ class Plan(ContractModel):
     operations: list[Operation] = Field(min_length=1, max_length=1)
     status: Literal["draft", "validated", "approved", "executed", "failed"] = "draft"
     approval: Optional[Approval] = None
+
+    @model_validator(mode="after")
+    def validate_approved_plan(self) -> "Plan":
+        if self.status == "approved":
+            if (not self.plan_hash or not self.plan_hash.strip() or self.approval is None
+                    or not self.approval.approved_by.strip() or not self.approval.signature.strip()):
+                raise ValueError("Un plan approuvé exige un hash et une approbation renseignés")
+        return self
 
 
 class OperationResult(ContractModel):

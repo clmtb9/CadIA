@@ -83,3 +83,17 @@ def test_old_rgb_contract_is_rejected_without_simulated_creation():
     })
     assert response.status_code == 422
     assert len(fake_cw.elements) == initial_count
+
+
+def test_short_beam_warning_is_returned_on_validation_and_simulated_execution():
+    payload = {
+        "width": 200, "height": 400,
+        "p1": {"x": 50000}, "p2": {"x": 50001}, "p3": {"x": 50000, "z": 1},
+    }
+    validation = client.post("/api/plan/validate", json=payload)
+    assert validation.status_code == 200
+    assert validation.json()["engine_result"]["warnings"][0]["code"] == "W_SECTION_EXCEEDS_LENGTH"
+    execution = client.post("/api/execute", json=payload)
+    assert execution.status_code == 200
+    assert execution.json()["execution_mode"] == "SIMULATION"
+    assert execution.json()["warnings"][0]["code"] == "W_SECTION_EXCEEDS_LENGTH"

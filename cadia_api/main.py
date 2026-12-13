@@ -80,5 +80,6 @@ def execute_plan(contract: BeamCreateContract, user_id: str = Depends(get_curren
         "user_id": user_id,
         "element_id": element_id,
         "cadwork_guid": guid,
+        "warnings": result["warnings"],
         "execution_log": fake_cw.execution_log[-1]
     }

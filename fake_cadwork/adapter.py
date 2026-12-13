@@ -61,6 +61,7 @@ class FakeCadwork:
             "function": "create_rectangular_beam_points",
             "element_id": element_id,
             "guid": guid,
+            "warnings": validation["warnings"],
             "args": {"width": width, "height": height, "p1": p1, "p2": p2, "p3": p3,
                      "material": beam.material}
         })

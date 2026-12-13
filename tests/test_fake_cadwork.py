@@ -86,3 +86,14 @@ def test_simulation_no_color_and_zero_color_id():
     second = fake.execute_plan(engine.validate_beam(color_zero))
     assert fake.elements[second]["color_id"] == 0
     assert fake.execution_log[-1]["color_id"] == 0
+
+
+def test_short_beam_warning_is_recorded_in_simulation():
+    fake = FakeCadwork()
+    element_id = fake.create_rectangular_beam_points(
+        200, 400, {"x": 0, "y": 0, "z": 0}, {"x": 1, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+    )
+    assert element_id in fake.elements
+    assert fake.execution_log[-1]["mode"] == "SIMULATION"
+    assert fake.execution_log[-1]["warnings"][0]["code"] == "W_SECTION_EXCEEDS_LENGTH"

@@ -1,6 +1,7 @@
 from contracts.beam import BeamCreateContract, Point3DModel
 from cadia_engine.engine import CadIAEngine
 from contracts.plan import Operation, Plan
+from hypothesis import given, settings, strategies as st
 
 
 def test_engine_create_and_collision():
@@ -54,6 +55,59 @@ def test_collision_threshold_and_contact():
         assert engine.validate_beam(candidate)["status"] == "success"
     candidate = beam({"y": 99.49}, {"x": 1000, "y": 99.49}, {"y": 99.49, "z": 1})
     assert engine.validate_beam(candidate)["status"] == "error"
+
+
+def test_short_beam_warns_without_blocking():
+    engine = CadIAEngine()
+    short = beam({}, {"x": 1}, {"z": 1}, width=200, height=400)
+    result = engine.validate_beam(short)
+    assert result["status"] == "success"
+    assert result["warnings"][0]["code"] == "W_SECTION_EXCEEDS_LENGTH"
+    assert result["warnings"][0]["severity"] == "warning"
+    same_length = beam({}, {"x": 400}, {"z": 1}, width=200, height=400)
+    assert engine.validate_beam(same_length)["warnings"] == []
+
+
+@settings(database=None, deadline=None)
+@given(angle=st.integers(min_value=-360, max_value=360),
+       offset_x=st.integers(min_value=-1000, max_value=1000),
+       offset_y=st.integers(min_value=-1000, max_value=1000))
+def test_collision_is_symmetric_under_rotation_and_translation(angle, offset_x, offset_y):
+    import math
+
+    engine = CadIAEngine()
+    theta = math.radians(angle)
+    x, y = 1000 * math.cos(theta), 1000 * math.sin(theta)
+    first = beam({}, {"x": 1000}, {"z": 1})
+    second = beam({"x": offset_x, "y": offset_y},
+                  {"x": offset_x + x, "y": offset_y + y},
+                  {"x": offset_x, "y": offset_y, "z": 1})
+    a = engine.compute_beam_box(first)
+    b = engine.compute_beam_box(second)
+    assert a.intersects(b) == b.intersects(a)
+
+
+@settings(database=None, deadline=None)
+@given(offset_x=st.integers(min_value=-1100, max_value=1100),
+       offset_y=st.integers(min_value=-250, max_value=250),
+       shift_x=st.integers(min_value=-10000, max_value=10000),
+       shift_y=st.integers(min_value=-10000, max_value=10000))
+def test_collision_is_unchanged_by_common_translation(offset_x, offset_y, shift_x, shift_y):
+    engine = CadIAEngine()
+    first = beam({}, {"x": 1000}, {"z": 1})
+    second = beam({"x": offset_x, "y": offset_y},
+                  {"x": offset_x + 1000, "y": offset_y},
+                  {"x": offset_x, "y": offset_y, "z": 1})
+    translated_first = beam({"x": shift_x, "y": shift_y},
+                            {"x": shift_x + 1000, "y": shift_y},
+                            {"x": shift_x, "y": shift_y, "z": 1})
+    translated_second = beam({"x": offset_x + shift_x, "y": offset_y + shift_y},
+                             {"x": offset_x + shift_x + 1000, "y": offset_y + shift_y},
+                             {"x": offset_x + shift_x, "y": offset_y + shift_y, "z": 1})
+    assert engine.compute_beam_box(first).intersects(engine.compute_beam_box(second)) == (
+        engine.compute_beam_box(translated_first).intersects(
+            engine.compute_beam_box(translated_second))
+    )
 
 
 def test_oriented_boxes_do_not_confuse_aabb_overlap_with_collision():

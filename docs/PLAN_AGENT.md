@@ -60,11 +60,13 @@ Scripts fournis à l'utilisateur, exécutés par lui sur un fichier Cadwork 2025
 - [x] Unifier le contrat de couleur (`color_id` entier facultatif) en simulation ; version
   majeure 2, sans conversion RGB ni garantie sur la palette réelle.
 - [ ] `FakeCadwork` rejoue les enregistrements réels de Phase 0 (erreurs et lenteurs comprises) ; tests de contrat exécutables contre `FakeCadwork` et le vrai Cadwork.
-- [ ] Tests à base de propriétés (Hypothesis) et cas limites (annexe E).
+- [ ] Tests à base de propriétés et cas limites (annexe E) : deux propriétés géométriques
+  sont couvertes par Hypothesis ; les autres cas et performances restent à examiner.
 - Implémenté en simulation : validation des géométries finies, OBB et contact à 0,5 mm,
   doublons, limites explicites, plan à une poutre et tests ciblés, y compris orientations
-  proches et collision inclinée/verticale. Les champs d'approbation et de hash ne
-  constituent pas encore des protections opérationnelles.
+  proches et collision inclinée/verticale. Une section dépassant la longueur produit un
+  avertissement non bloquant. Les champs d'approbation et de hash ne constituent pas encore
+  des protections opérationnelles.
 - **Critère** : un plan « une poutre » validé et exécuté sur `FakeCadwork` ; 0 plan invalide transmis.
 
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web

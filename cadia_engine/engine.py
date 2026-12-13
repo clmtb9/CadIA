@@ -97,10 +97,18 @@ class CadIAEngine:
                 "error_code": "E_VALIDATION_FAILED",
                 "message": "Collision détectée avec une poutre existante.",
             }
+        warnings = []
+        if max(contract.width, contract.height) > 2 * box.half_lengths[0]:
+            warnings.append({
+                "code": "W_SECTION_EXCEEDS_LENGTH",
+                "severity": "warning",
+                "message": "La largeur ou la hauteur dépasse la longueur de la poutre.",
+            })
         return {
             "status": "success",
             "action": "create_rectangular_beam_points",
             "parameters": contract.model_dump(exclude={"schema_version"}),
+            "warnings": warnings,
         }
 
     def validate_plan(self, plan: Plan) -> Dict[str, Any]:
