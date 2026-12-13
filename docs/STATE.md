@@ -187,9 +187,9 @@ et leurs résultats consignés dans `phase0/rapports/`.
 Poursuivre les essais Phase 0 sans répéter les mesures sur X et Z de la variante `ORIENTATION`,
 conformément à la demande de l'utilisateur. Distinguer sa confirmation des dimensions et
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
-P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 : le parcours manuel complet et
-une lecture automatique pendant une fenêtre active sont démontrés chacun une fois. La sûreté
-générale des contrôleurs dans cette boucle ou depuis un autre fil, la réception après fin du plugin
+P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 : le parcours manuel complet,
+une lecture automatique et trois lectures successives pendant une fenêtre active sont démontrés.
+La sûreté générale des contrôleurs dans cette boucle ou depuis un autre fil, la réception après fin du plugin
 et les latences représentatives restent non vérifiées. Le transport définitif n'est pas décidé.
 L'utilisateur souhaite poursuivre P0-08 en donnant la priorité à l'automatique. Les fichiers Tk
 sont présents dans le programme installé et la documentation Python courante montre une boucle Tk,
@@ -208,8 +208,11 @@ Python que le plugin; l'utilisateur confirme les dimensions et la rotation de la
 Le temps externe observé est `312,0 ms` pour un essai; la fenêtre s'est fermée après `8,031 s`.
 La sûreté générale des contrôleurs dans ce contexte n'est pas établie. La copie installée est
 revenue en mode `LOCAL`, dossier vidé et identique au dépôt.
-Un essai de trois lectures automatiques successives pendant une fenêtre unique est préparé; il n'a
-pas été installé ni testé dans Cadwork et exige un accord explicite avant installation et activation.
+Un essai a effectué trois lectures automatiques successives dans la même fenêtre, avec des temps
+externes de `203,0`, `203,0` et `219,0 ms`. L'utilisateur confirme les dimensions et la rotation
+de la vue après les lectures; la fenêtre s'est fermée après `15,0 s`. La copie installée est revenue
+en mode `LOCAL`, dossier vidé et identique au dépôt. Le comportement pendant une interaction ou
+sur une durée plus longue reste inconnu.
 Poursuivre P0-08 sans contacter directement le support, selon la préférence de l'utilisateur :
 un diagnostic de fil à étapes et observation externe a vu le démarrage, mais aucune étape après
 1, 3 ou 6 secondes durant 10 secondes d'observation; la cause est inconnue. L'utilisateur
