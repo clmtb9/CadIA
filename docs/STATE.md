@@ -141,10 +141,12 @@ et leurs résultats consignés dans `phase0/rapports/`.
   d'attente du lancement manuel n'est pas compris. Un autre processus externe a vérifié la réponse
   et son identifiant. Aucun contrôleur Cadwork, fil séparé ni transport automatique n'a été testé.
   La copie installée a été remise en mode `LOCAL` et vérifiée identique au dépôt par empreinte.
-- P0-08, suite autorisée : variante `FICHIER_LECTURE` préparée pour lire l'identifiant et les
-  dimensions d'une seule pièce sélectionnée, sans modifier le modèle. La copie installée est
-  temporairement activée pour un dossier de demande unique; l'essai réel et la vérification externe
-  restent à faire. Après l'essai, remettre la copie installée aux valeurs du dépôt.
+- P0-08, variante `FICHIER_LECTURE` du 13/12/2026 : après demande préparée par un processus
+  externe et lancement manuel dans Cadwork, la sortie rapporte l'ID `414771525` et les dimensions
+  `100 × 200 × 2150 mm`; un autre processus externe a vérifié la réponse. La capture des propriétés
+  montre les mêmes dimensions réelles, sans afficher l'ID. La réactivité pendant cet essai n'a pas
+  été précisée. Aucun fil séparé ni transport automatique n'a été testé. La copie installée a été
+  remise en mode `LOCAL` et vérifiée identique au dépôt par empreinte.
   La première tentative d'installation a échoué avec une erreur de périphérique; la copie précédente
   était intacte et Windows indiquait ensuite `Healthy` et `OK`. Une nouvelle tentative a réussi;
   la cause de la première erreur n'est pas connue.
@@ -173,7 +175,7 @@ conformément à la demande de l'utilisateur. Distinguer sa confirmation des dim
 orientations de X et Z de l'absence de mesures détaillées dans le bilan P0-04.
 P0-06 reste partiel et P0-07 est concluant pour une pièce. P0-08 est partiel : examiner des modes
 de communication non bloquants et les contrôles d'interaction avec Cadwork avant toute décision de transport.
-Attendre le lancement manuel de l'essai `FICHIER_LECTURE`, puis vérifier sa réponse externe et
-comparer les dimensions aux propriétés Cadwork. Ne pas relancer en cas d'erreur.
+Demander si Cadwork est resté réactif pendant l'essai `FICHIER_LECTURE`. Proposer la suite et
+attendre l'accord explicite avant toute installation ou activation.
 Aucun code de Phase 1 ni plugin définitif ne doit être écrit avant l'examen des essais et le feu
 vert de l'utilisateur.
