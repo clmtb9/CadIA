@@ -19,6 +19,8 @@ Dernière mise à jour : 14/12/2026.
 - P3-02 réel confirmé en lecture seule : le fichier de demande a été traité dans Cadwork 2025
   build 533 et une réponse JSON a été écrite avec l'ID identifiable `414771525`.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.
+- P3-03 réel confirmé en création/relecture unique : ID `414782845`, IDs identifiables
+  `[414782845]`, dimensions `200 × 400 × 3000 mm`, P1 nul. Aucun marquage ni nettoyage.
 
 ### Premier résultat réel P3-01
 
