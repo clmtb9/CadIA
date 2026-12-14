@@ -79,6 +79,12 @@ function App() {
   const [message, setMessage] = useState("Crée une poutre de 8 mètres, section 200 × 400");
   const [reply, setReply] = useState<ChatResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [planId, setPlanId] = useState<string | null>(null);
+  const [planStatus, setPlanStatus] = useState("draft");
+  const [width, setWidth] = useState(200);
+  const [height, setHeight] = useState(400);
+  const [length, setLength] = useState(8000);
 
   async function send() {
     setBusy(true);
@@ -89,7 +95,14 @@ function App() {
         body: JSON.stringify({ message }),
       });
       if (!response.ok) throw new Error(`Erreur API ${response.status}`);
-      setReply(await response.json());
+      const data = (await response.json()) as ChatResponse;
+      setReply(data);
+      if (data.proposed_plan) {
+        setWidth(data.proposed_plan.width);
+        setHeight(data.proposed_plan.height);
+        setLength(data.proposed_plan.p2.x - data.proposed_plan.p1.x);
+        setPlanStatus(data.plan_status);
+      }
     } catch (error) {
       setReply({
         intent: "ai_unavailable",
@@ -102,6 +115,69 @@ function App() {
       setBusy(false);
     }
   }
+
+    async function ensureProject() {
+      if (projectId) return projectId;
+      const response = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Projet local", units: "mm" }),
+      });
+      if (!response.ok) throw new Error("Création du projet impossible");
+      const project = await response.json();
+      setProjectId(project.id);
+      return project.id as string;
+    }
+
+    async function createPlan() {
+      if (!reply?.proposed_plan) return;
+      const id = await ensureProject();
+      const beam = {
+        ...reply.proposed_plan,
+        width,
+        height,
+        p2: { x: length, y: 0, z: 0 },
+      };
+      const response = await fetch("/api/plans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_id: id, beam }),
+      });
+      if (!response.ok) throw new Error("Validation du plan impossible");
+      const plan = await response.json();
+      setPlanId(plan.id);
+      setPlanStatus(plan.plan_status);
+    }
+
+    async function modifyPlan() {
+      if (!planId || !reply?.proposed_plan) return;
+      const beam = {
+        ...reply.proposed_plan,
+        width,
+        height,
+        p2: { x: length, y: 0, z: 0 },
+      };
+      const response = await fetch(`/api/plans/${planId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(beam),
+      });
+      if (!response.ok) throw new Error("Modification du plan impossible");
+      const plan = await response.json();
+      setPlanStatus(plan.plan_status);
+    }
+
+    async function approvePlan() {
+      if (!planId) return;
+      const response = await fetch(`/api/plans/${planId}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved_by: "Utilisateur local", signature: "SIMULATION_LOCAL" }),
+      });
+      if (!response.ok) throw new Error("Approbation locale impossible");
+      const plan = await response.json();
+      setPlanStatus(plan.plan_status);
+    }
 
   return (
     <main>
@@ -119,11 +195,21 @@ function App() {
             )}
             <div className={`status ${reply.plan_status}`}>{reply.plan_status}</div>
             {reply.proposed_plan && (
-              <dl>
-                <dt>Section</dt><dd>{reply.proposed_plan.width} × {reply.proposed_plan.height} mm</dd>
-                <dt>Début</dt><dd>{reply.proposed_plan.p1.x}, {reply.proposed_plan.p1.y}, {reply.proposed_plan.p1.z}</dd>
-                <dt>Fin</dt><dd>{reply.proposed_plan.p2.x}, {reply.proposed_plan.p2.y}, {reply.proposed_plan.p2.z}</dd>
-              </dl>
+              <>
+                <div className="parameters">
+                  <label>Largeur mm<input type="number" value={width} onChange={(event) => setWidth(Number(event.target.value))} /></label>
+                  <label>Hauteur mm<input type="number" value={height} onChange={(event) => setHeight(Number(event.target.value))} /></label>
+                  <label>Longueur mm<input type="number" value={length} onChange={(event) => setLength(Number(event.target.value))} /></label>
+                </div>
+                <button onClick={createPlan}>Créer le plan local</button>
+                {planId && <button onClick={modifyPlan}>Revalider la modification</button>}
+                {planId && <button onClick={approvePlan}>Approuver en simulation</button>}
+                <dl>
+                  <dt>Statut plan</dt><dd>{planStatus}</dd>
+                  <dt>Début</dt><dd>{reply.proposed_plan.p1.x}, {reply.proposed_plan.p1.y}, {reply.proposed_plan.p1.z}</dd>
+                  <dt>Fin</dt><dd>{length}, {reply.proposed_plan.p2.y}, {reply.proposed_plan.p2.z}</dd>
+                </dl>
+              </>
             )}
           </section>
         )}

@@ -58,3 +58,15 @@ def test_phase2_eval_request(message_text, valid):
         assert result.proposed_plan is not None
     else:
         assert result.plan_status in ("needs_clarification", "invalid")
+
+
+def test_phase2_eval_threshold():
+    core = CadIACore(DeterministicProvider(), CadIAEngine())
+    conforming = 0
+    for message_text, valid in CASES:
+        result = core.propose(CoreRequest(message=message_text))
+        if valid:
+            conforming += int(result.proposed_plan is not None)
+        else:
+            conforming += int(result.plan_status in ("needs_clarification", "invalid"))
+    assert conforming / len(CASES) >= 0.90

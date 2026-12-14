@@ -39,8 +39,6 @@ def upgrade() -> None:
     )
     op.create_index("ix_conversations_project_id", "conversations", ["project_id"])
     op.create_index("ix_conversations_user_id", "conversations", ["user_id"])
-
-
 def downgrade() -> None:
     op.drop_index("ix_conversations_user_id", table_name="conversations")
     op.drop_index("ix_conversations_project_id", table_name="conversations")

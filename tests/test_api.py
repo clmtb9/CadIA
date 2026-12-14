@@ -14,7 +14,7 @@ client = TestClient(app)
 def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "phase": "squelette de démonstration"}
+    assert response.json() == {"status": "ok", "phase": "phase 2", "execution_mode": "SIMULATION"}
 
 
 def test_project_and_conversation_persistence():
@@ -31,6 +31,50 @@ def test_project_and_conversation_persistence():
     projects = client.get("/api/projects")
     assert projects.status_code == 200
     assert any(item["id"] == project_id for item in projects.json())
+
+
+def test_plan_modify_approve_and_conversation_persistence():
+    project = client.post("/api/projects", json={"name": "Plan test", "units": "mm"})
+    project_id = project.json()["id"]
+    conversation = client.post(
+        f"/api/projects/{project_id}/conversations",
+        json={"title": "Conversation test"},
+    )
+    conversation_id = conversation.json()["id"]
+    beam = {
+        "width": 200,
+        "height": 400,
+        "p1": {"x": 0, "y": 0, "z": 0},
+        "p2": {"x": 8000, "y": 0, "z": 0},
+        "p3": {"x": 0, "y": 200, "z": 0},
+        "material": "C24",
+    }
+    created = client.post("/api/plans", json={"project_id": project_id, "beam": beam})
+    assert created.status_code == 200
+    plan_id = created.json()["id"]
+    original_hash = created.json()["plan_hash"]
+
+    modified = client.put(f"/api/plans/{plan_id}", json={**beam, "width": 180})
+    assert modified.status_code == 200
+    assert modified.json()["plan_hash"] != original_hash
+
+    approved = client.post(
+        f"/api/plans/{plan_id}/approve",
+        json={"approved_by": "Utilisateur local"},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["plan_status"] == "approved"
+
+    added = client.post(
+        f"/api/projects/{project_id}/conversations/{conversation_id}/messages",
+        json={"role": "user", "content": "Crée une poutre"},
+    )
+    assert added.status_code == 200
+    read = client.get(
+        f"/api/projects/{project_id}/conversations/{conversation_id}/messages"
+    )
+    assert read.status_code == 200
+    assert read.json()["messages"][0]["content"] == "Crée une poutre"
 
 
 def test_chat_endpoint_beam_request():

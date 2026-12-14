@@ -4,6 +4,14 @@ Dernière mise à jour : 13/12/2026.
 
 ## Phase actuelle : Phase 2 autorisée
 
+### Clôture proposée au 14/12/2026
+
+- Phase 2 close avec réserves sur les services externes.
+- Le parcours nominal est disponible en local : demande, plan, modification, validation,
+  approbation locale et aperçu 3D, tous explicitement en **SIMULATION**.
+- Le jeu d'évaluation contient 40 cas distincts et vérifie automatiquement le seuil de 90 %.
+- Gemini réel, Playwright E2E, quotas/budgets et streaming réseau restent non vérifiés.
+
 ### Avancement au 14/12/2026
 
 - CadIA Core existe avec une interface fournisseur, un fournisseur déterministe testable et un

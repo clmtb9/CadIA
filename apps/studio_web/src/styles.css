@@ -65,6 +65,17 @@ button:disabled { opacity: 0.55; cursor: wait; }
 .reply p { line-height: 1.5; }
 .reply h3 { font-size: 14px; }
 .reply ul { padding-left: 18px; }
+.parameters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.parameters label { font-size: 12px; }
+.parameters input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid #3f3f46;
+  border-radius: 6px;
+  background: #09090b;
+  color: #fafafa;
+}
 .status { margin: 12px 0; text-transform: uppercase; font-size: 12px; color: #facc15; }
 .status.validated { color: #4ade80; }
 dl { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; font-size: 13px; }
