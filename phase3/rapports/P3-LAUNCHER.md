@@ -10,6 +10,7 @@
 
 - Le lanceur a été lancé une fois dans Cadwork.
 - Cadwork a crashé; aucune fenêtre `CadIA - Lanceur de tests` n'a été observée.
+- La copie installée a ensuite été remplacée par une barrière inactive.
 - Aucun script P0/P3 n'a été lancé depuis une fenêtre.
 - Cadwork a été rouvert; aucune sauvegarde exacte ni message de crash n'a été transmis.
 - La copie P3-LAUNCHER n'est pas considérée comme sûre à relancer.
