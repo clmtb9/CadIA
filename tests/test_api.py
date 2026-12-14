@@ -31,7 +31,7 @@ def deterministic_core_for_api_tests(monkeypatch):
 def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "phase": "phase 2", "execution_mode": "SIMULATION"}
+    assert response.json() == {"status": "ok", "phase": "phase 3 - protocole local", "execution_mode": "SIMULATION"}
 
 
 def test_project_and_conversation_persistence():

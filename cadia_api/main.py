@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 
@@ -92,6 +93,19 @@ class ConversationMessage(BaseModel):
     content: str
 
 
+class LinkPairRequest(BaseModel):
+    device_id: str
+
+
+class LinkHelloRequest(BaseModel):
+    protocol_version: str
+    link_version: str
+    cadwork_version: str
+    embedded_python: str
+    device_id: str | None
+    capabilities: list[str]
+
+
 class UsageResponse(BaseModel):
     period_start: str
     request_count: int
@@ -105,6 +119,9 @@ class UsageResponse(BaseModel):
 
 
 init_db()
+
+LINK_TOKENS: dict[str, str] = {}
+LINK_HELLO: dict[str, dict[str, object]] = {}
 
 
 def _env_int(name: str, default: int) -> int:
@@ -583,7 +600,68 @@ def read_conversation_messages(
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "phase": "phase 2", "execution_mode": "SIMULATION"}
+    return {"status": "ok", "phase": "phase 3 - protocole local", "execution_mode": "SIMULATION"}
+
+
+@app.post("/api/link/pair")
+def pair_link(payload: LinkPairRequest):
+    device_id = "".join(
+        character for character in payload.device_id.strip()
+        if character.isalnum() or character in "-_"
+    )[:128]
+    if not device_id:
+        raise HTTPException(status_code=422, detail={
+            "error_code": "E_LINK_NOT_PAIRED",
+            "message": "Identifiant d'appareil invalide.",
+        })
+    token = secrets.token_urlsafe(32)
+    LINK_TOKENS[token] = device_id
+    return {
+        "status": "paired",
+        "device_id": device_id,
+        "link_token": token,
+        "execution_mode": "SIMULATION",
+    }
+
+
+@app.post("/api/link/hello")
+def link_hello(
+    payload: LinkHelloRequest,
+    x_cadia_link_token: str | None = Header(None),
+):
+    if not x_cadia_link_token or x_cadia_link_token not in LINK_TOKENS:
+        raise HTTPException(status_code=401, detail={
+            "error_code": "E_LINK_NOT_PAIRED",
+            "message": "Jeton Link manquant ou invalide.",
+        })
+    device_id = LINK_TOKENS[x_cadia_link_token]
+    if payload.device_id is not None and payload.device_id != device_id:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_LINK_NOT_PAIRED",
+            "message": "L'appareil déclaré ne correspond pas au jeton appairé.",
+        })
+    if payload.protocol_version != "3.0.0":
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLUGIN_PROTOCOL_MISMATCH",
+            "message": "Version du protocole Link/Plugin incompatible.",
+        })
+    capabilities = sorted(set(payload.capabilities))
+    LINK_HELLO[device_id] = {
+        "protocol_version": payload.protocol_version,
+        "link_version": payload.link_version,
+        "cadwork_version": payload.cadwork_version,
+        "embedded_python": payload.embedded_python,
+        "capabilities": capabilities,
+    }
+    return {
+        "status": "connected",
+        "device_id": device_id,
+        "accepted_protocol": "3.0.0",
+        "accepted_capabilities": capabilities,
+        "execution_mode": "SIMULATION",
+    }
+
+
 
 
 @app.get("/api/usage")

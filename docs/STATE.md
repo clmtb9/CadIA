@@ -2,7 +2,16 @@
 
 Dernière mise à jour : 14/12/2026.
 
-## Phase actuelle : Phase 2 close avec réserves ; Phase 3 autorisée
+## Phase actuelle : Phase 2 close avec réserves ; Phase 3 démarrée
+
+### Phase 3 — protocole local au 14/12/2026
+
+- CadIA Link utilise urllib standard et vérifie l'appairage, le jeton, `hello`, les versions et les capacités.
+- Les endpoints `/api/link/pair` et `/api/link/hello` sont vérifiés en HTTP local.
+- Le Plugin utilise uniquement la bibliothèque standard, applique une taille maximale, une liste blanche
+  d'actions et vérifie l'approbation/`idempotency_key` avant tout adaptateur.
+- Aucun adaptateur Cadwork réel n'est installé, activé ou appelé. Toute réponse de création reste
+  `E_CADWORK_NOT_CONNECTED` ou `SIMULATION` tant que l'accord réel n'est pas donné.
 
 ### Clôture proposée au 14/12/2026
 

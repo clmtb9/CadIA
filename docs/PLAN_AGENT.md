@@ -142,6 +142,9 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 - **Critère** : « Crée une poutre de 8 mètres, section 200 × 400 » donne un plan validé, visible en 3D, modifiable et approuvable, avec le jeu d'évaluation au seuil.
 
 ### Étape 4 — Phase 3 : intégration réelle (premier produit utilisable)
+- [x] Protocole local Link : appairage jeton, `hello`, versions et capacités.
+- [x] Plugin local : validation standard, liste blanche, limite de payload, approbation et idempotence.
+- [ ] Transport Windows réel avec Cadwork.
 - [ ] Link : processus de session utilisateur, WebSocket sortant authentifié, appairage, `hello` avec versions et capacités.
 - [ ] Plugin : bibliothèque standard seulement, validation minimale indépendante, transport retenu en Phase 0 avec jeton, marquage, idempotence.
 - [ ] Approbation signée (HMAC) liée au `plan_hash`, expiration (15 min par défaut), rejet du rejeu, verrou d'exécution.
