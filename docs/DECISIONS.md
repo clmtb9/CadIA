@@ -30,3 +30,4 @@
 | 2026-12-14 | Quotas locaux en environnement | Quotas cloud dès maintenant | Limites mensuelles d'appels/jetons/budget, RPM et coûts estimatifs configurables. Le coût affiché n'est pas une facture fournisseur. |
 | 2026-12-14 | Playwright pour les tests E2E locaux | Tests manuels uniquement | Chromium teste le Studio/API avec le fournisseur déterministe; les serveurs démarrés restent locaux et sans Cadwork réel. |
 | 2026-12-14 | Conversations persistées dans SQLite comme historique JSON | Base relationnelle de messages | Liste bornée à 100 conversations, messages limités à 20 Ko, isolation user/projet/conversation. |
+| 2026-12-14 | Approbation locale HMAC pour la Phase 2 | Signature externe ou certificat | Empreinte plan_id + plan_hash, expiration 15 minutes configurable, rejeu refusé. Production cryptographique réelle réservée à la Phase 3. |

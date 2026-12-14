@@ -1,4 +1,5 @@
 from copy import deepcopy
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,13 +10,17 @@ from cadia_api.main import app, engine, fake_cw
 from fake_cadwork.adapter import FakeCadwork
 from cadia_core.core import CadIACore
 from cadia_core.provider import DeterministicProvider
-from cadia_api.storage import AIUsage, SessionLocal
+from cadia_api.storage import AIUsage, PlanRecord, SessionLocal
 
 client = TestClient(app)
 
 
 @pytest.fixture(autouse=True)
 def deterministic_core_for_api_tests(monkeypatch):
+    engine.existing_boxes = []
+    fake_cw.elements = {}
+    fake_cw._next_id = 1
+    fake_cw.execution_log = []
     monkeypatch.setattr(
         api,
         "cadia_core",
@@ -87,6 +92,78 @@ def test_plan_modify_approve_and_conversation_persistence():
     )
     assert read.status_code == 200
     assert read.json()["messages"][0]["content"] == "Crée une poutre"
+
+
+def test_approved_plan_hash_rejects_modification():
+    project = client.post("/api/projects", json={"name": "Hash approval"}).json()
+    beam = {
+        "width": 200, "height": 400,
+        "p1": {"x": 0, "y": 0, "z": 0},
+        "p2": {"x": 8000, "y": 0, "z": 0},
+        "p3": {"x": 0, "y": 200, "z": 0},
+        "material": "C24",
+    }
+    plan = client.post("/api/plans", json={"project_id": project["id"], "beam": beam}).json()
+    approved = client.post(
+        f"/api/plans/{plan['id']}/approve",
+        json={"approved_by": "Utilisateur test"},
+    )
+    assert approved.status_code == 200
+    modified = client.put(
+        f"/api/plans/{plan['id']}",
+        json={**beam, "width": 180},
+    )
+    assert modified.status_code == 200
+    executed = client.post(f"/api/plans/{plan['id']}/execute")
+    assert executed.status_code == 409
+    assert executed.json()["detail"]["error_code"] == "E_PLAN_HASH_MISMATCH"
+
+
+def test_approved_plan_expires_and_replay_is_refused():
+    project = client.post("/api/projects", json={"name": "Approval lifecycle"}).json()
+    beam = {
+        "width": 200, "height": 400,
+        "p1": {"x": 100, "y": 0, "z": 0},
+        "p2": {"x": 8100, "y": 0, "z": 0},
+        "p3": {"x": 100, "y": 200, "z": 0},
+        "material": "C24",
+    }
+    plan = client.post("/api/plans", json={"project_id": project["id"], "beam": beam}).json()
+    approved = client.post(
+        f"/api/plans/{plan['id']}/approve",
+        json={"approved_by": "Utilisateur test"},
+    )
+    assert approved.status_code == 200
+    executed = client.post(f"/api/plans/{plan['id']}/execute")
+    assert executed.status_code == 200
+    replay = client.post(f"/api/plans/{plan['id']}/execute")
+    assert replay.status_code == 409
+    assert replay.json()["detail"]["error_code"] == "E_PLAN_REPLAYED"
+
+    expired_plan = client.post(
+        "/api/plans",
+        json={"project_id": project["id"], "beam": {
+            **beam,
+            "p1": {"x": 50000, "y": 0, "z": 0},
+            "p2": {"x": 58000, "y": 0, "z": 0},
+            "p3": {"x": 50000, "y": 200, "z": 0},
+        }},
+    ).json()
+    approved_expired = client.post(
+        f"/api/plans/{expired_plan['id']}/approve",
+        json={"approved_by": "Utilisateur test"},
+    )
+    assert approved_expired.status_code == 200
+    db = SessionLocal()
+    record = db.query(PlanRecord).filter(PlanRecord.id == expired_plan["id"]).first()
+    approval = json.loads(record.approval_json)
+    approval["expires_at"] = "2000-01-01T00:00:00+00:00"
+    record.approval_json = json.dumps(approval)
+    db.commit()
+    db.close()
+    expired = client.post(f"/api/plans/{expired_plan['id']}/execute")
+    assert expired.status_code == 410
+    assert expired.json()["detail"]["error_code"] == "E_APPROVAL_EXPIRED"
 
 
 def test_chat_endpoint_beam_request():

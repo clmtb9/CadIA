@@ -7,6 +7,7 @@ import uuid
 import hashlib
 import json
 import os
+import hmac
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 
@@ -308,6 +309,23 @@ def _plan_hash(beam: BeamCreateContract) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _approval_signature(plan_id: str, plan_hash: str) -> str:
+    secret = os.environ.get("CADIA_LOCAL_APPROVAL_SECRET", "cadia-local-simulation-only")
+    payload = f"{plan_id}:{plan_hash}".encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+
+def _approval_expiry_minutes() -> int:
+    value = os.environ.get("CADIA_APPROVAL_MINUTES", "15")
+    try:
+        minutes = int(value)
+    except ValueError as exc:
+        raise RuntimeError("CADIA_APPROVAL_MINUTES doit être un entier.") from exc
+    if minutes < 1:
+        raise RuntimeError("CADIA_APPROVAL_MINUTES doit être supérieur à zéro.")
+    return minutes
+
+
 @app.post("/api/plans", response_model=PlanResponse)
 def create_plan(
     payload: PlanCreate,
@@ -358,9 +376,12 @@ def update_plan(
     if validation["status"] != "success":
         raise HTTPException(status_code=400, detail=validation["message"])
     record.plan_json = payload.model_dump_json()
-    record.plan_hash = _plan_hash(payload)
-    record.status = "validated"
-    record.approval_json = "{}"
+    if record.status == "approved":
+        record.status = "approved"
+    else:
+        record.plan_hash = _plan_hash(payload)
+        record.status = "validated"
+        record.approval_json = "{}"
     record.updated_at = datetime.now(timezone.utc)
     db.commit()
     return PlanResponse(
@@ -384,11 +405,15 @@ def approve_plan(
         raise HTTPException(status_code=404, detail="Plan introuvable.")
     if not approval.approved_by.strip():
         raise HTTPException(status_code=422, detail="Le signataire local est requis.")
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(minutes=_approval_expiry_minutes())
     record.status = "approved"
     record.approval_json = json.dumps({
         "approved_by": approval.approved_by.strip(),
-        "approved_at": datetime.now(timezone.utc).isoformat(),
-        "signature": approval.signature or "SIMULATION_LOCAL",
+        "approved_at": now.isoformat(),
+        "expires_at": expires_at.isoformat(),
+        "signature": _approval_signature(record.id, record.plan_hash),
+        "requested_signature": approval.signature,
     }, ensure_ascii=False)
     record.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -400,6 +425,93 @@ def approve_plan(
         plan_status="approved",
         beam=beam,
     )
+
+
+@app.post("/api/plans/{plan_id}/execute")
+def execute_approved_plan(
+    plan_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    record = db.query(PlanRecord).filter(
+        PlanRecord.id == plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if record is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan introuvable.",
+        })
+    if record.status == "executed":
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_REPLAYED",
+            "message": "Ce plan a déjà été exécuté.",
+            "execution_mode": "SIMULATION",
+        })
+    if record.status != "approved":
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Le plan doit être approuvé avant exécution.",
+            "execution_mode": "SIMULATION",
+        })
+
+    approval = json.loads(record.approval_json)
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    current_hash = _plan_hash(beam)
+    if not hmac.compare_digest(record.plan_hash, current_hash):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_HASH_MISMATCH",
+            "message": "Le plan a été modifié depuis l'approbation.",
+            "execution_mode": "SIMULATION",
+        })
+    expected_signature = _approval_signature(record.id, record.plan_hash)
+    if not hmac.compare_digest(str(approval.get("signature", "")), expected_signature):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "La signature locale du plan est invalide.",
+            "execution_mode": "SIMULATION",
+        })
+
+    try:
+        expires_at = datetime.fromisoformat(str(approval["expires_at"]))
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "La date d'expiration de l'approbation est invalide.",
+            "execution_mode": "SIMULATION",
+        }) from exc
+    if datetime.now(timezone.utc) >= expires_at:
+        record.status = "expired"
+        db.commit()
+        raise HTTPException(status_code=410, detail={
+            "error_code": "E_APPROVAL_EXPIRED",
+            "message": "L'approbation du plan a expiré.",
+            "execution_mode": "SIMULATION",
+        })
+
+    validation = engine.validate_beam(beam)
+    if validation["status"] != "success":
+        raise HTTPException(status_code=400, detail={
+            "error_code": "E_VALIDATION_FAILED",
+            "message": validation["message"],
+            "execution_mode": "SIMULATION",
+        })
+    element_id = fake_cw.execute_plan(validation)
+    guid = fake_cw.get_element_cadwork_guid(element_id)
+    engine.record_executed_beam(beam)
+    record.status = "executed"
+    record.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {
+        "status": "executed",
+        "execution_mode": "SIMULATION",
+        "plan_id": record.id,
+        "plan_hash": record.plan_hash,
+        "element_id": element_id,
+        "cadwork_guid": guid,
+    }
 
 
 def _persist_conversation_message(

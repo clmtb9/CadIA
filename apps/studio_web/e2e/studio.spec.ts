@@ -20,5 +20,7 @@ test("creates, modifies and approves a beam in simulation", async ({ page }) => 
 
   await page.getByRole("button", { name: "Approuver en simulation" }).click();
   await expect(page.getByText("approved").last()).toBeVisible();
+  await page.getByRole("button", { name: "Exécuter en simulation" }).click();
+  await expect(page.getByText("executed").last()).toBeVisible();
   await expect(page.locator("canvas")).toBeVisible();
 });

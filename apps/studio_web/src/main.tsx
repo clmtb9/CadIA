@@ -247,6 +247,16 @@ function App() {
       setPlanStatus(plan.plan_status);
     }
 
+    async function executePlan() {
+      if (!planId) return;
+      const response = await fetch(`/api/plans/${planId}/execute`, { method: "POST" });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.detail?.message ?? "Exécution locale refusée");
+      }
+      setPlanStatus("executed");
+    }
+
   return (
     <main>
       <aside>
@@ -292,6 +302,9 @@ function App() {
                 <button onClick={createPlan}>Créer le plan local</button>
                 {planId && <button onClick={modifyPlan}>Revalider la modification</button>}
                 {planId && <button onClick={approvePlan}>Approuver en simulation</button>}
+                {planId && planStatus === "approved" && (
+                  <button onClick={executePlan}>Exécuter en simulation</button>
+                )}
                 <dl>
                   <dt>Statut plan</dt><dd>{planStatus}</dd>
                   <dt>Début</dt><dd>{reply.proposed_plan.p1.x}, {reply.proposed_plan.p1.y}, {reply.proposed_plan.p1.z}</dd>
