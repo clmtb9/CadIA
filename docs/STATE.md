@@ -12,6 +12,10 @@ Dernière mise à jour : 14/12/2026.
   d'actions et vérifie l'approbation/`idempotency_key` avant tout adaptateur.
 - Aucun adaptateur Cadwork réel n'est installé, activé ou appelé. Toute réponse de création reste
   `E_CADWORK_NOT_CONNECTED` ou `SIMULATION` tant que l'accord réel n'est pas donné.
+- Lots locaux persistants vérifiés : verrou `E_EXECUTION_LOCKED`, idempotence
+  `E_PLAN_REPLAYED`, arrêt à la première erreur, résultat inconnu et réconciliation simulée.
+- Ces lots ne prouvent ni l'envoi réel à Cadwork, ni la relecture d'éléments, ni la réconciliation
+  après coupure sur Cadwork. Ces validations restent soumises à accord distinct.
 
 ### Clôture proposée au 14/12/2026
 

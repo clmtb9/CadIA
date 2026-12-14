@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 import cadia_api.main as api
 from cadia_link import CadIALink
+from cadia_api.storage import ExecutionRecord, SessionLocal
 
 
 def test_link_pair_and_hello():
@@ -112,3 +113,73 @@ def test_plugin_hello_reports_no_real_cadwork_access():
     assert hello["status"] == "ok"
     assert hello["execution_mode"] == "SIMULATION"
     assert "create_beam" in hello["capabilities"]
+
+
+def test_batch_execution_is_persistent_and_idempotent():
+    client = TestClient(api.app)
+    project = client.post("/api/projects", json={"name": "Lot Phase 3"}).json()
+    beam = {
+        "width": 200,
+        "height": 400,
+        "p1": {"x": 70000, "y": 0, "z": 0},
+        "p2": {"x": 78000, "y": 0, "z": 0},
+        "p3": {"x": 70000, "y": 200, "z": 0},
+        "material": "C24",
+    }
+    plan = client.post("/api/plans", json={
+        "project_id": project["id"],
+        "beam": beam,
+    }).json()
+    approved = client.post(
+        f"/api/plans/{plan['id']}/approve",
+        json={"approved_by": "Utilisateur test"},
+    )
+    assert approved.status_code == 200
+
+    batch = client.post(f"/api/plans/{plan['id']}/batch")
+    assert batch.status_code == 200
+    assert batch.json()["status"] == "succeeded"
+    execution_id = batch.json()["execution_id"]
+
+    replay = client.post(f"/api/plans/{plan['id']}/batch")
+    assert replay.status_code == 409
+    assert replay.json()["detail"]["error_code"] == "E_PLAN_REPLAYED"
+
+    reconcile = client.post(f"/api/executions/{execution_id}/reconcile")
+    assert reconcile.status_code == 200
+    assert reconcile.json()["status"] == "succeeded"
+    assert reconcile.json()["cadwork_ids"]
+
+
+def test_unknown_execution_is_reconciled_without_success_assumption():
+    client = TestClient(api.app)
+    project = client.post("/api/projects", json={"name": "Reconciliation"}).json()
+    beam = {
+        "width": 200,
+        "height": 400,
+        "p1": {"x": 90000, "y": 0, "z": 0},
+        "p2": {"x": 98000, "y": 0, "z": 0},
+        "p3": {"x": 90000, "y": 200, "z": 0},
+        "material": "C24",
+    }
+    plan = client.post("/api/plans", json={"project_id": project["id"], "beam": beam}).json()
+    db = SessionLocal()
+    db.query(ExecutionRecord).filter(ExecutionRecord.id == "execution-unknown-test").delete()
+    db.commit()
+    execution = ExecutionRecord(
+        id="execution-unknown-test",
+        plan_id=plan["id"],
+        operation_id="unknown-op",
+        idempotency_key="unknown-key",
+        status="executing",
+        snapshot_hash="a" * 64,
+        cadwork_ids_json="[]",
+    )
+    db.add(execution)
+    db.commit()
+    db.close()
+
+    reconcile = client.post("/api/executions/execution-unknown-test/reconcile")
+    assert reconcile.status_code == 200
+    assert reconcile.json()["status"] == "result_unknown"
+    assert reconcile.json()["error_code"] == "E_RESULT_UNKNOWN"

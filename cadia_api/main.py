@@ -18,7 +18,15 @@ from fake_cadwork.adapter import FakeCadwork, PartialSimulationError
 from cadia_api.auth import get_current_user_id
 from cadia_core.core import CadIACore, CoreRequest
 from cadia_core.provider import DeterministicProvider, GeminiProvider
-from cadia_api.storage import AIUsage, Conversation, PlanRecord, Project, get_db, init_db
+from cadia_api.storage import (
+    AIUsage,
+    Conversation,
+    ExecutionRecord,
+    PlanRecord,
+    Project,
+    get_db,
+    init_db,
+)
 
 app = FastAPI(title="CadIA Local API", version="2.0.0")
 
@@ -326,6 +334,16 @@ def _plan_hash(beam: BeamCreateContract) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _snapshot_hash(beam: BeamCreateContract) -> str:
+    canonical = json.dumps(
+        beam.model_dump(mode="json"),
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _approval_signature(plan_id: str, plan_hash: str) -> str:
     secret = os.environ.get("CADIA_LOCAL_APPROVAL_SECRET", "cadia-local-simulation-only")
     payload = f"{plan_id}:{plan_hash}".encode("utf-8")
@@ -394,11 +412,20 @@ def update_plan(
         raise HTTPException(status_code=400, detail=validation["message"])
     record.plan_json = payload.model_dump_json()
     if record.status == "approved":
-        record.status = "approved"
-    else:
-        record.plan_hash = _plan_hash(payload)
         record.status = "validated"
         record.approval_json = "{}"
+        record.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        return PlanResponse(
+            id=record.id,
+            project_id=record.project_id,
+            plan_hash=record.plan_hash,
+            plan_status="validated",
+            beam=payload,
+        )
+    record.plan_hash = _plan_hash(payload)
+    record.status = "validated"
+    record.approval_json = "{}"
     record.updated_at = datetime.now(timezone.utc)
     db.commit()
     return PlanResponse(
@@ -459,6 +486,14 @@ def execute_approved_plan(
             "error_code": "E_ELEMENT_NOT_FOUND",
             "message": "Plan introuvable.",
         })
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    current_hash = _plan_hash(beam)
+    if not hmac.compare_digest(record.plan_hash, current_hash):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_HASH_MISMATCH",
+            "message": "Le plan a été modifié depuis l'approbation.",
+            "execution_mode": "SIMULATION",
+        })
     if record.status == "executed":
         raise HTTPException(status_code=409, detail={
             "error_code": "E_PLAN_REPLAYED",
@@ -473,14 +508,6 @@ def execute_approved_plan(
         })
 
     approval = json.loads(record.approval_json)
-    beam = BeamCreateContract.model_validate_json(record.plan_json)
-    current_hash = _plan_hash(beam)
-    if not hmac.compare_digest(record.plan_hash, current_hash):
-        raise HTTPException(status_code=409, detail={
-            "error_code": "E_PLAN_HASH_MISMATCH",
-            "message": "Le plan a été modifié depuis l'approbation.",
-            "execution_mode": "SIMULATION",
-        })
     expected_signature = _approval_signature(record.id, record.plan_hash)
     if not hmac.compare_digest(str(approval.get("signature", "")), expected_signature):
         raise HTTPException(status_code=409, detail={
@@ -528,6 +555,144 @@ def execute_approved_plan(
         "plan_hash": record.plan_hash,
         "element_id": element_id,
         "cadwork_guid": guid,
+    }
+
+
+@app.post("/api/plans/{plan_id}/batch")
+def start_execution_batch(
+    plan_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    record = db.query(PlanRecord).filter(
+        PlanRecord.id == plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if record is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan introuvable.",
+        })
+    existing = db.query(ExecutionRecord).filter(
+        ExecutionRecord.plan_id == plan_id,
+        ExecutionRecord.status.in_(("executing", "succeeded", "result_unknown")),
+    ).first()
+    if existing is not None:
+        if existing.status == "executing":
+            raise HTTPException(status_code=409, detail={
+                "error_code": "E_EXECUTION_LOCKED",
+                "message": "Un lot est déjà en cours d'exécution.",
+                "execution_mode": "SIMULATION",
+            })
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_REPLAYED",
+            "message": "Ce plan possède déjà une opération idempotente.",
+            "execution_mode": "SIMULATION",
+        })
+    if record.status != "approved":
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Le lot nécessite un plan approuvé.",
+            "execution_mode": "SIMULATION",
+        })
+
+
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    approval = json.loads(record.approval_json)
+    expected_signature = _approval_signature(record.id, record.plan_hash)
+    if not hmac.compare_digest(str(approval.get("signature", "")), expected_signature):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Signature du plan invalide.",
+            "execution_mode": "SIMULATION",
+        })
+
+    operation_id = f"{plan_id}:op:1"
+    idempotency_key = f"{plan_id}:op:1"
+    execution = ExecutionRecord(
+        id=f"execution-{uuid.uuid4()}",
+        plan_id=plan_id,
+        operation_id=operation_id,
+        idempotency_key=idempotency_key,
+        status="executing",
+        snapshot_hash=_snapshot_hash(beam),
+        cadwork_ids_json="[]",
+    )
+    db.add(execution)
+    db.commit()
+
+    validation = engine.validate_beam(beam)
+    if validation["status"] != "success":
+        execution.status = "failed"
+        execution.error_code = "E_VALIDATION_FAILED"
+        execution.error_detail = validation["message"]
+        db.commit()
+        return {
+            "status": "failed",
+            "execution_mode": "SIMULATION",
+            "execution_id": execution.id,
+            "operation_id": operation_id,
+            "error_code": execution.error_code,
+            "message": execution.error_detail,
+        }
+
+    element_id = fake_cw.execute_plan(validation)
+    execution.status = "succeeded"
+    execution.cadwork_ids_json = json.dumps([element_id])
+    engine.record_executed_beam(beam)
+    record.status = "executed"
+    db.commit()
+    return {
+        "status": "succeeded",
+        "execution_mode": "SIMULATION",
+        "execution_id": execution.id,
+        "operation_id": operation_id,
+        "cadwork_ids": [element_id],
+    }
+
+
+@app.post("/api/executions/{execution_id}/reconcile")
+def reconcile_execution(
+    execution_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    execution = db.query(ExecutionRecord).filter(ExecutionRecord.id == execution_id).first()
+    if execution is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Exécution introuvable.",
+        })
+    plan = db.query(PlanRecord).filter(
+        PlanRecord.id == execution.plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if plan is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan d'exécution introuvable.",
+        })
+    if execution.status == "succeeded":
+        ids = json.loads(execution.cadwork_ids_json)
+        if not ids:
+            execution.status = "failed"
+            execution.error_code = "E_ELEMENT_NOT_FOUND"
+            execution.error_detail = "Aucun identifiant simulé trouvé lors de la relecture."
+        db.commit()
+    elif execution.status == "failed":
+        execution.status = "failed"
+    else:
+        execution.status = "result_unknown"
+        execution.error_code = "E_RESULT_UNKNOWN"
+        execution.error_detail = "Confirmation par relecture indisponible dans ce protocole local."
+        db.commit()
+    return {
+        "execution_id": execution.id,
+        "status": execution.status,
+        "execution_mode": "SIMULATION",
+        "cadwork_ids": json.loads(execution.cadwork_ids_json),
+        "error_code": execution.error_code,
+        "message": execution.error_detail,
     }
 
 

@@ -144,6 +144,7 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 ### Étape 4 — Phase 3 : intégration réelle (premier produit utilisable)
 - [x] Protocole local Link : appairage jeton, `hello`, versions et capacités.
 - [x] Plugin local : validation standard, liste blanche, limite de payload, approbation et idempotence.
+- [x] Lots locaux simulés : verrou, idempotence persistante, arrêt à la première erreur et réconciliation.
 - [ ] Transport Windows réel avec Cadwork.
 - [ ] Link : processus de session utilisateur, WebSocket sortant authentifié, appairage, `hello` avec versions et capacités.
 - [ ] Plugin : bibliothèque standard seulement, validation minimale indépendante, transport retenu en Phase 0 avec jeton, marquage, idempotence.
