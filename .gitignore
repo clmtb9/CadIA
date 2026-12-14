@@ -13,4 +13,6 @@ node_modules/
 cadia.db
 *.egg-info/
 *.tsbuildinfo
+test-results/
+playwright-report/
 .DS_Store

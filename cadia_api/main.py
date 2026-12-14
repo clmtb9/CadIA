@@ -24,7 +24,10 @@ app = FastAPI(title="CadIA Local API", version="2.0.0")
 engine = CadIAEngine()
 fake_cw = FakeCadwork()
 gemini_provider = GeminiProvider(model="gemini-3.5-flash-lite")
-provider = gemini_provider if gemini_provider.api_key else DeterministicProvider()
+provider_name = os.environ.get("CADIA_PROVIDER", "gemini").lower()
+provider = DeterministicProvider() if provider_name == "deterministic" else (
+    gemini_provider if gemini_provider.api_key else DeterministicProvider()
+)
 cadia_core = CadIACore(provider=provider, engine=engine)
 
 

@@ -28,3 +28,4 @@
 | 2026-12-14 | Gemini `gemini-3.5-flash-lite` vérifié pour un appel synthétique | Fournisseur déterministe ou autre modèle Gemini | Premier appel réel réussi avec sortie structurée; réessai limité ajouté après une réponse 503. Disponibilité prolongée, coût et latence restent non établis. |
 | 2026-12-14 | Streaming SSE adopté pour l'assistant | Réponse JSON unique ou WebSocket | Endpoint `/api/chat/stream`, fournisseur Gemini `streamGenerateContent`, limites 20 Ko et revalidation finale. Playwright E2E reste à exécuter. |
 | 2026-12-14 | Quotas locaux en environnement | Quotas cloud dès maintenant | Limites mensuelles d'appels/jetons/budget, RPM et coûts estimatifs configurables. Le coût affiché n'est pas une facture fournisseur. |
+| 2026-12-14 | Playwright pour les tests E2E locaux | Tests manuels uniquement | Chromium teste le Studio/API avec le fournisseur déterministe; les serveurs démarrés restent locaux et sans Cadwork réel. |
