@@ -16,6 +16,9 @@ Dernière mise à jour : 14/12/2026.
   `E_PLAN_REPLAYED`, arrêt à la première erreur, résultat inconnu et réconciliation simulée.
 - Ces lots ne prouvent ni l'envoi réel à Cadwork, ni la relecture d'éléments, ni la réconciliation
   après coupure sur Cadwork. Ces validations restent soumises à accord distinct.
+- Préparation Phase 3 : transport local par fichiers et file API Link testés, avec idempotence,
+  limites de payload, acquittement synthétique et `E_RESULT_UNKNOWN`. Aucun mécanisme n'est installé
+  ou lancé dans Cadwork; aucun transport réel n'est déclaré opérationnel.
 
 ### Clôture proposée au 14/12/2026
 

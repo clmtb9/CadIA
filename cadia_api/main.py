@@ -130,6 +130,7 @@ init_db()
 
 LINK_TOKENS: dict[str, str] = {}
 LINK_HELLO: dict[str, dict[str, object]] = {}
+LINK_TRANSPORT_JOBS: dict[str, dict[str, object]] = {}
 
 
 def _env_int(name: str, default: int) -> int:
@@ -823,6 +824,110 @@ def link_hello(
         "device_id": device_id,
         "accepted_protocol": "3.0.0",
         "accepted_capabilities": capabilities,
+        "execution_mode": "SIMULATION",
+    }
+
+
+class LinkTransportRequest(BaseModel):
+    operation_id: str
+    idempotency_key: str
+    command: dict[str, object]
+
+
+@app.post("/api/link/transport/enqueue")
+def enqueue_transport_job(
+    payload: LinkTransportRequest,
+    x_cadia_link_token: str | None = Header(None),
+):
+    if not x_cadia_link_token or x_cadia_link_token not in LINK_TOKENS:
+        raise HTTPException(status_code=401, detail={
+            "error_code": "E_LINK_NOT_PAIRED",
+            "message": "Jeton Link manquant ou invalide.",
+        })
+    if len(json.dumps(payload.command, ensure_ascii=False).encode("utf-8")) > 256 * 1024:
+        raise HTTPException(status_code=413, detail={
+            "error_code": "E_PAYLOAD_TOO_LARGE",
+            "message": "Commande supérieure à 256 Ko.",
+        })
+    for job in LINK_TRANSPORT_JOBS.values():
+        if job["status"] in ("queued", "sent", "result_unknown") and (
+            job["idempotency_key"] == payload.idempotency_key
+        ):
+            raise HTTPException(status_code=409, detail={
+                "error_code": "E_PLAN_REPLAYED",
+                "message": "Cette opération est déjà enregistrée.",
+                "execution_mode": "SIMULATION",
+            })
+    job_id = f"job-{uuid.uuid4()}"
+    LINK_TRANSPORT_JOBS[job_id] = {
+        "operation_id": payload.operation_id,
+        "idempotency_key": payload.idempotency_key,
+        "command": payload.command,
+        "status": "queued",
+        "response": None,
+    }
+    return {
+        "status": "queued",
+        "job_id": job_id,
+        "execution_mode": "SIMULATION",
+    }
+
+
+@app.get("/api/link/transport/pull")
+def pull_transport_job(x_cadia_link_token: str | None = Header(None)):
+    if not x_cadia_link_token or x_cadia_link_token not in LINK_TOKENS:
+        raise HTTPException(status_code=401, detail={
+            "error_code": "E_LINK_NOT_PAIRED",
+            "message": "Jeton Link manquant ou invalide.",
+        })
+    for job_id, job in LINK_TRANSPORT_JOBS.items():
+        if job["status"] == "queued":
+            job["status"] = "sent"
+            return {
+                "status": "sent",
+                "job_id": job_id,
+                "operation_id": job["operation_id"],
+                "idempotency_key": job["idempotency_key"],
+                "command": job["command"],
+                "execution_mode": "SIMULATION",
+            }
+    return {"status": "empty", "execution_mode": "SIMULATION"}
+
+
+class LinkTransportResult(BaseModel):
+    job_id: str
+    status: str
+    error_code: str | None = None
+    error_detail: str | None = None
+    cadwork_ids: list[int] = []
+
+
+@app.post("/api/link/transport/result")
+def receive_transport_result(
+    payload: LinkTransportResult,
+    x_cadia_link_token: str | None = Header(None),
+):
+    if not x_cadia_link_token or x_cadia_link_token not in LINK_TOKENS:
+        raise HTTPException(status_code=401, detail={
+            "error_code": "E_LINK_NOT_PAIRED",
+            "message": "Jeton Link manquant ou invalide.",
+        })
+    job = LINK_TRANSPORT_JOBS.get(payload.job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Job de transport introuvable.",
+        })
+    if payload.status not in ("succeeded", "failed", "result_unknown"):
+        raise HTTPException(status_code=422, detail={
+            "error_code": "E_PARAM_OUT_OF_RANGE",
+            "message": "Statut de résultat invalide.",
+        })
+    job["status"] = payload.status
+    job["response"] = payload.model_dump()
+    return {
+        "status": "acknowledged",
+        "job_id": payload.job_id,
         "execution_mode": "SIMULATION",
     }
 
