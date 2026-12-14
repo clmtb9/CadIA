@@ -40,6 +40,9 @@ Dernière mise à jour : 13/12/2026.
 - E2E Playwright de bout en bout du serveur/API/Studio : non installé ni exécuté.
 - Streaming SSE vérifié côté fournisseur et API locale; Playwright E2E reste non installé.
 - Quotas, budget et persistance complète des conversations restent à vérifier.
+- Quotas locaux vérifiés : appels mensuels, jetons mensuels, budget estimatif et limite par minute.
+  `E_QUOTA_EXCEEDED` est retourné sur les endpoints `/api/chat` et `/api/chat/stream`.
+  `/api/quota` expose les compteurs restants et `/api/usage` fournit les totaux mensuels.
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.

@@ -23,6 +23,11 @@ aside {
 
 .brand { display: flex; align-items: baseline; gap: 8px; font-size: 24px; }
 .brand span { color: #38bdf8; }
+.quota {
+  margin: 12px 0;
+  color: #a1a1aa;
+  font-size: 12px;
+}
 .mode {
   display: inline-block;
   margin: 16px 0 24px;

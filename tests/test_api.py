@@ -9,6 +9,7 @@ from cadia_api.main import app, engine, fake_cw
 from fake_cadwork.adapter import FakeCadwork
 from cadia_core.core import CadIACore
 from cadia_core.provider import DeterministicProvider
+from cadia_api.storage import AIUsage, SessionLocal
 
 client = TestClient(app)
 
@@ -112,6 +113,39 @@ def test_chat_stream_returns_status_delta_and_final():
     assert "event: final" in body
     assert '"intent": "create_beam"' in body
     assert '"plan_status": "validated"' in body
+
+
+def test_quota_returns_usage_and_blocks_over_limit(monkeypatch):
+    project_id = "quota-test-unique"
+    headers = {"Authorization": "Bearer token-user-1"}
+    cleanup = SessionLocal()
+    cleanup.query(AIUsage).filter(AIUsage.user_id == "user_alpha").delete()
+    cleanup.commit()
+    cleanup.close()
+    monkeypatch.setattr(api, "_quota_limits", lambda: {
+        "requests": 1,
+        "tokens": 100_000,
+        "budget": 5.0,
+        "rpm": 20,
+        "input_rate": 0.10,
+        "output_rate": 0.40,
+    })
+    first = client.post("/api/chat", json={
+        "message": "Crée une poutre de 8 mètres, section 200 × 400",
+        "project_id": project_id,
+    }, headers=headers)
+    assert first.status_code == 200
+
+    quota = client.get("/api/quota", params={"project_id": project_id}, headers=headers)
+    assert quota.status_code == 200
+    assert quota.json()["requests"]["used"] >= 1
+
+    second = client.post("/api/chat", json={
+        "message": "Crée une poutre de 8 mètres, section 200 × 400",
+        "project_id": project_id,
+    }, headers=headers)
+    assert second.status_code == 429
+    assert second.json()["detail"]["error_code"] == "E_QUOTA_EXCEEDED"
 
 
 def test_execute_plan_via_api():

@@ -33,6 +33,8 @@ class AIProvider(Protocol):
 class DeterministicProvider:
     """Deterministic provider used for tests and as a local fallback."""
 
+    last_usage: dict[str, int] = {}
+
     def propose(self, request: str, context: dict[str, object]) -> CoreResponse:
         text = request.lower().strip()
         if "poutre" not in text:
@@ -102,6 +104,10 @@ class DeterministicProvider:
 
     def stream_propose(self, request: str, context: dict[str, object]) -> Iterator[str]:
         response = self.propose(request, context)
+        self.last_usage = {
+            "input_tokens": max(1, len(request) // 4),
+            "output_tokens": max(1, len(response.message) // 4),
+        }
         if response.proposed_beam is not None:
             payload = {
                 "intent": "create_beam",
@@ -149,6 +155,7 @@ class GeminiProvider:
         self.model = os.environ.get("GEMINI_MODEL", model)
         self.timeout_seconds = timeout_seconds
         self.retries = retries
+        self.last_usage: dict[str, int] = {}
 
     def propose(self, request: str, context: dict[str, object]) -> CoreResponse:
         if not self.api_key:
@@ -207,6 +214,12 @@ class GeminiProvider:
                     f"E_AI_UNAVAILABLE: fournisseur Gemini HTTP {last_http_error.code}"
                 )
             raise RuntimeError("E_AI_UNAVAILABLE: fournisseur Gemini inaccessible")
+
+        usage_metadata = raw.get("usageMetadata", {}) if isinstance(raw, dict) else {}
+        self.last_usage = {
+            "input_tokens": int(usage_metadata.get("promptTokenCount", 0)),
+            "output_tokens": int(usage_metadata.get("candidatesTokenCount", 0)),
+        }
 
         try:
             text = raw["candidates"][0]["content"]["parts"][0]["text"]
@@ -289,6 +302,12 @@ class GeminiProvider:
                         continue
                     try:
                         event = json.loads(data)
+                        usage_metadata = event.get("usageMetadata", {})
+                        if usage_metadata:
+                            self.last_usage = {
+                                "input_tokens": int(usage_metadata.get("promptTokenCount", 0)),
+                                "output_tokens": int(usage_metadata.get("candidatesTokenCount", 0)),
+                            }
                         fragment = event["candidates"][0]["content"]["parts"][0].get("text", "")
                     except (json.JSONDecodeError, KeyError, IndexError, TypeError):
                         continue

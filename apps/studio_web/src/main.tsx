@@ -86,6 +86,7 @@ function App() {
   const [height, setHeight] = useState(400);
   const [length, setLength] = useState(8000);
   const [streamText, setStreamText] = useState("");
+  const [quota, setQuota] = useState<{ requests: { remaining: number }; estimated_budget_usd: { remaining: number } } | null>(null);
 
   async function send() {
     setBusy(true);
@@ -134,6 +135,8 @@ function App() {
           }
         }
       }
+      const quotaResponse = await fetch("/api/quota");
+      if (quotaResponse.ok) setQuota(await quotaResponse.json());
     } catch (error) {
       setReply({
         intent: "ai_unavailable",
@@ -215,6 +218,11 @@ function App() {
       <aside>
         <div className="brand"><strong>CadIA</strong><span>Studio</span></div>
         <div className="mode">SIMULATION</div>
+        {quota && (
+          <div className="quota">
+            Appels restants : {quota.requests.remaining} · Budget estimé restant : {quota.estimated_budget_usd.remaining.toFixed(4)} $
+          </div>
+        )}
         <label htmlFor="message">Demande</label>
         <textarea id="message" value={message} onChange={(event) => setMessage(event.target.value)} />
         <button onClick={send} disabled={busy}>{busy ? "Analyse…" : "Proposer un plan"}</button>

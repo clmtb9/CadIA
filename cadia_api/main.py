@@ -6,7 +6,9 @@ from typing import Optional
 import uuid
 import hashlib
 import json
-from datetime import datetime, timezone
+import os
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import func
 
 from contracts.beam import BeamCreateContract
 from cadia_engine.engine import CadIAEngine
@@ -14,7 +16,7 @@ from fake_cadwork.adapter import FakeCadwork, PartialSimulationError
 from cadia_api.auth import get_current_user_id
 from cadia_core.core import CadIACore, CoreRequest
 from cadia_core.provider import DeterministicProvider, GeminiProvider
-from cadia_api.storage import Conversation, PlanRecord, Project, get_db, init_db
+from cadia_api.storage import AIUsage, Conversation, PlanRecord, Project, get_db, init_db
 
 app = FastAPI(title="CadIA Local API", version="2.0.0")
 
@@ -28,6 +30,7 @@ cadia_core = CadIACore(provider=provider, engine=engine)
 
 class ChatRequest(BaseModel):
     message: str
+    project_id: str = "project_local"
 
 
 class ChatResponse(BaseModel):
@@ -84,7 +87,148 @@ class ConversationMessage(BaseModel):
     content: str
 
 
+class UsageResponse(BaseModel):
+    period_start: str
+    request_count: int
+    input_tokens: int
+    output_tokens: int
+    estimated_cost_usd: float
+    quota_request_limit: int
+    quota_token_limit: int
+    quota_budget_usd: float
+    requests_per_minute_limit: int
+
+
 init_db()
+
+
+def _env_int(name: str, default: int) -> int:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise RuntimeError(f"Configuration invalide : {name}") from exc
+    if parsed < 0:
+        raise RuntimeError(f"Configuration invalide : {name}")
+    return parsed
+
+
+def _env_float(name: str, default: float) -> float:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise RuntimeError(f"Configuration invalide : {name}") from exc
+    if parsed < 0:
+        raise RuntimeError(f"Configuration invalide : {name}")
+    return parsed
+
+
+def _quota_limits() -> dict[str, float | int]:
+    return {
+        "requests": _env_int("CADIA_MONTHLY_REQUEST_LIMIT", 100),
+        "tokens": _env_int("CADIA_MONTHLY_TOKEN_LIMIT", 100_000),
+        "budget": _env_float("CADIA_MONTHLY_BUDGET_USD", 5.0),
+        "rpm": _env_int("CADIA_REQUESTS_PER_MINUTE", 20),
+        "input_rate": _env_float("CADIA_INPUT_USD_PER_MILLION", 0.10),
+        "output_rate": _env_float("CADIA_OUTPUT_USD_PER_MILLION", 0.40),
+    }
+
+
+def _usage_totals(db: Session, user_id: str, project_id: str | None, since: datetime) -> dict[str, float | int]:
+    query = db.query(
+        func.count(AIUsage.id),
+        func.coalesce(func.sum(AIUsage.input_tokens), 0),
+        func.coalesce(func.sum(AIUsage.output_tokens), 0),
+        func.coalesce(func.sum(AIUsage.estimated_cost_usd), 0.0),
+    ).filter(
+        AIUsage.user_id == user_id,
+        AIUsage.created_at >= since,
+    )
+    if project_id is not None:
+        query = query.filter(AIUsage.project_id == project_id)
+    count, input_tokens, output_tokens, cost = query.one()
+    return {
+        "requests": int(count),
+        "input_tokens": int(input_tokens),
+        "output_tokens": int(output_tokens),
+        "cost": float(cost),
+    }
+
+
+def _check_quota(db: Session, user_id: str, project_id: str) -> None:
+    limits = _quota_limits()
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    minute_start = now - timedelta(minutes=1)
+
+    for scope_project in (project_id, None):
+        totals = _usage_totals(db, user_id, scope_project, month_start)
+        if totals["requests"] >= int(limits["requests"]):
+            raise HTTPException(status_code=429, detail={
+                "error_code": "E_QUOTA_EXCEEDED",
+                "message": "Limite mensuelle d'appels IA dépassée.",
+                "execution_mode": "SIMULATION",
+            })
+        if totals["input_tokens"] + totals["output_tokens"] >= int(limits["tokens"]):
+            raise HTTPException(status_code=429, detail={
+                "error_code": "E_QUOTA_EXCEEDED",
+                "message": "Limite mensuelle de jetons IA dépassée.",
+                "execution_mode": "SIMULATION",
+            })
+        if totals["cost"] >= float(limits["budget"]):
+            raise HTTPException(status_code=429, detail={
+                "error_code": "E_QUOTA_EXCEEDED",
+                "message": "Budget mensuel IA dépassé.",
+                "execution_mode": "SIMULATION",
+            })
+
+    minute_count = db.query(func.count(AIUsage.id)).filter(
+        AIUsage.user_id == user_id,
+        AIUsage.project_id == project_id,
+        AIUsage.created_at >= minute_start,
+    ).scalar()
+    if int(minute_count or 0) >= int(limits["rpm"]):
+        raise HTTPException(status_code=429, detail={
+            "error_code": "E_QUOTA_EXCEEDED",
+            "message": "Limite d'appels IA par minute dépassée.",
+            "execution_mode": "SIMULATION",
+        })
+
+
+def _estimate_usage(
+    db: Session,
+    user_id: str,
+    project_id: str,
+    mode: str,
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    status: str,
+) -> AIUsage:
+    limits = _quota_limits()
+    cost = (
+        input_tokens * float(limits["input_rate"]) / 1_000_000
+        + output_tokens * float(limits["output_rate"]) / 1_000_000
+    )
+    usage = AIUsage(
+        id=f"usage-{uuid.uuid4()}",
+        user_id=user_id,
+        project_id=project_id,
+        model=model,
+        mode=mode,
+        input_tokens=max(0, input_tokens),
+        output_tokens=max(0, output_tokens),
+        estimated_cost_usd=round(cost, 8),
+        status=status,
+    )
+    db.add(usage)
+    db.commit()
+    return usage
 
 
 @app.post("/api/projects", response_model=ProjectResponse)
@@ -281,9 +425,92 @@ def health_check():
     return {"status": "ok", "phase": "phase 2", "execution_mode": "SIMULATION"}
 
 
+@app.get("/api/usage")
+def get_usage(
+    project_id: str = "project_local",
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    limits = _quota_limits()
+    totals = _usage_totals(db, user_id, project_id, month_start)
+    return UsageResponse(
+        period_start=month_start.isoformat(),
+        request_count=int(totals["requests"]),
+        input_tokens=int(totals["input_tokens"]),
+        output_tokens=int(totals["output_tokens"]),
+        estimated_cost_usd=round(float(totals["cost"]), 8),
+        quota_request_limit=int(limits["requests"]),
+        quota_token_limit=int(limits["tokens"]),
+        quota_budget_usd=float(limits["budget"]),
+        requests_per_minute_limit=int(limits["rpm"]),
+    )
+
+
+@app.get("/api/quota")
+def get_quota(
+    project_id: str = "project_local",
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    limits = _quota_limits()
+    totals = _usage_totals(db, user_id, project_id, month_start)
+    return {
+        "period_start": month_start.isoformat(),
+        "project_id": project_id,
+        "requests": {
+            "used": totals["requests"],
+            "limit": int(limits["requests"]),
+            "remaining": max(0, int(limits["requests"]) - totals["requests"]),
+        },
+        "tokens": {
+            "used": totals["input_tokens"] + totals["output_tokens"],
+            "limit": int(limits["tokens"]),
+            "remaining": max(0, int(limits["tokens"]) - totals["input_tokens"] - totals["output_tokens"]),
+        },
+        "estimated_budget_usd": {
+            "used": round(float(totals["cost"]), 8),
+            "limit": float(limits["budget"]),
+            "remaining": max(0.0, float(limits["budget"]) - float(totals["cost"])),
+        },
+    }
+
+
+def _provider_usage(request_text: str, result_message: str) -> tuple[int, int]:
+    usage = getattr(cadia_core.provider, "last_usage", {})
+    input_tokens = int(usage.get("input_tokens", 0))
+    output_tokens = int(usage.get("output_tokens", 0))
+    if input_tokens <= 0:
+        input_tokens = max(1, len(request_text) // 4)
+    if output_tokens <= 0:
+        output_tokens = max(1, len(result_message) // 4)
+    return input_tokens, output_tokens
+
+
 @app.post("/api/chat", response_model=ChatResponse)
-def chat_endpoint(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
-    result = cadia_core.propose(CoreRequest(message=req.message, project_id="project_local"))
+def chat_endpoint(
+    req: ChatRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    project_id = req.project_id[:128] if req.project_id else "project_local"
+    _check_quota(db, user_id, project_id)
+    result = cadia_core.propose(CoreRequest(message=req.message, project_id=project_id))
+    input_tokens, output_tokens = _provider_usage(req.message, result.message)
+    model = getattr(cadia_core.provider, "model", "deterministic")
+    _estimate_usage(
+        db,
+        user_id,
+        project_id,
+        "chat",
+        str(model),
+        input_tokens,
+        output_tokens,
+        "success" if result.plan_status in ("validated", "needs_clarification") else "failed",
+    )
     if result.plan_status != "needs_clarification":
         return ChatResponse(
             intent=result.intent,
@@ -304,7 +531,14 @@ def chat_endpoint(req: ChatRequest, user_id: str = Depends(get_current_user_id))
 
 
 @app.post("/api/chat/stream")
-def chat_stream(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
+def chat_stream(
+    req: ChatRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    project_id = req.project_id[:128] if req.project_id else "project_local"
+    _check_quota(db, user_id, project_id)
+
     def events():
         yield "event: status\ndata: " + json.dumps(
             {"message": "Analyse en cours", "execution_mode": "SIMULATION"},
@@ -317,6 +551,18 @@ def chat_stream(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
                 payload = json.dumps({"text": fragment}, ensure_ascii=False)
                 yield "event: delta\ndata: " + payload + "\n\n"
         except RuntimeError as exc:
+            input_tokens, output_tokens = _provider_usage(req.message, str(exc))
+            model = getattr(cadia_core.provider, "model", "deterministic")
+            _estimate_usage(
+                db,
+                user_id,
+                project_id,
+                "stream",
+                str(model),
+                input_tokens,
+                output_tokens,
+                "failed",
+            )
             payload = json.dumps({
                 "error_code": "E_AI_INVALID_OUTPUT" if "INVALID_OUTPUT" in str(exc)
                 else "E_AI_UNAVAILABLE",
@@ -335,6 +581,19 @@ def chat_stream(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
             }, ensure_ascii=False)
             yield "event: error\ndata: " + payload + "\n\n"
             return
+
+        input_tokens, output_tokens = _provider_usage(req.message, result.message)
+        model = getattr(cadia_core.provider, "model", "deterministic")
+        _estimate_usage(
+            db,
+            user_id,
+            project_id,
+            "stream",
+            str(model),
+            input_tokens,
+            output_tokens,
+            "success" if result.plan_status in ("validated", "needs_clarification") else "failed",
+        )
 
         payload = json.dumps({
             "intent": result.intent,
