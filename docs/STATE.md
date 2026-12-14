@@ -10,7 +10,8 @@ Dernière mise à jour : 13/12/2026.
 - Le parcours nominal est disponible en local : demande, plan, modification, validation,
   approbation locale et aperçu 3D, tous explicitement en **SIMULATION**.
 - Le jeu d'évaluation contient 40 cas distincts et vérifie automatiquement le seuil de 90 %.
-- Gemini réel, Playwright E2E, quotas/budgets et streaming réseau restent non vérifiés.
+- Gemini réel a été appelé avec succès avec `gemini-3.5-flash-lite`; un appel 503 a été suivi
+  de la reprise après réessai limité. Playwright E2E, quotas/budgets et streaming réseau restent non vérifiés.
 
 ### Avancement au 14/12/2026
 
@@ -24,12 +25,14 @@ Dernière mise à jour : 13/12/2026.
   `SIMULATION` et aperçu 3D Three.js simplifié.
 - Le jeu d'évaluation contient 40 demandes distinctes couvrant les cas nominal, hors périmètre
   et les informations insuffisantes.
-- Gemini réel n'a pas été appelé dans cette session. Le Studio n'envoie aucun modèle 3D brut
-  ni donnée d'identité au fournisseur; le contexte transmis reste limité au projet et au mode.
+- Gemini réel a été appelé avec succès dans cette session sur une demande synthétique avec
+  `gemini-3.5-flash-lite`. Une réponse 503 a confirmé le déclenchement du réessai limité.
+  Le Studio n'envoie aucun modèle 3D brut ni donnée d'identité au fournisseur; le contexte transmis
+  reste limité au projet et au mode.
 
 ### Non vérifié pour la Phase 2
 
-- Clé Gemini réelle, latence réseau, quota et disponibilité du fournisseur.
+- Latence répétée, coût, quotas et disponibilité prolongée du fournisseur Gemini.
 - Isolation de plusieurs utilisateurs en base : le mode local reste mono-utilisateur.
 - Approbation cryptographique, expiration et rejet du plan modifié : réservés à la Phase 3.
 - E2E Playwright de bout en bout du serveur/API/Studio : non installé ni exécuté.

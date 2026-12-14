@@ -7,8 +7,19 @@ import cadia_api.main as api
 from cadia_engine.engine import CadIAEngine
 from cadia_api.main import app, engine, fake_cw
 from fake_cadwork.adapter import FakeCadwork
+from cadia_core.core import CadIACore
+from cadia_core.provider import DeterministicProvider
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def deterministic_core_for_api_tests(monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "cadia_core",
+        CadIACore(provider=DeterministicProvider(), engine=engine),
+    )
 
 
 def test_health_check():

@@ -2,7 +2,6 @@ from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import Optional
-import os
 import uuid
 import hashlib
 import json
@@ -21,7 +20,8 @@ app = FastAPI(title="CadIA Local API", version="2.0.0")
 # Global instances for local session state (Phase 4)
 engine = CadIAEngine()
 fake_cw = FakeCadwork()
-provider = GeminiProvider() if os.environ.get("GEMINI_API_KEY") else DeterministicProvider()
+gemini_provider = GeminiProvider(model="gemini-3.5-flash-lite")
+provider = gemini_provider if gemini_provider.api_key else DeterministicProvider()
 cadia_core = CadIACore(provider=provider, engine=engine)
 
 

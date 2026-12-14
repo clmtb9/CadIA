@@ -2,10 +2,12 @@ import json
 import os
 import re
 import ssl
+import time
 import urllib.parse
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from contracts.beam import BeamCreateContract, Point3DModel
@@ -102,12 +104,25 @@ class GeminiProvider:
     def __init__(
         self,
         api_key: str | None = None,
-        model: str = "gemini-2.0-flash",
+        model: str = "gemini-3.5-flash-lite",
         timeout_seconds: float = 20.0,
+        retries: int = 2,
     ) -> None:
-        self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
-        self.model = model
+        if api_key is None:
+            api_key = os.environ.get("GEMINI_API_KEY")
+        if api_key is None:
+            env_file = Path(".env")
+            if env_file.exists():
+                for line in env_file.read_text(encoding="utf-8").splitlines():
+                    if line.startswith("GEMINI_API_KEY="):
+                        candidate = line.split("=", 1)[1].strip().strip('"').strip("'")
+                        if candidate and candidate != "replace_with_server_side_gemini_api_key":
+                            api_key = candidate
+                        break
+        self.api_key = api_key
+        self.model = os.environ.get("GEMINI_MODEL", model)
         self.timeout_seconds = timeout_seconds
+        self.retries = retries
 
     def propose(self, request: str, context: dict[str, object]) -> CoreResponse:
         if not self.api_key:
@@ -138,18 +153,34 @@ class GeminiProvider:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        try:
-            context_ssl = ssl.create_default_context()
-            with urllib.request.urlopen(
-                req,
-                timeout=self.timeout_seconds,
-                context=context_ssl,
-            ) as response:
-                raw = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            raise RuntimeError(f"E_AI_UNAVAILABLE: fournisseur Gemini HTTP {exc.code}") from exc
-        except urllib.error.URLError as exc:
-            raise RuntimeError("E_AI_UNAVAILABLE: fournisseur Gemini inaccessible") from exc
+        raw = None
+        last_http_error: urllib.error.HTTPError | None = None
+        for attempt in range(self.retries + 1):
+            try:
+                context_ssl = ssl.create_default_context()
+                with urllib.request.urlopen(
+                    req,
+                    timeout=self.timeout_seconds,
+                    context=context_ssl,
+                ) as response:
+                    raw = json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                last_http_error = exc
+                if exc.code not in (429, 500, 502, 503, 504) or attempt >= self.retries:
+                    raise RuntimeError(f"E_AI_UNAVAILABLE: fournisseur Gemini HTTP {exc.code}") from exc
+                time.sleep(0.5 * (attempt + 1))
+            except urllib.error.URLError as exc:
+                if attempt >= self.retries:
+                    raise RuntimeError("E_AI_UNAVAILABLE: fournisseur Gemini inaccessible") from exc
+                time.sleep(0.5 * (attempt + 1))
+
+        if raw is None:
+            if last_http_error is not None:
+                raise RuntimeError(
+                    f"E_AI_UNAVAILABLE: fournisseur Gemini HTTP {last_http_error.code}"
+                )
+            raise RuntimeError("E_AI_UNAVAILABLE: fournisseur Gemini inaccessible")
 
         try:
             text = raw["candidates"][0]["content"]["parts"][0]["text"]
