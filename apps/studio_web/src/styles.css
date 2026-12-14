@@ -1,0 +1,89 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #e5e7eb;
+  background: #09090b;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+
+main {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  min-height: 100vh;
+}
+
+aside {
+  padding: 24px;
+  background: #18181b;
+  border-right: 1px solid #27272a;
+  overflow-y: auto;
+}
+
+.brand { display: flex; align-items: baseline; gap: 8px; font-size: 24px; }
+.brand span { color: #38bdf8; }
+.mode {
+  display: inline-block;
+  margin: 16px 0 24px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #422006;
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+label { display: block; margin-bottom: 8px; font-weight: 700; }
+
+textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  padding: 12px;
+  color: #fafafa;
+  background: #09090b;
+}
+
+button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #0284c7;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.55; cursor: wait; }
+
+.reply { margin-top: 20px; border-top: 1px solid #3f3f46; padding-top: 16px; }
+.reply p { line-height: 1.5; }
+.reply h3 { font-size: 14px; }
+.reply ul { padding-left: 18px; }
+.status { margin: 12px 0; text-transform: uppercase; font-size: 12px; color: #facc15; }
+.status.validated { color: #4ade80; }
+dl { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; font-size: 13px; }
+dt { color: #a1a1aa; } dd { margin: 0; }
+
+.canvas { position: relative; min-height: 100vh; background: #111827; }
+.preview { width: 100%; height: 100vh; }
+.canvas-label {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(9, 9, 11, 0.8);
+  font-size: 12px;
+}
+
+@media (max-width: 800px) {
+  main { grid-template-columns: 1fr; }
+  aside { min-height: 50vh; border-right: 0; border-bottom: 1px solid #27272a; }
+  .canvas, .preview { min-height: 50vh; height: 50vh; }
+}

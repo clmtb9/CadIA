@@ -17,6 +17,22 @@ def test_health_check():
     assert response.json() == {"status": "ok", "phase": "squelette de démonstration"}
 
 
+def test_project_and_conversation_persistence():
+    project = client.post("/api/projects", json={"name": "Test projet", "units": "mm"})
+    assert project.status_code == 200
+    project_id = project.json()["id"]
+    conversation = client.post(
+        f"/api/projects/{project_id}/conversations",
+        json={"title": "Poutres"},
+    )
+    assert conversation.status_code == 200
+    assert conversation.json()["project_id"] == project_id
+
+    projects = client.get("/api/projects")
+    assert projects.status_code == 200
+    assert any(item["id"] == project_id for item in projects.json())
+
+
 def test_chat_endpoint_beam_request():
     response = client.post("/api/chat", json={"message": "Crée une poutre de 8 mètres, section 200 × 400"})
     assert response.status_code == 200

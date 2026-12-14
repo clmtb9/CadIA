@@ -26,7 +26,7 @@ def _with_test_log(title):
     return decorate
 
 
-@_with_test_log("CADIA PHASE 0 / P0-02 - LANCEMENT")
+@_with_test_log("CADIA PHASE 0 / P0-02 - LANCEMENT TEST")
 def main():
     started = datetime.datetime.now().astimezone().isoformat()
     print("Run marker:", started)

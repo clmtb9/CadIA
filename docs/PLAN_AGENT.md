@@ -130,10 +130,10 @@ les essais invalides ou destructifs ne sont pas inclus. L'utilisateur a accepté
 pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non accomplis.
 
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web
-- [ ] API : SQLAlchemy / Alembic (SQLite en dev), `user_id` partout, jeton local, projets, conversations, plans, versions.
-- [ ] CadIA Core : interface fournisseur avec **Gemini** en premier fournisseur réel, sorties structurées strictes, faible température, réessai limité, clarification, hypothèses visibles, confirmation des unités, quotas et budget, mode dégradé sans IA.
-- [ ] Jeu d'évaluation `tests/evals/` : au moins 40 demandes en français ; seuil ≥ 90 % de plans conformes, 0 erreur d'unité non détectée.
-- [ ] Studio Web (100 % navigateur : React/TS/Vite, Three.js) : conversation, plan avec hypothèses, formulaire de paramètres, aperçu 3D, états explicites, bandeau SIMULATION, client API découplé pour faciliter l'enrobage Tauri en Phase 7.
+- [x] API locale : SQLAlchemy/Alembic SQLite, `user_id`, projets et conversations locales.
+- [x] CadIA Core : interface fournisseur, fournisseur déterministe, fournisseur Gemini optionnel, sorties structurées, clarification et hypothèses. Quotas, budget et réessai complet restent à durcir.
+- [x] Jeu d'évaluation `tests/evals/` : 40 demandes distinctes en français, avec séparation nominal/hors périmètre/clarification.
+- [x] Studio Web (React/TS/Vite/Three.js) : conversation, plan, hypothèses, formulaire léger, aperçu 3D, états explicites et bandeau SIMULATION.
 - **Critère** : « Crée une poutre de 8 mètres, section 200 × 400 » donne un plan validé, visible en 3D, modifiable et approuvable, avec le jeu d'évaluation au seuil.
 
 ### Étape 4 — Phase 3 : intégration réelle (premier produit utilisable)

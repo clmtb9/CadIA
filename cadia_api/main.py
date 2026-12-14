@@ -1,17 +1,25 @@
 from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from typing import Optional
+import os
+import uuid
 
-from contracts.beam import BeamCreateContract, Point3DModel
+from contracts.beam import BeamCreateContract
 from cadia_engine.engine import CadIAEngine
 from fake_cadwork.adapter import FakeCadwork, PartialSimulationError
 from cadia_api.auth import get_current_user_id
+from cadia_core.core import CadIACore, CoreRequest
+from cadia_core.provider import DeterministicProvider, GeminiProvider
+from cadia_api.storage import Conversation, Project, get_db, init_db
 
 app = FastAPI(title="CadIA Local API", version="2.0.0")
 
 # Global instances for local session state (Phase 4)
 engine = CadIAEngine()
 fake_cw = FakeCadwork()
+provider = GeminiProvider() if os.environ.get("GEMINI_API_KEY") else DeterministicProvider()
+cadia_core = CadIACore(provider=provider, engine=engine)
 
 
 class ChatRequest(BaseModel):
@@ -23,6 +31,82 @@ class ChatResponse(BaseModel):
     proposed_plan: Optional[BeamCreateContract] = None
     message: str
     user_id: str
+    execution_mode: str = "SIMULATION"
+    plan_status: str = "needs_clarification"
+    hypotheses: list[str] = []
+
+
+class ProjectCreate(BaseModel):
+    name: str
+    units: str = "mm"
+
+
+class ProjectResponse(BaseModel):
+    id: str
+    name: str
+    units: str
+
+
+class ConversationCreate(BaseModel):
+    title: str = "Nouvelle conversation"
+
+
+class ConversationResponse(BaseModel):
+    id: str
+    project_id: str
+    title: str
+
+
+init_db()
+
+
+@app.post("/api/projects", response_model=ProjectResponse)
+def create_project(
+    payload: ProjectCreate,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    project = Project(
+        id=f"project-{uuid.uuid4()}",
+        user_id=user_id,
+        name=payload.name.strip(),
+        units=payload.units,
+    )
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    return ProjectResponse(id=project.id, name=project.name, units=project.units)
+
+
+@app.get("/api/projects", response_model=list[ProjectResponse])
+def list_projects(
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    projects = db.query(Project).filter(Project.user_id == user_id).order_by(Project.created_at.desc()).all()
+    return [ProjectResponse(id=item.id, name=item.name, units=item.units) for item in projects]
+
+
+@app.post("/api/projects/{project_id}/conversations", response_model=ConversationResponse)
+def create_conversation(
+    project_id: str,
+    payload: ConversationCreate,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == user_id).first()
+    if project is None:
+        raise HTTPException(status_code=404, detail="Projet introuvable.")
+    conversation = Conversation(
+        id=f"conversation-{uuid.uuid4()}",
+        project_id=project.id,
+        user_id=user_id,
+        title=payload.title.strip(),
+    )
+    db.add(conversation)
+    db.commit()
+    db.refresh(conversation)
+    return ConversationResponse(id=conversation.id, project_id=conversation.project_id, title=conversation.title)
 
 
 @app.get("/health")
@@ -32,27 +116,23 @@ def health_check():
 
 @app.post("/api/chat", response_model=ChatResponse)
 def chat_endpoint(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
-    msg = req.message.lower()
-    if "poutre" in msg or "mètres" in msg or "section" in msg:
-        plan = BeamCreateContract(
-            width=200.0,
-            height=400.0,
-            p1=Point3DModel(x=0.0, y=0.0, z=0.0),
-            p2=Point3DModel(x=8000.0, y=0.0, z=0.0),
-            p3=Point3DModel(x=0.0, y=200.0, z=0.0),
-            material="C24"
-        )
+    result = cadia_core.propose(CoreRequest(message=req.message, project_id="project_local"))
+    if result.plan_status != "needs_clarification":
         return ChatResponse(
-            intent="create_beam",
-            proposed_plan=plan,
-            message=f"Plan généré avec succès pour l'utilisateur {user_id}. Vérifiez les hypothèses et approuvez pour exécution.",
-            user_id=user_id
+            intent=result.intent,
+            proposed_plan=result.proposed_plan,
+            message=f"{result.message} Utilisateur local : {user_id}.",
+            user_id=user_id,
+            plan_status=result.plan_status,
+            hypotheses=result.hypotheses,
         )
     return ChatResponse(
-        intent="unknown",
+        intent="clarification",
         proposed_plan=None,
-        message=f"Je n'ai pas compris la demande (utilisateur {user_id}). Essayez 'Crée une poutre de 8 mètres, section 200 × 400'.",
-        user_id=user_id
+        message=f"{result.message} Utilisateur local : {user_id}.",
+        user_id=user_id,
+        plan_status=result.plan_status,
+        hypotheses=result.hypotheses,
     )
 
 

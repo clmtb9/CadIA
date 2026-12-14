@@ -4,6 +4,29 @@ Dernière mise à jour : 13/12/2026.
 
 ## Phase actuelle : Phase 2 autorisée
 
+### Avancement au 14/12/2026
+
+- CadIA Core existe avec une interface fournisseur, un fournisseur déterministe testable et un
+  fournisseur Gemini REST servant uniquement depuis une clé serveur `GEMINI_API_KEY`.
+- `/api/chat` utilise désormais Core pour proposer une poutre, demander une clarification ou
+  signaler une indisponibilité IA. Le parcours reste en **SIMULATION**.
+- SQLite, SQLAlchemy et Alembic sont ajoutés pour les projets et conversations locaux.
+  L'initialisation et les migrations sont vérifiables sans Cadwork réel.
+- Studio Web React/TypeScript/Vite existe avec conversation, plan, hypothèses, statut
+  `SIMULATION` et aperçu 3D Three.js simplifié.
+- Le jeu d'évaluation contient 40 demandes distinctes couvrant les cas nominal, hors périmètre
+  et les informations insuffisantes.
+- Gemini réel n'a pas été appelé dans cette session. Le Studio n'envoie aucun modèle 3D brut
+  ni donnée d'identité au fournisseur; le contexte transmis reste limité au projet et au mode.
+
+### Non vérifié pour la Phase 2
+
+- Clé Gemini réelle, latence réseau, quota et disponibilité du fournisseur.
+- Isolation de plusieurs utilisateurs en base : le mode local reste mono-utilisateur.
+- Approbation cryptographique, expiration et rejet du plan modifié : réservés à la Phase 3.
+- E2E Playwright de bout en bout du serveur/API/Studio : non installé ni exécuté.
+- Streaming progressif, quotas, budget et persistance complète des conversations.
+
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.
 La Phase 1 a été autorisée en simulation pour les contrats, la validation d'une poutre et

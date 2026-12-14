@@ -10,4 +10,7 @@ __pycache__/
 dist/
 build/
 node_modules/
+cadia.db
+*.egg-info/
+*.tsbuildinfo
 .DS_Store
