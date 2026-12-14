@@ -16,6 +16,15 @@ Dernière mise à jour : 14/12/2026.
   `E_PLAN_REPLAYED`, arrêt à la première erreur, résultat inconnu et réconciliation simulée.
 - Ces lots ne prouvent ni l'envoi réel à Cadwork, ni la relecture d'éléments, ni la réconciliation
   après coupure sur Cadwork. Ces validations restent soumises à accord distinct.
+
+### Premier résultat réel P3-01
+
+- P3-01 a créé une poutre dans `TestPython.3d` et relu l'ID `414782845`, le GUID
+  `{2EE2714F-2DDA-403E-84EA-4D504F6262C5}`, 200 x 400 x 3000 mm, P1 nul et XL +Y.
+- La pièce n'a été ni supprimée ni enregistrée automatiquement; la copie P3-01 installée
+  a été désactivée après réception du résultat.
+- Ce résultat ne démontre pas encore Link/Plugin, le transport réel, l'annulation ou
+  la réconciliation; le transport reste soumis à accord/essai distinct.
 - Préparation Phase 3 : transport local par fichiers et file API Link testés, avec idempotence,
   limites de payload, acquittement synthétique et `E_RESULT_UNKNOWN`. Aucun mécanisme n'est installé
   ou lancé dans Cadwork; aucun transport réel n'est déclaré opérationnel.

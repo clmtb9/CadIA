@@ -146,6 +146,7 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 - [x] Plugin local : validation standard, liste blanche, limite de payload, approbation et idempotence.
 - [x] Lots locaux simulés : verrou, idempotence persistante, arrêt à la première erreur et réconciliation.
 - [ ] Transport Windows réel avec Cadwork.
+- [ ] P3-01 réel clos comme création/relecture unique sur TestPython.3d.
 - [ ] Link : processus de session utilisateur, WebSocket sortant authentifié, appairage, `hello` avec versions et capacités.
 - [ ] Plugin : bibliothèque standard seulement, validation minimale indépendante, transport retenu en Phase 0 avec jeton, marquage, idempotence.
 - [ ] Approbation signée (HMAC) liée au `plan_hash`, expiration (15 min par défaut), rejet du rejeu, verrou d'exécution.
