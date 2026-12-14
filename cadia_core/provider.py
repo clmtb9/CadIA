@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Iterator, Protocol
 
 from contracts.beam import BeamCreateContract, Point3DModel
 
@@ -25,6 +25,9 @@ class CoreResponse:
 class AIProvider(Protocol):
     def propose(self, request: str, context: dict[str, object]) -> CoreResponse:
         """Return a validated structured proposal or a clarification."""
+
+    def stream_propose(self, request: str, context: dict[str, object]) -> Iterator[str]:
+        """Yield text fragments and leave final JSON parsing to the provider."""
 
 
 class DeterministicProvider:
@@ -96,6 +99,29 @@ class DeterministicProvider:
             hypotheses=("Longueur exprimée en millimètres après confirmation.",),
             needs_clarification=not units_declared,
         )
+
+    def stream_propose(self, request: str, context: dict[str, object]) -> Iterator[str]:
+        response = self.propose(request, context)
+        if response.proposed_beam is not None:
+            payload = {
+                "intent": "create_beam",
+                "length_mm": response.proposed_beam.p2.x,
+                "width_mm": response.proposed_beam.width,
+                "height_mm": response.proposed_beam.height,
+                "material": response.proposed_beam.material,
+                "hypotheses": list(response.hypotheses),
+                "needs_clarification": response.needs_clarification,
+            }
+        else:
+            payload = {
+                "intent": "unsupported",
+                "message": response.message,
+                "hypotheses": list(response.hypotheses),
+                "needs_clarification": True,
+            }
+        text = json.dumps(payload, ensure_ascii=False)
+        yield text[: max(1, len(text) // 2)]
+        yield text[max(1, len(text) // 2):]
 
 
 class GeminiProvider:
@@ -212,3 +238,67 @@ class GeminiProvider:
             hypotheses=tuple(str(item) for item in result.get("hypotheses", [])),
             needs_clarification=bool(result.get("needs_clarification", False)),
         )
+
+    def stream_propose(self, request: str, context: dict[str, object]) -> Iterator[str]:
+        if not self.api_key:
+            yield json.dumps({
+                "intent": "ai_unavailable",
+                "message": "Le fournisseur IA n'est pas configuré.",
+                "hypotheses": [],
+                "needs_clarification": True,
+            }, ensure_ascii=False)
+            return
+
+        prompt = (
+            "Tu es CadIA Core. Tu proposes des opérations, sans calculer la géométrie. "
+            "Si des unités ou paramètres essentiels manquent, demande une clarification. "
+            "Retourne uniquement un objet JSON avec les clés intent, length_mm, width_mm, "
+            "height_mm, material, hypotheses et needs_clarification. Les unités internes sont mm."
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt + "\n\nContexte: " + json.dumps(context, ensure_ascii=False) +
+                                   "\n\nDemande: " + request}]}],
+            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
+        }
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{self.model}:streamGenerateContent?alt=sse&key="
+            f"{urllib.parse.quote(self.api_key, safe='')}"
+        )
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+            method="POST",
+        )
+
+        try:
+            context_ssl = ssl.create_default_context()
+            with urllib.request.urlopen(
+                req,
+                timeout=self.timeout_seconds,
+                context=context_ssl,
+            ) as response:
+                buffer = ""
+                for raw_line in response:
+                    line = raw_line.decode("utf-8", errors="replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if not data:
+                        continue
+                    try:
+                        event = json.loads(data)
+                        fragment = event["candidates"][0]["content"]["parts"][0].get("text", "")
+                    except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+                        continue
+                    if fragment:
+                        buffer += fragment
+                        if len(buffer) <= 20_000:
+                            yield fragment
+                        else:
+                            raise RuntimeError("E_PAYLOAD_TOO_LARGE: réponse IA dépassant 20 Ko")
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(f"E_AI_UNAVAILABLE: fournisseur Gemini HTTP {exc.code}") from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError("E_AI_UNAVAILABLE: fournisseur Gemini inaccessible") from exc

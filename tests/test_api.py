@@ -98,6 +98,22 @@ def test_chat_endpoint_beam_request():
     assert data["proposed_plan"]["height"] == 400.0
 
 
+def test_chat_stream_returns_status_delta_and_final():
+    with client.stream(
+        "POST",
+        "/api/chat/stream",
+        json={"message": "Crée une poutre de 8 mètres, section 200 × 400"},
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        body = "".join(response.iter_text())
+    assert "event: status" in body
+    assert "event: delta" in body
+    assert "event: final" in body
+    assert '"intent": "create_beam"' in body
+    assert '"plan_status": "validated"' in body
+
+
 def test_execute_plan_via_api():
     # Reset engine and fake_cw state or use unique coordinates
     payload = {

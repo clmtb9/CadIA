@@ -23,6 +23,16 @@ def test_deterministic_core_rejects_missing_poutre():
     assert result.plan_status == "needs_clarification"
 
 
+def test_deterministic_core_stream_returns_validated_final_result():
+    core = CadIACore(DeterministicProvider(), CadIAEngine())
+    fragments = list(core.stream_propose(CoreRequest(
+        message="Crée une poutre de 8 mètres, section 200 × 400",
+    )))
+    assert fragments
+    assert core.last_result is not None
+    assert core.last_result.proposed_plan is not None
+
+
 @pytest.mark.parametrize(("message", "expected_length"), [
     ("Crée une poutre de 2,5 m en 100 x 200", 2500),
     ("Poutre 100 cm, 50 × 100", 1000),

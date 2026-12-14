@@ -85,23 +85,54 @@ function App() {
   const [width, setWidth] = useState(200);
   const [height, setHeight] = useState(400);
   const [length, setLength] = useState(8000);
+  const [streamText, setStreamText] = useState("");
 
   async function send() {
     setBusy(true);
+    setReply(null);
+    setStreamText("");
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch("/api/chat/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),
       });
       if (!response.ok) throw new Error(`Erreur API ${response.status}`);
-      const data = (await response.json()) as ChatResponse;
-      setReply(data);
-      if (data.proposed_plan) {
-        setWidth(data.proposed_plan.width);
-        setHeight(data.proposed_plan.height);
-        setLength(data.proposed_plan.p2.x - data.proposed_plan.p1.x);
-        setPlanStatus(data.plan_status);
+      if (!response.body) throw new Error("Réponse streaming indisponible");
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let receivedText = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop() ?? "";
+        for (const block of blocks) {
+          const lines = block.split("\n");
+          const event = lines.find((line) => line.startsWith("event: "))?.slice(7) ?? "message";
+          const dataLine = lines.find((line) => line.startsWith("data: "));
+          if (!dataLine) continue;
+          const data = JSON.parse(dataLine.slice(6));
+          if (event === "delta") {
+            receivedText += data.text as string;
+            setStreamText(receivedText);
+          } else if (event === "final") {
+            const chatReply = data as ChatResponse;
+            setReply(chatReply);
+            setStreamText("");
+            if (chatReply.proposed_plan) {
+              setWidth(chatReply.proposed_plan.width);
+              setHeight(chatReply.proposed_plan.height);
+              setLength(chatReply.proposed_plan.p2.x - chatReply.proposed_plan.p1.x);
+              setPlanStatus(chatReply.plan_status);
+            }
+          } else if (event === "error") {
+            throw new Error(data.message as string);
+          }
+        }
       }
     } catch (error) {
       setReply({
@@ -187,6 +218,12 @@ function App() {
         <label htmlFor="message">Demande</label>
         <textarea id="message" value={message} onChange={(event) => setMessage(event.target.value)} />
         <button onClick={send} disabled={busy}>{busy ? "Analyse…" : "Proposer un plan"}</button>
+        {streamText && (
+          <section className="streaming" aria-live="polite">
+            <h3>Réponse progressive</h3>
+            <pre>{streamText}</pre>
+          </section>
+        )}
         {reply && (
           <section className="reply" aria-live="polite">
             <p>{reply.message}</p>

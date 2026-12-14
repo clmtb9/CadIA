@@ -62,6 +62,22 @@ button {
 button:disabled { opacity: 0.55; cursor: wait; }
 
 .reply { margin-top: 20px; border-top: 1px solid #3f3f46; padding-top: 16px; }
+.streaming {
+  margin-top: 16px;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  padding: 10px;
+  background: #09090b;
+}
+.streaming pre {
+  margin: 8px 0 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #d4d4d8;
+  font-size: 12px;
+}
 .reply p { line-height: 1.5; }
 .reply h3 { font-size: 14px; }
 .reply ul { padding-left: 18px; }

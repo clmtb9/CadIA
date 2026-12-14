@@ -11,7 +11,8 @@ Dernière mise à jour : 13/12/2026.
   approbation locale et aperçu 3D, tous explicitement en **SIMULATION**.
 - Le jeu d'évaluation contient 40 cas distincts et vérifie automatiquement le seuil de 90 %.
 - Gemini réel a été appelé avec succès avec `gemini-3.5-flash-lite`; un appel 503 a été suivi
-  de la reprise après réessai limité. Playwright E2E, quotas/budgets et streaming réseau restent non vérifiés.
+  de la reprise après réessai limité. Streaming SSE vérifié côté fournisseur/API; Playwright E2E,
+  quotas et budgets restent non vérifiés.
 
 ### Avancement au 14/12/2026
 
@@ -27,6 +28,7 @@ Dernière mise à jour : 13/12/2026.
   et les informations insuffisantes.
 - Gemini réel a été appelé avec succès dans cette session sur une demande synthétique avec
   `gemini-3.5-flash-lite`. Une réponse 503 a confirmé le déclenchement du réessai limité.
+  Le flux `streamGenerateContent` SSE a été vérifié avec 8 fragments JSON cumulés pour une même demande.
   Le Studio n'envoie aucun modèle 3D brut ni donnée d'identité au fournisseur; le contexte transmis
   reste limité au projet et au mode.
 
@@ -36,7 +38,8 @@ Dernière mise à jour : 13/12/2026.
 - Isolation de plusieurs utilisateurs en base : le mode local reste mono-utilisateur.
 - Approbation cryptographique, expiration et rejet du plan modifié : réservés à la Phase 3.
 - E2E Playwright de bout en bout du serveur/API/Studio : non installé ni exécuté.
-- Streaming progressif, quotas, budget et persistance complète des conversations.
+- Streaming SSE vérifié côté fournisseur et API locale; Playwright E2E reste non installé.
+- Quotas, budget et persistance complète des conversations restent à vérifier.
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.

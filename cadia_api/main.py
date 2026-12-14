@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -299,6 +300,57 @@ def chat_endpoint(req: ChatRequest, user_id: str = Depends(get_current_user_id))
         user_id=user_id,
         plan_status=result.plan_status,
         hypotheses=result.hypotheses,
+    )
+
+
+@app.post("/api/chat/stream")
+def chat_stream(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
+    def events():
+        yield "event: status\ndata: " + json.dumps(
+            {"message": "Analyse en cours", "execution_mode": "SIMULATION"},
+            ensure_ascii=False,
+        ) + "\n\n"
+        try:
+            for fragment in cadia_core.stream_propose(
+                CoreRequest(message=req.message, project_id="project_local")
+            ):
+                payload = json.dumps({"text": fragment}, ensure_ascii=False)
+                yield "event: delta\ndata: " + payload + "\n\n"
+        except RuntimeError as exc:
+            payload = json.dumps({
+                "error_code": "E_AI_INVALID_OUTPUT" if "INVALID_OUTPUT" in str(exc)
+                else "E_AI_UNAVAILABLE",
+                "message": str(exc),
+                "execution_mode": "SIMULATION",
+            }, ensure_ascii=False)
+            yield "event: error\ndata: " + payload + "\n\n"
+            return
+
+        result = cadia_core.last_result
+        if result is None:
+            payload = json.dumps({
+                "error_code": "E_AI_INVALID_OUTPUT",
+                "message": "Aucun résultat final n'a été produit.",
+                "execution_mode": "SIMULATION",
+            }, ensure_ascii=False)
+            yield "event: error\ndata: " + payload + "\n\n"
+            return
+
+        payload = json.dumps({
+            "intent": result.intent,
+            "proposed_plan": result.proposed_plan.model_dump(mode="json") if result.proposed_plan else None,
+            "message": result.message,
+            "user_id": user_id,
+            "execution_mode": "SIMULATION",
+            "plan_status": result.plan_status,
+            "hypotheses": result.hypotheses,
+        }, ensure_ascii=False)
+        yield "event: final\ndata: " + payload + "\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 
