@@ -21,6 +21,9 @@ Dernière mise à jour : 14/12/2026.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.
 - P3-03 réel confirmé en création/relecture unique : ID `414782845`, IDs identifiables
   `[414782845]`, dimensions `200 × 400 × 3000 mm`, P1 nul. Aucun marquage ni nettoyage.
+- P3-04 réel après sauvegarde/réouverture : ID `414782845`, dimensions/P1/XL inchangés,
+  GUID `{4871EA41-074A-4A00-9E27-B8E813C31DD9}`. La pièce peut avoir été recréée avant P3-04;
+  le changement de GUID ne démontre pas à lui seul une instabilité générale.
 
 ### Premier résultat réel P3-01
 

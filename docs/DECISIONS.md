@@ -39,4 +39,5 @@
 | 2026-12-14 | P3-01 réel accepté comme test unique | Suppression ou nouvelle création | ID, GUID, dimensions 200 x 400 x 3000, P1 nul et XL +Y confirmés sur TestPython.3d. Aucun transport Link/Plugin réel ni réconciliation n'est déclaré. |
 | 2026-12-14 | P3-02 transport par fichiers confirmé en lecture seule | Création ou transport durable | Réponse JSON reçue dans TestPython.3d avec ID 414771525. Aucun élément créé/supprimé; socket et transport durable non vérifiés. |
 | 2026-12-14 | P3-03 création/relecture unique par fichier | Persistance, marquage, annulation | Une pièce 200 x 400 x 3000, P1 nul, ID 414782845 relue. Aucun nettoyage automatique ni démonstration durable. |
+| 2026-12-14 | P3-04 relecture après réouverture | Déclarer une persistance générale | La pièce relue conserve les dimensions/P1/XL sur cette copie. GUID différent du GUID précédent; pièce possiblement recréée avant P3-04, conclusion limitée. |
 | 2026-12-14 | Approbation locale HMAC pour la Phase 2 | Signature externe ou certificat | Empreinte plan_id + plan_hash, expiration 15 minutes configurable, rejeu refusé. Production cryptographique réelle réservée à la Phase 3. |
