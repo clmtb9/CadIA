@@ -28,6 +28,9 @@ Dernière mise à jour : 14/12/2026.
 - Préparation Phase 3 : transport local par fichiers et file API Link testés, avec idempotence,
   limites de payload, acquittement synthétique et `E_RESULT_UNKNOWN`. Aucun mécanisme n'est installé
   ou lancé dans Cadwork; aucun transport réel n'est déclaré opérationnel.
+- Lanceur Tkinter Phase 3 préparé : [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py)
+  découvre P0/P3 toutes les 2 secondes et relance le fichier sélectionné sans recharger Cadwork.
+  Son lancement réel dans Cadwork reste soumis à accord distinct.
 
 ### Clôture proposée au 14/12/2026
 
