@@ -1,18 +1,18 @@
 # État d'avancement du projet (STATE)
 
-Dernière mise à jour : 13/12/2026.
+Dernière mise à jour : 14/12/2026.
 
-## Phase actuelle : Phase 2 autorisée
+## Phase actuelle : Phase 2 close avec réserves ; Phase 3 autorisée
 
 ### Clôture proposée au 14/12/2026
 
-- Phase 2 close avec réserves sur les services externes.
+- Phase 2 close avec réserves sur les services externes et l’intégration Cadwork réelle.
 - Le parcours nominal est disponible en local : demande, plan, modification, validation,
   approbation locale et aperçu 3D, tous explicitement en **SIMULATION**.
 - Le jeu d'évaluation contient 40 cas distincts et vérifie automatiquement le seuil de 90 %.
 - Gemini réel a été appelé avec succès avec `gemini-3.5-flash-lite`; un appel 503 a été suivi
   de la reprise après réessai limité. Streaming SSE vérifié côté fournisseur/API; Playwright E2E,
-  quotas et budgets restent non vérifiés.
+  quotas et budgets sont vérifiés en local.
 
 ### Avancement au 14/12/2026
 
@@ -32,24 +32,22 @@ Dernière mise à jour : 13/12/2026.
   Le Studio n'envoie aucun modèle 3D brut ni donnée d'identité au fournisseur; le contexte transmis
   reste limité au projet et au mode.
 
+### Vérifié pour la Phase 2
+
+- Fournisseur Gemini réel vérifié avec `gemini-3.5-flash-lite`, sortie structurée et réessais HTTP.
+- Streaming SSE vérifié côté fournisseur, API locale et Studio.
+- Quotas locaux vérifiés : appels mensuels, jetons mensuels, budget estimatif et RPM.
+- Persistance des projets, conversations, plans et consommation IA dans SQLite/Alembic.
+- Playwright Chromium vérifié pour la proposition, modification, approbation et exécution simulée.
+- 324 tests exécutés avec succès dans le dernier bilan complet avant la relance finale.
+
 ### Non vérifié pour la Phase 2
 
-- Latence répétée, coût, quotas et disponibilité prolongée du fournisseur Gemini.
-- Isolation de plusieurs utilisateurs en base : le mode local reste mono-utilisateur.
-- Approbation cryptographique, expiration et rejet du plan modifié : réservés à la Phase 3.
-- E2E Playwright de bout en bout du serveur/API/Studio : non installé ni exécuté.
-- Streaming SSE vérifié côté fournisseur et API locale; Playwright E2E reste non installé.
-- Quotas, budget et persistance complète des conversations restent à vérifier.
-- Quotas locaux vérifiés : appels mensuels, jetons mensuels, budget estimatif et limite par minute.
-  `E_QUOTA_EXCEEDED` est retourné sur les endpoints `/api/chat` et `/api/chat/stream`.
-  `/api/quota` expose les compteurs restants et `/api/usage` fournit les totaux mensuels.
-- Playwright E2E vérifié dans Chromium : conversation, plan, modification, approbation locale
-  et présence du canvas Three.js; API et Vite sont lancés automatiquement par la configuration.
-- Conversations persistantes vérifiées : création/liste/relecture isolée par utilisateur et projet,
-  synchronisation des messages dans `/api/chat` et `/api/chat/stream`, affichage historique dans Studio.
-- Approbation locale durcie : expiration configurable 15 minutes, signature HMAC locale liée au
-  plan, rejet du hash modifié, `E_PLAN_REPLAYED` et `E_APPROVAL_EXPIRED`. Cette signature n'est pas une approbation cryptographique de production.
-
+- Latence répétée, coût réel fournisseur et disponibilité prolongée de Gemini.
+- Isolation multi-utilisateurs/production : le mode local reste limité.
+- HMAC local uniquement : signature cryptographique réelle, clés rotatives et authentification
+  de production réservées à la Phase 3.
+- E2E avec le vrai Cadwork, transport réseau réel et exécution confirmée : réservés à la Phase 3.
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.
 La Phase 1 a été autorisée en simulation pour les contrats, la validation d'une poutre et

@@ -131,9 +131,12 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 
 ### Étape 3 — Phase 2 : API locale, CadIA Core (Gemini), Studio Web
 - [x] API locale : SQLAlchemy/Alembic SQLite, `user_id`, projets et conversations locales.
-- [x] CadIA Core : interface fournisseur, fournisseur déterministe, fournisseur Gemini optionnel, sorties structurées, clarification et hypothèses. Quotas, budget et réessai complet restent à durcir.
+- [x] CadIA Core : interface fournisseur, fournisseur déterministe, fournisseur Gemini réel, sorties structurées, clarification, hypothèses, streaming, quotas et réessai limité.
 - [x] Streaming : SSE local `/api/chat/stream`, fragments Gemini vérifiés et résultat final revalidé.
 - [x] Quotas locaux : appels, jetons, budget estimatif et RPM persistés; réponse `E_QUOTA_EXCEEDED`.
+- [x] Persistance locale complète : projets, conversations, plans, messages et usage IA.
+- [x] Approbation locale : HMAC lié au hash, expiration, rejet du plan modifié et du rejeu.
+- [x] E2E Chromium : proposition, modification, approbation, exécution simulée et aperçu.
 - [x] Jeu d'évaluation `tests/evals/` : 40 demandes distinctes en français, avec séparation nominal/hors périmètre/clarification.
 - [x] Studio Web (React/TS/Vite/Three.js) : conversation, plan, hypothèses, formulaire léger, aperçu 3D, états explicites et bandeau SIMULATION.
 - **Critère** : « Crée une poutre de 8 mètres, section 200 × 400 » donne un plan validé, visible en 3D, modifiable et approuvable, avec le jeu d'évaluation au seuil.
