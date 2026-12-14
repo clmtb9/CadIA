@@ -45,6 +45,8 @@ Dernière mise à jour : 13/12/2026.
   `/api/quota` expose les compteurs restants et `/api/usage` fournit les totaux mensuels.
 - Playwright E2E vérifié dans Chromium : conversation, plan, modification, approbation locale
   et présence du canvas Three.js; API et Vite sont lancés automatiquement par la configuration.
+- Conversations persistantes vérifiées : création/liste/relecture isolée par utilisateur et projet,
+  synchronisation des messages dans `/api/chat` et `/api/chat/stream`, affichage historique dans Studio.
 
 L'Étape 0 de `PLAN_AGENT.md` a préparé les rapports et scripts `P0-01` à `P0-12`.
 L'utilisateur a approuvé la clôture de la Phase 0 le 13/12/2026 avec les réserves du bilan.

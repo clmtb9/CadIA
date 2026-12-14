@@ -34,6 +34,7 @@ cadia_core = CadIACore(provider=provider, engine=engine)
 class ChatRequest(BaseModel):
     message: str
     project_id: str = "project_local"
+    conversation_id: Optional[str] = None
 
 
 class ChatResponse(BaseModel):
@@ -283,6 +284,25 @@ def create_conversation(
     return ConversationResponse(id=conversation.id, project_id=conversation.project_id, title=conversation.title)
 
 
+@app.get("/api/projects/{project_id}/conversations", response_model=list[ConversationResponse])
+def list_conversations(
+    project_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == user_id).first()
+    if project is None:
+        raise HTTPException(status_code=404, detail="Projet introuvable.")
+    conversations = db.query(Conversation).filter(
+        Conversation.project_id == project_id,
+        Conversation.user_id == user_id,
+    ).order_by(Conversation.created_at.desc()).limit(100).all()
+    return [
+        ConversationResponse(id=item.id, project_id=item.project_id, title=item.title)
+        for item in conversations
+    ]
+
+
 def _plan_hash(beam: BeamCreateContract) -> str:
     canonical = beam.model_dump_json(include={"width", "height", "p1", "p2", "p3", "material", "color_id"})
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -380,6 +400,32 @@ def approve_plan(
         plan_status="approved",
         beam=beam,
     )
+
+
+def _persist_conversation_message(
+    db: Session,
+    user_id: str,
+    project_id: str,
+    conversation_id: str | None,
+    role: str,
+    content: str,
+) -> list[dict[str, str]]:
+    if not conversation_id:
+        return []
+    conversation = db.query(Conversation).filter(
+        Conversation.id == conversation_id,
+        Conversation.project_id == project_id,
+        Conversation.user_id == user_id,
+    ).first()
+    if conversation is None:
+        return []
+    if role not in ("user", "assistant"):
+        raise HTTPException(status_code=422, detail="Rôle de message invalide.")
+    messages = json.loads(conversation.messages_json)
+    messages.append({"role": role, "content": content[:20_000]})
+    conversation.messages_json = json.dumps(messages, ensure_ascii=False)
+    db.commit()
+    return messages
 
 
 @app.post("/api/projects/{project_id}/conversations/{conversation_id}/messages")
@@ -501,6 +547,9 @@ def chat_endpoint(
 ):
     project_id = req.project_id[:128] if req.project_id else "project_local"
     _check_quota(db, user_id, project_id)
+    _persist_conversation_message(
+        db, user_id, project_id, req.conversation_id, "user", req.message
+    )
     result = cadia_core.propose(CoreRequest(message=req.message, project_id=project_id))
     input_tokens, output_tokens = _provider_usage(req.message, result.message)
     model = getattr(cadia_core.provider, "model", "deterministic")
@@ -513,6 +562,10 @@ def chat_endpoint(
         input_tokens,
         output_tokens,
         "success" if result.plan_status in ("validated", "needs_clarification") else "failed",
+    )
+    response_message = result.message
+    _persist_conversation_message(
+        db, user_id, project_id, req.conversation_id, "assistant", response_message
     )
     if result.plan_status != "needs_clarification":
         return ChatResponse(
@@ -541,6 +594,9 @@ def chat_stream(
 ):
     project_id = req.project_id[:128] if req.project_id else "project_local"
     _check_quota(db, user_id, project_id)
+    _persist_conversation_message(
+        db, user_id, project_id, req.conversation_id, "user", req.message
+    )
 
     def events():
         yield "event: status\ndata: " + json.dumps(
@@ -549,7 +605,7 @@ def chat_stream(
         ) + "\n\n"
         try:
             for fragment in cadia_core.stream_propose(
-                CoreRequest(message=req.message, project_id="project_local")
+                CoreRequest(message=req.message, project_id=project_id)
             ):
                 payload = json.dumps({"text": fragment}, ensure_ascii=False)
                 yield "event: delta\ndata: " + payload + "\n\n"
@@ -596,6 +652,14 @@ def chat_stream(
             input_tokens,
             output_tokens,
             "success" if result.plan_status in ("validated", "needs_clarification") else "failed",
+        )
+        _persist_conversation_message(
+            db,
+            user_id,
+            project_id,
+            req.conversation_id,
+            "assistant",
+            result.message,
         )
 
         payload = json.dumps({

@@ -19,6 +19,11 @@ type ChatResponse = {
   hypotheses: string[];
 };
 
+type ConversationMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 function Preview({ plan }: { plan: ProposedPlan | null }) {
   const host = useRef<HTMLDivElement>(null);
 
@@ -87,16 +92,21 @@ function App() {
   const [length, setLength] = useState(8000);
   const [streamText, setStreamText] = useState("");
   const [quota, setQuota] = useState<{ requests: { remaining: number }; estimated_budget_usd: { remaining: number } } | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversationMessages, setConversationMessages] = useState<ConversationMessage[]>([]);
 
   async function send() {
     setBusy(true);
     setReply(null);
     setStreamText("");
     try {
+      const id = await ensureProject();
+      const conversation = await ensureConversation(id);
+      setConversationMessages((messages) => [...messages, { role: "user", content: message }]);
       const response = await fetch("/api/chat/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, project_id: id, conversation_id: conversation }),
       });
       if (!response.ok) throw new Error(`Erreur API ${response.status}`);
       if (!response.body) throw new Error("Réponse streaming indisponible");
@@ -123,6 +133,10 @@ function App() {
           } else if (event === "final") {
             const chatReply = data as ChatResponse;
             setReply(chatReply);
+            setConversationMessages((messages) => [
+              ...messages,
+              { role: "assistant", content: chatReply.message },
+            ]);
             setStreamText("");
             if (chatReply.proposed_plan) {
               setWidth(chatReply.proposed_plan.width);
@@ -161,6 +175,26 @@ function App() {
       const project = await response.json();
       setProjectId(project.id);
       return project.id as string;
+    }
+
+    async function ensureConversation(projectIdValue: string) {
+      if (conversationId) return conversationId;
+      const response = await fetch(`/api/projects/${projectIdValue}/conversations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Conversation Studio" }),
+      });
+      if (!response.ok) throw new Error("Création de la conversation impossible");
+      const conversation = await response.json();
+      setConversationId(conversation.id);
+      const historyResponse = await fetch(
+        `/api/projects/${projectIdValue}/conversations/${conversation.id}/messages`
+      );
+      if (historyResponse.ok) {
+        const history = await historyResponse.json();
+        setConversationMessages(history.messages as ConversationMessage[]);
+      }
+      return conversation.id as string;
     }
 
     async function createPlan() {
@@ -226,6 +260,15 @@ function App() {
         <label htmlFor="message">Demande</label>
         <textarea id="message" value={message} onChange={(event) => setMessage(event.target.value)} />
         <button onClick={send} disabled={busy}>{busy ? "Analyse…" : "Proposer un plan"}</button>
+        {conversationMessages.length > 0 && (
+          <section className="history" aria-label="Historique de la conversation">
+            {conversationMessages.map((item, index) => (
+              <p key={`${item.role}-${index}`} className={item.role}>
+                <strong>{item.role === "user" ? "Vous" : "CadIA"} :</strong> {item.content}
+              </p>
+            ))}
+          </section>
+        )}
         {streamText && (
           <section className="streaming" aria-live="polite">
             <h3>Réponse progressive</h3>

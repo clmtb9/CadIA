@@ -29,3 +29,4 @@
 | 2026-12-14 | Streaming SSE adopté pour l'assistant | Réponse JSON unique ou WebSocket | Endpoint `/api/chat/stream`, fournisseur Gemini `streamGenerateContent`, limites 20 Ko et revalidation finale. Playwright E2E reste à exécuter. |
 | 2026-12-14 | Quotas locaux en environnement | Quotas cloud dès maintenant | Limites mensuelles d'appels/jetons/budget, RPM et coûts estimatifs configurables. Le coût affiché n'est pas une facture fournisseur. |
 | 2026-12-14 | Playwright pour les tests E2E locaux | Tests manuels uniquement | Chromium teste le Studio/API avec le fournisseur déterministe; les serveurs démarrés restent locaux et sans Cadwork réel. |
+| 2026-12-14 | Conversations persistées dans SQLite comme historique JSON | Base relationnelle de messages | Liste bornée à 100 conversations, messages limités à 20 Ko, isolation user/projet/conversation. |

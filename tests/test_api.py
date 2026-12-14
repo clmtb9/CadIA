@@ -99,6 +99,39 @@ def test_chat_endpoint_beam_request():
     assert data["proposed_plan"]["height"] == 400.0
 
 
+def test_conversation_messages_are_isolated_and_persisted():
+    project = client.post("/api/projects", json={"name": "Historique", "units": "mm"}).json()
+    conversation = client.post(
+        f"/api/projects/{project['id']}/conversations",
+        json={"title": "Session persistante"},
+    ).json()
+
+    response = client.post("/api/chat", json={
+        "message": "Crée une poutre de 8 mètres, section 200 × 400",
+        "project_id": project["id"],
+        "conversation_id": conversation["id"],
+    })
+    assert response.status_code == 200
+
+    listed = client.get(f"/api/projects/{project['id']}/conversations")
+    assert listed.status_code == 200
+    assert listed.json()[0]["id"] == conversation["id"]
+
+    history = client.get(
+        f"/api/projects/{project['id']}/conversations/{conversation['id']}/messages"
+    )
+    assert history.status_code == 200
+    roles = [item["role"] for item in history.json()["messages"]]
+    assert roles == ["user", "assistant"]
+
+    other_user = client.post(
+        f"/api/projects/{project['id']}/conversations/{conversation['id']}/messages",
+        headers={"Authorization": "Bearer token-user-2"},
+        json={"role": "user", "content": "Autre utilisateur"},
+    )
+    assert other_user.status_code == 404
+
+
 def test_chat_stream_returns_status_delta_and_final():
     with client.stream(
         "POST",

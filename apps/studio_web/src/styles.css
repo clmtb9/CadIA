@@ -83,6 +83,19 @@ button:disabled { opacity: 0.55; cursor: wait; }
   color: #d4d4d8;
   font-size: 12px;
 }
+.history {
+  margin-top: 14px;
+  max-height: 220px;
+  overflow-y: auto;
+  border-top: 1px solid #3f3f46;
+  padding-top: 10px;
+}
+.history p {
+  margin: 6px 0;
+  line-height: 1.35;
+  font-size: 13px;
+}
+.history .assistant { color: #bae6fd; }
 .reply p { line-height: 1.5; }
 .reply h3 { font-size: 14px; }
 .reply ul { padding-left: 18px; }
