@@ -1,6 +1,6 @@
 # État d'avancement du projet (STATE)
 
-Dernière mise à jour : 14/12/2026.
+Dernière mise à jour : 16/12/2026.
 
 ## Phase actuelle : Phase 2 close avec réserves ; Phase 3 démarrée
 
@@ -39,9 +39,17 @@ Dernière mise à jour : 14/12/2026.
 - Lanceur Tkinter Phase 3 préparé : [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py)
   découvre P0/P3 toutes les 2 secondes et relance le fichier sélectionné sans recharger Cadwork.
   Son lancement réel dans Cadwork reste soumis à accord distinct.
-- P3-LAUNCHER installé sur TestPython.3d puis lancé une fois dans Cadwork 2025 build 533 :
+- P3-LAUNCHER installé sur TestPython.3d puis lancé une fois dans Cadwork 2025 build 533 le 14/12/2026 :
   aucune fenêtre observée, Cadwork a crashé, aucun message exact ni sortie disponible.
-  Le lanceur reste suspendu; aucun test P0/P3 n'a été lancé depuis une fenêtre.
+  Diagnostic et correctif préparés dans le dépôt le 16/12/2026 : la copie installée violait la règle
+  Cadwork `API.x64\<Nom>\<Nom>.py` (`CADIA_LAUNCHER\CADIA_TEST_LAUNCHER.py` au lieu de
+  `CADIA_LAUNCHER\CADIA_LAUNCHER.py`). Le lanceur a été durci dans
+  [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py) et
+  [CADIA_LAUNCHER.py](../phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py) (contrôle du chemin `API.x64`,
+  widgets `tkinter` classiques sans `ttk`/`messagebox` alignés sur `P0-08`, fermeture propre avec
+  `after_cancel`, `TeeOutput` tolérant un retour `None`, interception de `SystemExit`, journal sur
+  disque et mode `DIAGNOSTIC_SANS_TK`). Vérifié par tests locaux uniquement ; **aucune réinstallation
+  ni relance dans Cadwork sans accord explicite de l'utilisateur**.
 
 ### Clôture proposée au 14/12/2026
 
