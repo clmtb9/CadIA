@@ -16,6 +16,7 @@ from sqlalchemy import func
 
 from contracts.beam import BeamCreateContract
 from cadia_engine.engine import CadIAEngine
+from cadia_link.transport import FilePluginTransport, TransportError
 from fake_cadwork.adapter import FakeCadwork, PartialSimulationError
 from cadia_api.auth import get_current_user_id
 from cadia_core.core import CadIACore, CoreRequest
@@ -115,6 +116,12 @@ class RollbackRequest(BaseModel):
     marker_attribute: int = 2
 
 
+class CadworkBridgeExecuteRequest(BaseModel):
+    expected_snapshot_hash: Optional[str] = None
+    marker_attribute: int = 2
+    timeout_seconds: float = 5.0
+
+
 class PlanApproval(BaseModel):
     approved_by: str
     signature: Optional[str] = None
@@ -169,6 +176,87 @@ def _load_plugin_module():
 
 
 _plugin_runtime = _load_plugin_module()
+
+
+def _bridge_directory() -> Path:
+    configured = os.environ.get("CADIA_BRIDGE_DIR")
+    if configured:
+        return Path(configured)
+    return Path(__file__).resolve().parents[1] / "phase3" / "transport" / "live_bridge"
+
+
+def _read_bridge_status() -> dict[str, object]:
+    status_path = _bridge_directory() / "bridge_status.json"
+    if not status_path.exists():
+        return {
+            "connected": False,
+            "status": "offline",
+            "execution_mode": "SIMULATION",
+            "cadwork_version": None,
+            "updated_at": None,
+        }
+    try:
+        raw = json.loads(status_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {
+            "connected": False,
+            "status": "offline",
+            "execution_mode": "SIMULATION",
+            "cadwork_version": None,
+            "updated_at": None,
+        }
+    if not isinstance(raw, dict) or raw.get("status") != "listening":
+        return {
+            "connected": False,
+            "status": str(raw.get("status", "stopped")) if isinstance(raw, dict) else "offline",
+            "execution_mode": "SIMULATION",
+            "cadwork_version": raw.get("cadwork_version") if isinstance(raw, dict) else None,
+            "updated_at": raw.get("updated_at") if isinstance(raw, dict) else None,
+        }
+    updated_raw = raw.get("updated_at")
+    fresh = False
+    if isinstance(updated_raw, str):
+        try:
+            updated_dt = datetime.fromisoformat(updated_raw.replace("Z", "+00:00"))
+            if updated_dt.tzinfo is None:
+                updated_dt = updated_dt.replace(tzinfo=timezone.utc)
+            age_seconds = (datetime.now(timezone.utc) - updated_dt).total_seconds()
+            fresh = age_seconds <= 6.0
+        except ValueError:
+            fresh = False
+    return {
+        "connected": fresh,
+        "status": "listening" if fresh else "stale",
+        "execution_mode": "CADWORK" if fresh else "SIMULATION",
+        "cadwork_version": raw.get("cadwork_version"),
+        "updated_at": updated_raw,
+    }
+
+
+def _send_live_bridge_command(
+    command: dict[str, object],
+    timeout_seconds: float = 5.0,
+) -> dict[str, object]:
+    status = _read_bridge_status()
+    if not status["connected"]:
+        raise HTTPException(status_code=503, detail={
+            "error_code": "E_CADWORK_NOT_CONNECTED",
+            "message": "Pont Cadwork hors ligne : lancez P3-06 dans CADIA_LAUNCHER sur Cadwork 2025.",
+            "execution_mode": "SIMULATION",
+        })
+    transport = FilePluginTransport(_bridge_directory())
+    try:
+        message_id = transport.enqueue(command)
+        response = transport.poll_response(message_id, timeout_seconds=timeout_seconds)
+    except TransportError as exc:
+        raise HTTPException(status_code=502, detail={
+            "error_code": "E_PLUGIN_PROTOCOL_MISMATCH",
+            "message": str(exc),
+            "execution_mode": "CADWORK",
+        }) from exc
+    if response.get("error_code") != "E_TIMEOUT":
+        transport.acknowledge(message_id)
+    return response
 
 
 def _env_int(name: str, default: int) -> int:
@@ -409,6 +497,26 @@ def get_cadwork_snapshot(user_id: str = Depends(get_current_user_id)):
         "execution_mode": "SIMULATION",
         **snapshot,
     }
+
+
+@app.get("/api/cadwork/bridge/status")
+def get_cadwork_bridge_status():
+    return _read_bridge_status()
+
+
+@app.get("/api/cadwork/bridge/snapshot")
+def get_cadwork_bridge_snapshot(user_id: str = Depends(get_current_user_id)):
+    response = _send_live_bridge_command(
+        {"protocol_version": "3.0.0", "action": "read_snapshot"},
+        timeout_seconds=3.0,
+    )
+    if response.get("status") != "ok":
+        raise HTTPException(status_code=503, detail={
+            "error_code": str(response.get("error_code", "E_CADWORK_NOT_CONNECTED")),
+            "message": str(response.get("message", "Impossible de lire l'empreinte Cadwork.")),
+            "execution_mode": str(response.get("execution_mode", "CADWORK")),
+        })
+    return {"user_id": user_id, **response}
 
 
 @app.post("/api/plans", response_model=PlanResponse)
@@ -981,6 +1089,330 @@ def rollback_executed_plan(
         "plan_id": plan_id,
         "deleted_ids": plugin_resp["deleted_ids"],
         "post_snapshot_hash": plugin_resp.get("post_snapshot_hash"),
+    }
+
+
+@app.post("/api/plans/{plan_id}/execute-cadwork")
+def execute_plan_on_live_cadwork(
+    plan_id: str,
+    options: Optional[CadworkBridgeExecuteRequest] = Body(default=None),
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    opts = options or CadworkBridgeExecuteRequest()
+    bridge_state = _read_bridge_status()
+    if not bridge_state["connected"]:
+        raise HTTPException(status_code=503, detail={
+            "error_code": "E_CADWORK_NOT_CONNECTED",
+            "message": "Pont Cadwork hors ligne : ouvrez P3-06 dans CADIA_LAUNCHER avant d'exécuter.",
+            "execution_mode": "SIMULATION",
+        })
+
+    record = db.query(PlanRecord).filter(
+        PlanRecord.id == plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if record is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan introuvable.",
+        })
+
+    project_locked = (
+        db.query(ExecutionRecord)
+        .join(PlanRecord, PlanRecord.id == ExecutionRecord.plan_id)
+        .filter(
+            PlanRecord.project_id == record.project_id,
+            ExecutionRecord.status == "executing",
+        )
+        .first()
+    )
+    if project_locked is not None:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_EXECUTION_LOCKED",
+            "message": "Un plan est déjà en cours d'exécution pour ce projet.",
+            "execution_mode": "CADWORK",
+        })
+
+    existing = db.query(ExecutionRecord).filter(
+        ExecutionRecord.plan_id == plan_id,
+        ExecutionRecord.status.in_(("executing", "succeeded", "result_unknown")),
+    ).first()
+    if existing is not None:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_REPLAYED",
+            "message": "Ce plan a déjà été envoyé ou exécuté.",
+            "execution_mode": "CADWORK",
+        })
+
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    if not hmac.compare_digest(record.plan_hash, _plan_hash(beam)):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_HASH_MISMATCH",
+            "message": "Le plan a été modifié depuis l'approbation.",
+            "execution_mode": "CADWORK",
+        })
+    if record.status != "approved":
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Le plan doit être approuvé avant envoi à Cadwork.",
+            "execution_mode": "CADWORK",
+        })
+
+    approval = json.loads(record.approval_json)
+    expected_signature = _approval_signature(record.id, record.plan_hash)
+    if not hmac.compare_digest(str(approval.get("signature", "")), expected_signature):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Signature d'approbation invalide.",
+            "execution_mode": "CADWORK",
+        })
+    if "expires_at" in approval:
+        try:
+            expires_at = datetime.fromisoformat(str(approval["expires_at"]))
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail={
+                "error_code": "E_APPROVAL_INVALID",
+                "message": "Date d'expiration d'approbation invalide.",
+                "execution_mode": "CADWORK",
+            }) from exc
+        if datetime.now(timezone.utc) >= expires_at:
+            record.status = "expired"
+            db.commit()
+            raise HTTPException(status_code=410, detail={
+                "error_code": "E_APPROVAL_EXPIRED",
+                "message": "L'approbation du plan a expiré.",
+                "execution_mode": "CADWORK",
+            })
+
+    validation = engine.validate_beam(beam)
+    if validation["status"] != "success":
+        raise HTTPException(status_code=400, detail={
+            "error_code": "E_VALIDATION_FAILED",
+            "message": validation["message"],
+            "execution_mode": "CADWORK",
+        })
+
+    operation_id = f"{plan_id}:op:1"
+    idempotency_key = f"{plan_id}:op:1"
+    marker = f"cadia:{idempotency_key}"
+    expected_snap = opts.expected_snapshot_hash or PLAN_BASE_SNAPSHOTS.get(plan_id)
+
+    execution = ExecutionRecord(
+        id=f"execution-{uuid.uuid4()}",
+        plan_id=plan_id,
+        operation_id=operation_id,
+        idempotency_key=idempotency_key,
+        status="executing",
+        snapshot_hash=(expected_snap or _snapshot_hash(beam)).removeprefix("sha256:")[:64],
+        cadwork_ids_json="[]",
+    )
+    db.add(execution)
+    db.commit()
+
+    plugin_cmd: dict[str, object] = {
+        "protocol_version": "3.0.0",
+        "action": "execute_plan",
+        "idempotency_key": idempotency_key,
+        "marker": marker,
+        "marker_attribute": opts.marker_attribute,
+        "expected_plan_hash": record.plan_hash,
+        "plan": {
+            "plan_id": plan_id,
+            "plan_hash": record.plan_hash,
+            "status": "approved",
+            "approval": approval,
+        },
+        "creation_result": validation,
+    }
+    if expected_snap is not None:
+        plugin_cmd["expected_snapshot_hash"] = expected_snap
+
+    response = _send_live_bridge_command(plugin_cmd, timeout_seconds=opts.timeout_seconds)
+    resp_status = str(response.get("status", "error"))
+    if resp_status != "success":
+        err_code = str(response.get("error_code", "E_CADWORK_API_ERROR"))
+        err_msg = str(response.get("message", "Échec d'exécution Cadwork."))
+        if resp_status == "result_unknown":
+            execution.status = "result_unknown"
+            execution.error_code = err_code
+            execution.error_detail = err_msg
+            db.commit()
+            return {
+                "status": "result_unknown",
+                "execution_mode": "CADWORK",
+                "execution_id": execution.id,
+                "operation_id": operation_id,
+                "marker": marker,
+                "error_code": err_code,
+                "message": err_msg,
+            }
+        execution.status = "failed"
+        execution.error_code = err_code
+        execution.error_detail = err_msg
+        db.commit()
+        raise HTTPException(status_code=409, detail={
+            "error_code": err_code,
+            "message": err_msg,
+            "execution_mode": "CADWORK",
+        })
+
+    raw_ids = response.get("cadwork_ids")
+    created_ids = [int(item) for item in raw_ids] if isinstance(raw_ids, list) else []
+    execution.status = "succeeded"
+    execution.cadwork_ids_json = json.dumps(created_ids)
+    record.status = "executed"
+    record.updated_at = datetime.now(timezone.utc)
+    _record_beam_once(beam)
+    db.commit()
+    return {
+        "status": "succeeded",
+        "execution_mode": "CADWORK",
+        "execution_id": execution.id,
+        "operation_id": operation_id,
+        "cadwork_ids": created_ids,
+        "cadwork_guid": response.get("cadwork_guid"),
+        "marker": marker,
+        "post_snapshot_hash": response.get("post_snapshot_hash"),
+    }
+
+
+@app.post("/api/executions/{execution_id}/reconcile-cadwork")
+def reconcile_execution_on_live_cadwork(
+    execution_id: str,
+    options: Optional[ReconcileRequest] = Body(default=None),
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    opts = options or ReconcileRequest(confirm_readback=True)
+    execution = db.query(ExecutionRecord).filter(ExecutionRecord.id == execution_id).first()
+    if execution is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Exécution introuvable.",
+        })
+    plan = db.query(PlanRecord).filter(
+        PlanRecord.id == execution.plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if plan is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan d'exécution introuvable.",
+        })
+    beam = BeamCreateContract.model_validate_json(plan.plan_json)
+    marker = f"cadia:{execution.idempotency_key}"
+    response = _send_live_bridge_command(
+        {
+            "protocol_version": "3.0.0",
+            "action": "reconcile_plan",
+            "marker": marker,
+            "marker_attribute": opts.marker_attribute,
+            "expected_parameters": beam.model_dump(mode="json"),
+        },
+        timeout_seconds=4.0,
+    )
+    if response.get("status") == "succeeded":
+        raw_ids = response.get("cadwork_ids")
+        found_ids = [int(item) for item in raw_ids] if isinstance(raw_ids, list) else []
+        execution.status = "succeeded"
+        execution.cadwork_ids_json = json.dumps(found_ids)
+        execution.error_code = None
+        execution.error_detail = None
+        plan.status = "executed"
+        _record_beam_once(beam)
+        db.commit()
+    elif response.get("status") == "failed":
+        execution.status = "failed"
+        execution.error_code = "E_ELEMENT_NOT_FOUND"
+        execution.error_detail = str(response.get("message", "Élément marqué absent dans Cadwork."))
+        db.commit()
+    else:
+        execution.status = "result_unknown"
+        execution.error_code = str(response.get("error_code", "E_RESULT_UNKNOWN"))
+        execution.error_detail = str(response.get("message", "État Cadwork encore incertain."))
+        db.commit()
+    return {
+        "execution_id": execution.id,
+        "status": execution.status,
+        "execution_mode": "CADWORK",
+        "cadwork_ids": json.loads(execution.cadwork_ids_json),
+        "error_code": execution.error_code,
+        "message": execution.error_detail,
+    }
+
+
+@app.post("/api/plans/{plan_id}/rollback-cadwork")
+def rollback_plan_on_live_cadwork(
+    plan_id: str,
+    payload: RollbackRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    if not payload.confirm_delete:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Confirmation explicite confirm_delete=true requise avant suppression dans Cadwork.",
+            "execution_mode": "CADWORK",
+        })
+    record = db.query(PlanRecord).filter(
+        PlanRecord.id == plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if record is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan introuvable.",
+        })
+    execution = db.query(ExecutionRecord).filter(
+        ExecutionRecord.plan_id == plan_id,
+        ExecutionRecord.status.in_(("succeeded", "result_unknown")),
+    ).first()
+    if execution is None:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Aucune exécution Cadwork à annuler pour ce plan.",
+            "execution_mode": "CADWORK",
+        })
+
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    marker = f"cadia:{execution.idempotency_key}"
+    response = _send_live_bridge_command(
+        {
+            "protocol_version": "3.0.0",
+            "action": "rollback_plan",
+            "confirm_delete": True,
+            "force_modified": payload.force_modified,
+            "marker": marker,
+            "marker_attribute": payload.marker_attribute,
+            "expected_parameters": beam.model_dump(mode="json"),
+        },
+        timeout_seconds=5.0,
+    )
+    if response.get("status") != "rolled_back":
+        err_code = str(response.get("error_code", "E_CADWORK_API_ERROR"))
+        detail_payload: dict[str, object] = {
+            "error_code": err_code,
+            "message": str(response.get("message", "Échec de l'annulation dans Cadwork.")),
+            "execution_mode": "CADWORK",
+        }
+        if "modified_element_ids" in response:
+            detail_payload["modified_element_ids"] = response["modified_element_ids"]
+        raise HTTPException(status_code=409, detail=detail_payload)
+
+    _remove_beam_box(beam)
+    execution.status = "rolled_back"
+    record.status = "rolled_back"
+    record.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {
+        "status": "rolled_back",
+        "execution_mode": "CADWORK",
+        "plan_id": plan_id,
+        "deleted_ids": response.get("deleted_ids", []),
+        "post_snapshot_hash": response.get("post_snapshot_hash"),
     }
 
 

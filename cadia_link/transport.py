@@ -16,6 +16,17 @@ class TransportError(RuntimeError):
     pass
 
 
+def _replace_with_windows_retry(src: Path, dst: Path, retries: int = 10) -> None:
+    for attempt in range(retries):
+        try:
+            src.replace(dst)
+            return
+        except PermissionError:
+            if attempt + 1 >= retries:
+                raise
+            time.sleep(0.015)
+
+
 class FilePluginTransport:
     def __init__(self, directory: str | Path) -> None:
         self.directory = Path(directory)
@@ -29,7 +40,7 @@ class FilePluginTransport:
         temp_path = self.directory / f"{active_id}.request.tmp"
         request_path = self.directory / f"{active_id}.request.json"
         temp_path.write_bytes(encoded)
-        temp_path.replace(request_path)
+        _replace_with_windows_retry(temp_path, request_path)
         return active_id
 
     def write_response(self, message_id: str, response: dict[str, object]) -> Path:
@@ -39,7 +50,7 @@ class FilePluginTransport:
         temp_path = self.directory / f"{message_id}.response.tmp"
         response_path = self.directory / f"{message_id}.response.json"
         temp_path.write_bytes(encoded)
-        temp_path.replace(response_path)
+        _replace_with_windows_retry(temp_path, response_path)
         return response_path
 
     def poll_response(
@@ -53,7 +64,12 @@ class FilePluginTransport:
         while time.monotonic() < deadline:
             if response_path.exists():
                 try:
-                    response = json.loads(response_path.read_text(encoding="utf-8"))
+                    raw_text = response_path.read_text(encoding="utf-8")
+                except PermissionError:
+                    time.sleep(poll_interval_seconds)
+                    continue
+                try:
+                    response = json.loads(raw_text)
                 except json.JSONDecodeError as exc:
                     raise TransportError("E_PLUGIN_PROTOCOL_MISMATCH: réponse JSON invalide") from exc
                 if not isinstance(response, dict):

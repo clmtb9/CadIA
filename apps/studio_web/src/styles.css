@@ -28,15 +28,52 @@ aside {
   color: #a1a1aa;
   font-size: 12px;
 }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 10px; }
 .mode {
   display: inline-block;
-  margin: 16px 0 24px;
   padding: 6px 10px;
   border-radius: 999px;
   background: #422006;
   color: #fde68a;
   font-size: 12px;
   font-weight: 700;
+}
+.mode-sub { font-size: 11px; color: #94a3b8; }
+.disclaimer {
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.35;
+}
+button.secondary { background: #334155; }
+button.cadwork-btn { background: #059669; }
+button.danger-btn { background: #b91c1c; }
+.error-box {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ef4444;
+  background: #450a0a;
+  color: #fecaca;
+  font-size: 12px;
+}
+.rollback-box {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #3f3f46;
+  background: #09090b;
+}
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 label { display: block; margin-bottom: 8px; font-weight: 700; }
