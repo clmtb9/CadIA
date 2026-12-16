@@ -39,17 +39,18 @@ Dernière mise à jour : 16/12/2026.
        mouvement de la vue 3D (`visualization_controller.refresh()` ajouté ensuite dans
        `CADWORK_API.md` et `RealCadwork`, statut non vérifié).
     `phase3/P3-05.py` a été remis à `CONFIRMATION = ""`.
-  - **Pont temps réel Studio Web ↔ Cadwork 2025 préparé le 16/12/2026 (`P3-06`)** :
-    - [P3-06.py](../phase3/P3-06.py) (découvert automatiquement par `CADIA_LAUNCHER`, bloqué par
-      défaut `CONFIRMATION = ""`) ouvre une fenêtre `Toplevel` d'écoute (200 ms) sans second
-      interpréteur Tcl et traite les demandes approuvées dans `phase3/transport/live_bridge/`.
-    - L'API locale expose `/api/cadwork/bridge/status`, `/api/cadwork/bridge/snapshot`,
-      `/api/plans/{id}/execute-cadwork`, `/api/executions/{id}/reconcile-cadwork` et
-      `/api/plans/{id}/rollback-cadwork`.
-    - [Studio Web](../apps/studio_web/src/main.tsx) détecte l'état du pont, propose un formulaire
-      manuel sans IA, affiche l'avertissement « géométrie ≠ structure » et permet d'exécuter,
-      réconcilier et annuler (avec confirmation explicite et détection `E_ROLLBACK_PARTIAL`) dans
-      Cadwork 2025. Vérifié en tests d'intégration locaux ; essai réel `P3-06` soumis à accord.
+  - **P3-06 réel validé le 16/12/2026 : parcours nominal complet Studio Web → API → `P3-06` → Cadwork 2025**
+    (voir [P3-06.md](../phase3/rapports/P3-06.md)) :
+    - Depuis le navigateur (`http://127.0.0.1:5173`), proposition de la poutre `200 × 400 × 8000 mm`,
+      lecture de l'empreinte initiale (`sha256:a91d7cc1...`), approbation HMAC et exécution réelle
+      dans Cadwork 2025 (`pid=13412`) : création et relecture de l'ID `414771543` (GUID
+      `{6D4D204B-2C66-478B-91A7-F03A428CA374}`, marqueur
+      `cadia:plan-f26ddf10-08cf-43e3-aaf0-d3a353736794:op:1`, `visualization_controller.refresh()`),
+      puis annulation confirmée depuis Studio Web supprimant `414771543` et revenant à l'empreinte
+      vide `sha256:a91d7cc1...`, suivie de l'arrêt propre du pont (`status: "stopped"`).
+    - `phase3/P3-06.py` a été remis à `CONFIRMATION = ""`. Les 8 scénarios d'échec du §11 sont
+      couverts en tests automatisés locaux ; parmi eux, le refus sur fichier non vide et le rejeu
+      idempotent sans doublon sont également vérifiés en réel (`P3-05`).
 - P3-02 réel confirmé en lecture seule : le fichier de demande a été traité dans Cadwork 2025
   build 533 et une réponse JSON a été écrite avec l'ID identifiable `414771525`.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.

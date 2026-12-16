@@ -147,7 +147,7 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 - [x] Lots locaux simulés : verrou par projet, idempotence persistante, arrêt à la première erreur, réconciliation par marqueur et annulation sécurisée (`E_ROLLBACK_PARTIAL` si pièce déplacée).
 - [x] Empreinte du modèle (`read_snapshot`, arrondi `0,01 mm` sans lecture GUID), suspension si elle a changé (`E_MODEL_CHANGED`) — vérifiée en **SIMULATION** avec les 8 scénarios d'échec du §11 (`tests/test_phase3.py`).
 - [x] Validation réelle dans Cadwork 2025 via `CADIA_LAUNCHER` du parcours Plugin complet (`P3-05` : `SNAPSHOT`, `CREER_MARQUER_IDEMPOTENT`, `ANNULER_MARQUEUR` — voir `phase3/rapports/P3-05.md`).
-- [ ] Essai réel de bout en bout depuis Studio Web via le pont temps réel `phase3/P3-06.py` (préparé, bloqué par défaut `CONFIRMATION = ""`).
+- [x] Essai réel de bout en bout depuis Studio Web via le pont temps réel `phase3/P3-06.py` : création, marquage, relecture et annulation d'une poutre `200 × 400 × 8000 mm` confirmés dans Cadwork 2025 (`phase3/rapports/P3-06.md`).
 - [x] P3-01 à P3-04 réels clos (création/relecture unique, transport fichier lecture seule et création, relecture après réouverture) + `P3-LAUNCHER` opérationnel.
 - **Critère** : le scénario nominal et les 8 scénarios d'échec du §11 passent sur Cadwork 2025 réel (interface toujours en mode Web).
 
