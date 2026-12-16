@@ -1,8 +1,10 @@
-from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi import Body, FastAPI, HTTPException, Depends, Header
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import Optional
+import importlib.util
+from pathlib import Path
 import uuid
 import hashlib
 import json
@@ -81,6 +83,8 @@ class ConversationResponse(BaseModel):
 class PlanCreate(BaseModel):
     project_id: str
     beam: BeamCreateContract
+    base_snapshot_hash: Optional[str] = None
+    capture_snapshot: bool = False
 
 
 class PlanResponse(BaseModel):
@@ -89,6 +93,26 @@ class PlanResponse(BaseModel):
     plan_hash: str
     plan_status: str
     beam: BeamCreateContract
+    base_snapshot_hash: Optional[str] = None
+
+
+class BatchExecutionRequest(BaseModel):
+    expected_snapshot_hash: Optional[str] = None
+    expected_document: Optional[str] = None
+    active_document: Optional[str] = None
+    cadwork_connected: bool = True
+    marker_attribute: int = 2
+
+
+class ReconcileRequest(BaseModel):
+    confirm_readback: bool = False
+    marker_attribute: int = 2
+
+
+class RollbackRequest(BaseModel):
+    confirm_delete: bool = False
+    force_modified: bool = False
+    marker_attribute: int = 2
 
 
 class PlanApproval(BaseModel):
@@ -131,6 +155,20 @@ init_db()
 LINK_TOKENS: dict[str, str] = {}
 LINK_HELLO: dict[str, dict[str, object]] = {}
 LINK_TRANSPORT_JOBS: dict[str, dict[str, object]] = {}
+PLAN_BASE_SNAPSHOTS: dict[str, str] = {}
+
+
+def _load_plugin_module():
+    plugin_path = Path(__file__).resolve().parents[1] / "cadwork_plugin" / "src" / "plugin.py"
+    spec = importlib.util.spec_from_file_location("cadia_plugin_runtime", plugin_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Impossible de charger cadwork_plugin/src/plugin.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_plugin_runtime = _load_plugin_module()
 
 
 def _env_int(name: str, default: int) -> int:
@@ -362,6 +400,17 @@ def _approval_expiry_minutes() -> int:
     return minutes
 
 
+@app.get("/api/cadwork/snapshot")
+def get_cadwork_snapshot(user_id: str = Depends(get_current_user_id)):
+    snapshot = _plugin_runtime.compute_model_snapshot(fake_cw)
+    return {
+        "status": "ok",
+        "user_id": user_id,
+        "execution_mode": "SIMULATION",
+        **snapshot,
+    }
+
+
 @app.post("/api/plans", response_model=PlanResponse)
 def create_plan(
     payload: PlanCreate,
@@ -378,6 +427,11 @@ def create_plan(
     if validation["status"] != "success":
         raise HTTPException(status_code=400, detail=validation["message"])
     plan_id = f"plan-{uuid.uuid4()}"
+    base_snap: Optional[str] = payload.base_snapshot_hash
+    if base_snap is None and payload.capture_snapshot:
+        base_snap = str(_plugin_runtime.compute_model_snapshot(fake_cw)["snapshot_hash"])
+    if base_snap is not None:
+        PLAN_BASE_SNAPSHOTS[plan_id] = base_snap
     record = PlanRecord(
         id=plan_id,
         project_id=payload.project_id,
@@ -395,6 +449,7 @@ def create_plan(
         plan_hash=record.plan_hash,
         plan_status="validated",
         beam=payload.beam,
+        base_snapshot_hash=base_snap,
     )
 
 
@@ -562,9 +617,31 @@ def execute_approved_plan(
 @app.post("/api/plans/{plan_id}/batch")
 def start_execution_batch(
     plan_id: str,
+    options: Optional[BatchExecutionRequest] = Body(default=None),
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
+    opts = options or BatchExecutionRequest()
+    if not opts.cadwork_connected:
+        raise HTTPException(status_code=503, detail={
+            "error_code": "E_CADWORK_NOT_CONNECTED",
+            "message": "Cadwork est fermé ou non connecté ; exécution refusée avant toute modification.",
+            "execution_mode": "SIMULATION",
+        })
+    if (
+        opts.expected_document is not None
+        and opts.active_document is not None
+        and opts.expected_document != opts.active_document
+    ):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_DOCUMENT_MISMATCH",
+            "message": (
+                f"Document Cadwork actif ({opts.active_document}) différent du document attendu "
+                f"({opts.expected_document})."
+            ),
+            "execution_mode": "SIMULATION",
+        })
+
     record = db.query(PlanRecord).filter(
         PlanRecord.id == plan_id,
         PlanRecord.user_id == user_id,
@@ -574,22 +651,43 @@ def start_execution_batch(
             "error_code": "E_ELEMENT_NOT_FOUND",
             "message": "Plan introuvable.",
         })
+
+    project_locked = (
+        db.query(ExecutionRecord)
+        .join(PlanRecord, PlanRecord.id == ExecutionRecord.plan_id)
+        .filter(
+            PlanRecord.project_id == record.project_id,
+            ExecutionRecord.status == "executing",
+        )
+        .first()
+    )
+    if project_locked is not None:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_EXECUTION_LOCKED",
+            "message": "Un lot est déjà en cours d'exécution pour ce projet.",
+            "execution_mode": "SIMULATION",
+        })
+
     existing = db.query(ExecutionRecord).filter(
         ExecutionRecord.plan_id == plan_id,
         ExecutionRecord.status.in_(("executing", "succeeded", "result_unknown")),
     ).first()
     if existing is not None:
-        if existing.status == "executing":
-            raise HTTPException(status_code=409, detail={
-                "error_code": "E_EXECUTION_LOCKED",
-                "message": "Un lot est déjà en cours d'exécution.",
-                "execution_mode": "SIMULATION",
-            })
         raise HTTPException(status_code=409, detail={
             "error_code": "E_PLAN_REPLAYED",
             "message": "Ce plan possède déjà une opération idempotente.",
             "execution_mode": "SIMULATION",
         })
+
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    current_hash = _plan_hash(beam)
+    if not hmac.compare_digest(record.plan_hash, current_hash):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_PLAN_HASH_MISMATCH",
+            "message": "Le plan a été modifié depuis l'approbation.",
+            "execution_mode": "SIMULATION",
+        })
+
     if record.status != "approved":
         raise HTTPException(status_code=409, detail={
             "error_code": "E_APPROVAL_INVALID",
@@ -597,14 +695,43 @@ def start_execution_batch(
             "execution_mode": "SIMULATION",
         })
 
-
-    beam = BeamCreateContract.model_validate_json(record.plan_json)
     approval = json.loads(record.approval_json)
     expected_signature = _approval_signature(record.id, record.plan_hash)
     if not hmac.compare_digest(str(approval.get("signature", "")), expected_signature):
         raise HTTPException(status_code=409, detail={
             "error_code": "E_APPROVAL_INVALID",
             "message": "Signature du plan invalide.",
+            "execution_mode": "SIMULATION",
+        })
+
+    if "expires_at" in approval:
+        try:
+            expires_at = datetime.fromisoformat(str(approval["expires_at"]))
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail={
+                "error_code": "E_APPROVAL_INVALID",
+                "message": "La date d'expiration de l'approbation est invalide.",
+                "execution_mode": "SIMULATION",
+            }) from exc
+        if datetime.now(timezone.utc) >= expires_at:
+            record.status = "expired"
+            db.commit()
+            raise HTTPException(status_code=410, detail={
+                "error_code": "E_APPROVAL_EXPIRED",
+                "message": "L'approbation du plan a expiré.",
+                "execution_mode": "SIMULATION",
+            })
+
+    expected_snap = opts.expected_snapshot_hash or PLAN_BASE_SNAPSHOTS.get(plan_id)
+    live_snap = str(_plugin_runtime.compute_model_snapshot(fake_cw)["snapshot_hash"])
+    if expected_snap is not None and live_snap != expected_snap:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_MODEL_CHANGED",
+            "message": "Le modèle a été modifié depuis la planification ; exécution suspendue.",
+            "expected_snapshot_hash": expected_snap,
+            "actual_snapshot_hash": live_snap,
             "execution_mode": "SIMULATION",
         })
 
@@ -616,7 +743,7 @@ def start_execution_batch(
         operation_id=operation_id,
         idempotency_key=idempotency_key,
         status="executing",
-        snapshot_hash=_snapshot_hash(beam),
+        snapshot_hash=live_snap.removeprefix("sha256:")[:64],
         cadwork_ids_json="[]",
     )
     db.add(execution)
@@ -637,9 +764,45 @@ def start_execution_batch(
             "message": execution.error_detail,
         }
 
-    element_id = fake_cw.execute_plan(validation)
+    marker = f"cadia:{idempotency_key}"
+    plugin_cmd = {
+        "protocol_version": "3.0.0",
+        "action": "execute_plan",
+        "idempotency_key": idempotency_key,
+        "marker": marker,
+        "marker_attribute": opts.marker_attribute,
+        "expected_plan_hash": record.plan_hash,
+        "plan": {
+            "plan_id": plan_id,
+            "plan_hash": record.plan_hash,
+            "status": "approved",
+            "approval": approval,
+        },
+        "creation_result": validation,
+    }
+    plugin_resp = json.loads(
+        _plugin_runtime.process_command(json.dumps(plugin_cmd, ensure_ascii=False), adapter=fake_cw)
+    )
+    if plugin_resp.get("status") != "success":
+        execution.status = (
+            "result_unknown" if plugin_resp.get("status") == "result_unknown" else "failed"
+        )
+        execution.error_code = str(plugin_resp.get("error_code", "E_CADWORK_API_ERROR"))
+        execution.error_detail = str(plugin_resp.get("message", "Échec Plugin"))
+        execution.cadwork_ids_json = json.dumps(plugin_resp.get("cadwork_ids", []))
+        db.commit()
+        return {
+            "status": execution.status,
+            "execution_mode": "SIMULATION",
+            "execution_id": execution.id,
+            "operation_id": operation_id,
+            "error_code": execution.error_code,
+            "message": execution.error_detail,
+        }
+
+    created_ids = list(plugin_resp["cadwork_ids"])
     execution.status = "succeeded"
-    execution.cadwork_ids_json = json.dumps([element_id])
+    execution.cadwork_ids_json = json.dumps(created_ids)
     engine.record_executed_beam(beam)
     record.status = "executed"
     db.commit()
@@ -648,16 +811,33 @@ def start_execution_batch(
         "execution_mode": "SIMULATION",
         "execution_id": execution.id,
         "operation_id": operation_id,
-        "cadwork_ids": [element_id],
+        "cadwork_ids": created_ids,
+        "marker": marker,
+        "post_snapshot_hash": plugin_resp.get("post_snapshot_hash"),
     }
+
+
+def _record_beam_once(beam: BeamCreateContract) -> None:
+    box = engine.compute_beam_box(beam)
+    if not any(existing.coincides(box) for existing in engine.existing_boxes):
+        engine.existing_boxes.append(box)
+
+
+def _remove_beam_box(beam: BeamCreateContract) -> None:
+    target = engine.compute_beam_box(beam)
+    engine.existing_boxes = [
+        existing for existing in engine.existing_boxes if not existing.coincides(target)
+    ]
 
 
 @app.post("/api/executions/{execution_id}/reconcile")
 def reconcile_execution(
     execution_id: str,
+    options: Optional[ReconcileRequest] = Body(default=None),
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
+    opts = options or ReconcileRequest()
     execution = db.query(ExecutionRecord).filter(ExecutionRecord.id == execution_id).first()
     if execution is None:
         raise HTTPException(status_code=404, detail={
@@ -673,6 +853,7 @@ def reconcile_execution(
             "error_code": "E_ELEMENT_NOT_FOUND",
             "message": "Plan d'exécution introuvable.",
         })
+    beam = BeamCreateContract.model_validate_json(plan.plan_json)
     if execution.status == "succeeded":
         ids = json.loads(execution.cadwork_ids_json)
         if not ids:
@@ -683,10 +864,44 @@ def reconcile_execution(
     elif execution.status == "failed":
         execution.status = "failed"
     else:
-        execution.status = "result_unknown"
-        execution.error_code = "E_RESULT_UNKNOWN"
-        execution.error_detail = "Confirmation par relecture indisponible dans ce protocole local."
-        db.commit()
+        marker = f"cadia:{execution.idempotency_key}"
+        reconcile_cmd = {
+            "protocol_version": "3.0.0",
+            "action": "reconcile_plan",
+            "marker": marker,
+            "marker_attribute": opts.marker_attribute,
+            "expected_parameters": beam.model_dump(mode="json"),
+        }
+        plugin_resp = json.loads(
+            _plugin_runtime.process_command(
+                json.dumps(reconcile_cmd, ensure_ascii=False),
+                adapter=fake_cw,
+            )
+        )
+        if plugin_resp.get("status") == "succeeded":
+            found_ids = list(plugin_resp.get("cadwork_ids", []))
+            execution.status = "succeeded"
+            execution.cadwork_ids_json = json.dumps(found_ids)
+            execution.error_code = None
+            execution.error_detail = None
+            plan.status = "executed"
+            _record_beam_once(beam)
+            db.commit()
+        elif plugin_resp.get("status") == "failed" and opts.confirm_readback:
+            execution.status = "failed"
+            execution.error_code = "E_ELEMENT_NOT_FOUND"
+            execution.error_detail = "Aucun élément marqué retrouvé lors de la relecture confirmée."
+            db.commit()
+        else:
+            execution.status = "result_unknown"
+            execution.error_code = "E_RESULT_UNKNOWN"
+            execution.error_detail = str(
+                plugin_resp.get(
+                    "message",
+                    "Confirmation par relecture indisponible dans ce protocole local.",
+                )
+            )
+            db.commit()
     return {
         "execution_id": execution.id,
         "status": execution.status,
@@ -694,6 +909,78 @@ def reconcile_execution(
         "cadwork_ids": json.loads(execution.cadwork_ids_json),
         "error_code": execution.error_code,
         "message": execution.error_detail,
+    }
+
+
+@app.post("/api/plans/{plan_id}/rollback")
+def rollback_executed_plan(
+    plan_id: str,
+    payload: RollbackRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    if not payload.confirm_delete:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_APPROVAL_INVALID",
+            "message": "Confirmation explicite confirm_delete=true requise pour annuler le plan.",
+            "execution_mode": "SIMULATION",
+        })
+    record = db.query(PlanRecord).filter(
+        PlanRecord.id == plan_id,
+        PlanRecord.user_id == user_id,
+    ).first()
+    if record is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Plan introuvable.",
+        })
+    execution = db.query(ExecutionRecord).filter(
+        ExecutionRecord.plan_id == plan_id,
+        ExecutionRecord.status.in_(("succeeded", "result_unknown")),
+    ).first()
+    if execution is None:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Aucune exécution associée à annuler pour ce plan.",
+            "execution_mode": "SIMULATION",
+        })
+
+    beam = BeamCreateContract.model_validate_json(record.plan_json)
+    marker = f"cadia:{execution.idempotency_key}"
+    rollback_cmd = {
+        "protocol_version": "3.0.0",
+        "action": "rollback_plan",
+        "confirm_delete": True,
+        "force_modified": payload.force_modified,
+        "marker": marker,
+        "marker_attribute": payload.marker_attribute,
+        "expected_parameters": beam.model_dump(mode="json"),
+    }
+    plugin_resp = json.loads(
+        _plugin_runtime.process_command(json.dumps(rollback_cmd, ensure_ascii=False), adapter=fake_cw)
+    )
+    if plugin_resp.get("status") != "rolled_back":
+        err_code = str(plugin_resp.get("error_code", "E_CADWORK_API_ERROR"))
+        detail_payload: dict[str, object] = {
+            "error_code": err_code,
+            "message": str(plugin_resp.get("message", "Échec de l'annulation du plan.")),
+            "execution_mode": "SIMULATION",
+        }
+        if "modified_element_ids" in plugin_resp:
+            detail_payload["modified_element_ids"] = plugin_resp["modified_element_ids"]
+        raise HTTPException(status_code=409, detail=detail_payload)
+
+    _remove_beam_box(beam)
+    execution.status = "rolled_back"
+    record.status = "rolled_back"
+    record.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {
+        "status": "rolled_back",
+        "execution_mode": "SIMULATION",
+        "plan_id": plan_id,
+        "deleted_ids": plugin_resp["deleted_ids"],
+        "post_snapshot_hash": plugin_resp.get("post_snapshot_hash"),
     }
 
 
@@ -810,6 +1097,12 @@ def link_hello(
         raise HTTPException(status_code=409, detail={
             "error_code": "E_PLUGIN_PROTOCOL_MISMATCH",
             "message": "Version du protocole Link/Plugin incompatible.",
+        })
+    version_clean = payload.cadwork_version.strip().lower()
+    if not (version_clean.startswith("2025") or version_clean == "unknown"):
+        raise HTTPException(status_code=409, detail={
+            "error_code": "E_CADWORK_VERSION_UNSUPPORTED",
+            "message": f"Version de Cadwork non supportée : {payload.cadwork_version}",
         })
     capabilities = sorted(set(payload.capabilities))
     LINK_HELLO[device_id] = {

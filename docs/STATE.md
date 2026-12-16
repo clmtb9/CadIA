@@ -12,10 +12,26 @@ Dernière mise à jour : 16/12/2026.
   d'actions et vérifie l'approbation/`idempotency_key` avant tout adaptateur.
 - Aucun adaptateur Cadwork réel n'est installé, activé ou appelé. Toute réponse de création reste
   `E_CADWORK_NOT_CONNECTED` ou `SIMULATION` tant que l'accord réel n'est pas donné.
-- Lots locaux persistants vérifiés : verrou `E_EXECUTION_LOCKED`, idempotence
+- Lots locaux persistants vérifiés : verrou par projet `E_EXECUTION_LOCKED`, idempotence
   `E_PLAN_REPLAYED`, arrêt à la première erreur, résultat inconnu et réconciliation simulée.
-- Ces lots ne prouvent ni l'envoi réel à Cadwork, ni la relecture d'éléments, ni la réconciliation
-  après coupure sur Cadwork. Ces validations restent soumises à accord distinct.
+- Lot Phase 3 du 16/12/2026 (vérifié en **SIMULATION** locale, sans modification non autorisée de Cadwork) :
+  - `FakeCadwork` (`SIMULATION`) et `RealCadwork` exposent les fonctions de relecture géométrique et
+    d'attributs utilisateur vérifiées dans `docs/CADWORK_API.md`.
+  - Le Plugin standard (`cadwork_plugin/src/plugin.py`, v`0.3.0`) implémente l'empreinte du modèle en
+    lecture seule sans lecture de GUID (`read_snapshot` / `compute_model_snapshot`), le refus de
+    modèle modifié (`E_MODEL_CHANGED`), l'idempotence par marqueur (`cadia:<plan>:<op>`) vérifiant
+    d'abord que l'attribut utilisateur est libre (`E_MARKER_FAILED`), la réconciliation par relecture
+    (`reconcile_plan`), et l'annulation confirmée (`rollback_plan`) refusant toute suppression
+    silencieuse si la pièce a été déplacée ou modifiée à la main (`E_ROLLBACK_PARTIAL`).
+  - L'API locale (`/api/cadwork/snapshot`, `/api/plans/{id}/batch`, `/api/executions/{id}/reconcile`,
+    `/api/plans/{id}/rollback`) et `CadIALink` (`FilePluginTransport` à écritures atomiques `.tmp`)
+    couvrent le parcours nominal et les **8 scénarios d'échec obligatoires de la section 11** en
+    **SIMULATION** (`tests/test_phase3.py`).
+  - Le script contrôlé [P3-05.py](../phase3/P3-05.py) est préparé dans `phase3/` (découvert
+    automatiquement par `CADIA_LAUNCHER`, bloqué par défaut avec `CONFIRMATION = ""`) pour valider
+    sur Cadwork 2025 réel : 1) `SNAPSHOT` en lecture seule, 2) `CREER_MARQUER_IDEMPOTENT` (création +
+    marquage + rejeu sans doublon), 3) `ANNULER_MARQUEUR` (suppression par marqueur). Son exécution
+    dans Cadwork reste soumise à l'accord explicite étape par étape de l'utilisateur.
 - P3-02 réel confirmé en lecture seule : le fichier de demande a été traité dans Cadwork 2025
   build 533 et une réponse JSON a été écrite avec l'ID identifiable `414771525`.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.
