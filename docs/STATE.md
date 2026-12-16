@@ -49,8 +49,11 @@ Dernière mise à jour : 16/12/2026.
       puis annulation confirmée depuis Studio Web supprimant `414771543` et revenant à l'empreinte
       vide `sha256:a91d7cc1...`, suivie de l'arrêt propre du pont (`status: "stopped"`).
     - `phase3/P3-06.py` a été remis à `CONFIRMATION = ""`. Les 8 scénarios d'échec du §11 sont
-      couverts en tests automatisés locaux ; parmi eux, le refus sur fichier non vide et le rejeu
-      idempotent sans doublon sont également vérifiés en réel (`P3-05`).
+      couverts en tests automatisés locaux ; en Cadwork 2025 réel sont également confirmés le refus
+      sur fichier non vide (`P3-05`), le rejeu idempotent sans doublon (`P3-05`), ainsi que le
+      déplacement manuel d'une poutre réelle (`ID=414774370`) suivi du refus de suppression
+      silencieuse **`E_ROLLBACK_PARTIAL`** dans Studio Web puis de sa suppression forcée explicite
+      (`P3-06`, `16:50`).
 - P3-02 réel confirmé en lecture seule : le fichier de demande a été traité dans Cadwork 2025
   build 533 et une réponse JSON a été écrite avec l'ID identifiable `414771525`.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.
