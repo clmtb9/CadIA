@@ -393,6 +393,9 @@ def process_command(
                         modified_element_ids=modified_ids,
                     )
             adapter.delete_elements(matches)
+            refresh_fn = getattr(adapter, "refresh", None)
+            if callable(refresh_fn):
+                refresh_fn()
             remaining = set(int(eid) for eid in adapter.get_all_identifiable_element_ids())
             still_present = [eid for eid in matches if eid in remaining]
             if still_present:
@@ -438,6 +441,9 @@ def process_command(
             }, ensure_ascii=False)
         try:
             adapter.delete_elements(element_ids)
+            refresh_fn = getattr(adapter, "refresh", None)
+            if callable(refresh_fn):
+                refresh_fn()
         except (TypeError, ValueError) as exc:
             return _error("E_CADWORK_API_ERROR", str(exc), adapter)
         return json.dumps({
@@ -537,6 +543,9 @@ def process_command(
 
     try:
         element_id = adapter.execute_plan(creation_result)
+        refresh_fn = getattr(adapter, "refresh", None)
+        if callable(refresh_fn):
+            refresh_fn()
     except (TypeError, ValueError) as exc:
         return _error("E_CADWORK_API_ERROR", str(exc), adapter)
     except NotImplementedError as exc:

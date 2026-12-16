@@ -19,7 +19,10 @@ def test_real_adapter_uses_verified_calls_only():
         get_all_identifiable_element_ids=lambda: [7],
         get_active_identifiable_element_ids=lambda: [7],
     )
-    vc = SimpleNamespace(set_color=lambda ids, c: calls.append(("color", ids, c)))
+    vc = SimpleNamespace(
+        set_color=lambda ids, c: calls.append(("color", ids, c)),
+        refresh=lambda: calls.append(("refresh",)),
+    )
     ac = SimpleNamespace(
         get_user_attribute=lambda eid, num: "cadia:p:o" if (eid, num) == (7, 2) else "",
         set_user_attribute=lambda ids, num, val: calls.append(("attr", ids, num, val)),
@@ -67,3 +70,5 @@ def test_real_adapter_uses_verified_calls_only():
     assert adapter.get_xl(7).x == 1.0
     adapter.delete_elements([7])
     assert calls[3] == ("delete", [7])
+    adapter.refresh()
+    assert calls[4] == ("refresh",)

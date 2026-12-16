@@ -105,6 +105,11 @@ class RealCadwork:
     def get_zl(self, element_id: int) -> Any:
         return self._geometry_ctrl().get_zl(int(element_id))
 
+    def refresh(self) -> None:
+        refresh_fn = getattr(self._vc, "refresh", None)
+        if callable(refresh_fn):
+            refresh_fn()
+
     def set_color(self, element_ids: List[int], color_id: int) -> None:
         # CwAPI3D attend un identifiant de couleur Cadwork (int), pas un RGB.
         self._vc.set_color([int(eid) for eid in element_ids], int(color_id))

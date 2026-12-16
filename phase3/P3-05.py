@@ -83,10 +83,19 @@ def main() -> None:
                 adapter=adapter,
             )
         )
+        out_path = TRANSPORT_DIR / "P3-05.create.response.json"
         if snap_before.get("status") != "ok":
+            out_path.write_text(
+                json.dumps({"status": "blocked", "reason": "snapshot_error", "snapshot_before": snap_before}, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
             print("ERREUR SNAPSHOT INITIAL:", snap_before)
             return
         if snap_before.get("element_count", -1) != 0:
+            out_path.write_text(
+                json.dumps({"status": "blocked", "reason": "non_empty_file", "snapshot_before": snap_before}, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
             print(
                 "BLOQUE: TestPython.3d doit etre vide avant P3-05 creation; IDs presents:",
                 snap_before.get("identifiable_ids"),
@@ -131,7 +140,6 @@ def main() -> None:
             "replay_execution": second_resp,
             "snapshot_after": snap_after,
         }
-        out_path = TRANSPORT_DIR / "P3-05.create.response.json"
         out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
         print("REPONSE CREATION/IDEMPOTENCE ECRITE:", out_path)
         print(json.dumps(summary, ensure_ascii=False))

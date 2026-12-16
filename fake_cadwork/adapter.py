@@ -186,6 +186,12 @@ class FakeCadwork:
         zl = self._beam_axes(element_id)[2]
         return SimpleNamespace(x=float(zl[0]), y=float(zl[1]), z=float(zl[2]))
 
+    def refresh(self) -> None:
+        self.execution_log.append({
+            "mode": self.execution_mode,
+            "function": "refresh",
+        })
+
     def set_color(self, element_ids: List[int], color_id: int) -> None:
         if type(color_id) is not int:
             raise TypeError("L'identifiant de couleur doit être un entier")

@@ -27,11 +27,18 @@ Dernière mise à jour : 16/12/2026.
     `/api/plans/{id}/rollback`) et `CadIALink` (`FilePluginTransport` à écritures atomiques `.tmp`)
     couvrent le parcours nominal et les **8 scénarios d'échec obligatoires de la section 11** en
     **SIMULATION** (`tests/test_phase3.py`).
-  - Le script contrôlé [P3-05.py](../phase3/P3-05.py) est préparé dans `phase3/` (découvert
-    automatiquement par `CADIA_LAUNCHER`, bloqué par défaut avec `CONFIRMATION = ""`) pour valider
-    sur Cadwork 2025 réel : 1) `SNAPSHOT` en lecture seule, 2) `CREER_MARQUER_IDEMPOTENT` (création +
-    marquage + rejeu sans doublon), 3) `ANNULER_MARQUEUR` (suppression par marqueur). Son exécution
-    dans Cadwork reste soumise à l'accord explicite étape par étape de l'utilisateur.
+  - **P3-05 réel validé le 16/12/2026 dans Cadwork 2025 build 533 via `CADIA_LAUNCHER`** (voir
+    [P3-05.md](../phase3/rapports/P3-05.md)) :
+    1) `SNAPSHOT` en lecture seule confirmé (`sha256:a91d7cc1...`, `element_count: 0`) ;
+    2) blocage préventif vérifié lorsque `414771525` était présent ;
+    3) `CREER_MARQUER_IDEMPOTENT` confirmé en `149 ms` : création de `414771542` (`200 × 400 × 3000 mm`),
+       marqueur `cadia:p3-05:op-1` relu dans l'attribut 2, puis rejeu retournant
+       `reconciled_existing: true` sans aucun doublon (`element_count: 1`) ;
+    4) `ANNULER_MARQUEUR` (`rollback_plan`) confirmé en `53 ms` : suppression de `414771542` et
+       retour à `sha256:a91d7cc1...`, avec disparition visuelle confirmée par l'utilisateur dès
+       mouvement de la vue 3D (`visualization_controller.refresh()` ajouté ensuite dans
+       `CADWORK_API.md` et `RealCadwork`, statut non vérifié).
+    `phase3/P3-05.py` a été remis à `CONFIRMATION = ""`.
 - P3-02 réel confirmé en lecture seule : le fichier de demande a été traité dans Cadwork 2025
   build 533 et une réponse JSON a été écrite avec l'ID identifiable `414771525`.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.
