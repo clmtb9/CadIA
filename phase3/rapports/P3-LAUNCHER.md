@@ -29,6 +29,7 @@ Après accord explicite de l'utilisateur, la vérification s'est déroulée en d
 2. **Étape B (`FENETRE`)** à `11:50:21` (prise en compte sans redémarrer Cadwork dans le même processus `pid=13412`) :
    - Import de `tkinter`, création de la fenêtre `CadIA - Lanceur de tests` et entrée dans `mainloop` confirmées à `11:50:22.315`.
    - Lancement depuis la fenêtre de `D:\Data\VS CODE\CadIA\phase0\P0-01.py` à `11:50:29.431`, terminé sans erreur (`code=0`) à `11:50:29.750` (`319 ms`).
+   - L'utilisateur confirme la rotation de la vue 3D dans Cadwork pendant l'ouverture de la fenêtre.
    - Fermeture propre de la fenêtre à `11:54:34.089` (après plus de 4 minutes d'ouverture et d'actualisations périodiques) : `fermeture fenetre demandee` → `ETAPE 6: sortie mainloop` → `ETAPE 7: fenetre detruite proprement` à `11:54:34.139`.
 
 Extrait de `CADIA_LAUNCHER.log` :
@@ -52,6 +53,5 @@ Extrait de `CADIA_LAUNCHER.log` :
 
 ## Limites et points non vérifiés
 
-- La rotation de la vue 3D pendant l'ouverture de la fenêtre n'a pas été décrite séparément par l'utilisateur lors de cet essai.
-- Seul `P0-01.py` (inspection d'environnement sans appel CwAPI3D) a été exécuté depuis la fenêtre ; les scripts appelant des contrôleurs CwAPI3D restent soumis à leurs barrières `CONFIRMATION` et à un accord distinct par essai.
+- Dans `CADIA_LAUNCHER.log`, seul `phase0/P0-01.py` (inspection d'environnement et présence du module `cadwork`, sans appel de contrôleur CwAPI3D) figure comme script exécuté à `11:50:29` ; l'utilisateur déclare l'essai CwAPI3D également vérifié, mais aucune trace distincte d'un autre script (`P0-03`, `P3-02`, etc.) n'est présente dans `CADIA_LAUNCHER.log` à `12:00:02`. Les scripts modifiant le modèle restent soumis à leurs barrières `CONFIRMATION` et à un accord distinct par essai.
 - Le fonctionnement du lanceur de tests ne constitue pas un transport Link/Plugin durable de production.
