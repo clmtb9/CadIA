@@ -29,6 +29,7 @@ Après accord explicite de l'utilisateur, la vérification s'est déroulée en d
 2. **Étape B (`FENETRE`)** à `11:50:21` (prise en compte sans redémarrer Cadwork dans le même processus `pid=13412`) :
    - Import de `tkinter`, création de la fenêtre `CadIA - Lanceur de tests` et entrée dans `mainloop` confirmées à `11:50:22.315`.
    - Lancement depuis la fenêtre de `D:\Data\VS CODE\CadIA\phase0\P0-01.py` à `11:50:29.431`, terminé sans erreur (`code=0`) à `11:50:29.750` (`319 ms`).
+   - Fermeture propre de la fenêtre à `11:54:34.089` (après plus de 4 minutes d'ouverture et d'actualisations périodiques) : `fermeture fenetre demandee` → `ETAPE 6: sortie mainloop` → `ETAPE 7: fenetre detruite proprement` à `11:54:34.139`.
 
 Extrait de `CADIA_LAUNCHER.log` :
 
@@ -44,10 +45,13 @@ Extrait de `CADIA_LAUNCHER.log` :
 2026-12-16T11:50:22.315+01:00 [pid=13412 tid=2952] ETAPE 5: entree mainloop
 2026-12-16T11:50:29.431+01:00 [pid=13412 tid=2952] debut execution script: D:\Data\VS CODE\CadIA\phase0\P0-01.py
 2026-12-16T11:50:29.750+01:00 [pid=13412 tid=2952] fin execution script: D:\Data\VS CODE\CadIA\phase0\P0-01.py (code=0)
+2026-12-16T11:54:34.089+01:00 [pid=13412 tid=2952] fermeture fenetre demandee
+2026-12-16T11:54:34.106+01:00 [pid=13412 tid=2952] ETAPE 6: sortie mainloop
+2026-12-16T11:54:34.139+01:00 [pid=13412 tid=2952] ETAPE 7: fenetre detruite proprement
 ```
 
 ## Limites et points non vérifiés
 
-- Au moment du relevé (`11:51:00`), la fenêtre persistante était encore ouverte (`ETAPE 6`/`ETAPE 7` de fermeture non encore consignées dans le journal) et la rotation de la vue 3D pendant l'ouverture n'a pas été décrite séparément par l'utilisateur.
+- La rotation de la vue 3D pendant l'ouverture de la fenêtre n'a pas été décrite séparément par l'utilisateur lors de cet essai.
 - Seul `P0-01.py` (inspection d'environnement sans appel CwAPI3D) a été exécuté depuis la fenêtre ; les scripts appelant des contrôleurs CwAPI3D restent soumis à leurs barrières `CONFIRMATION` et à un accord distinct par essai.
 - Le fonctionnement du lanceur de tests ne constitue pas un transport Link/Plugin durable de production.

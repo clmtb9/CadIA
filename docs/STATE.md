@@ -46,7 +46,11 @@ Dernière mise à jour : 16/12/2026.
   [CADIA_LAUNCHER.py](../phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py) et
   [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py)) a d'abord réussi en mode
   `DIAGNOSTIC_SANS_TK` (`174 ms`, 17 tests découverts), puis ouvert la fenêtre `CadIA - Lanceur de tests`
-  dans le même processus Cadwork (`pid=13412`) et exécuté `phase0/P0-01.py` (`code=0`, `319 ms`).
+  dans le même processus Cadwork (`pid=13412`), exécuté `phase0/P0-01.py` (`code=0`, `319 ms`), puis
+  fermé proprement la fenêtre (`ETAPE 6` et `ETAPE 7`) après plus de 4 minutes d'ouverture.
+  Pour les prochains essais `P0-XX`/`P3-XX`, les agents doivent suivre [phase3/README.md](../phase3/README.md)
+  et la règle 14 de `AGENTS.md` (utiliser `CADIA_LAUNCHER` sur les fichiers du dépôt sans installer de
+  nouveau plugin dans `API.x64`, en conservant `CONFIRMATION = ""` par défaut et l'accord préalable).
   Voir [P3-LAUNCHER.md](../phase3/rapports/P3-LAUNCHER.md) pour le journal et les réserves.
 
 ### Clôture proposée au 14/12/2026

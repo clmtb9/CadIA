@@ -19,3 +19,14 @@
     exécuté.
 13. Après modification, commiter et pousser sur `origin` (`CadIA`, branche `main`), sans
     trailer `Co-authored-by`.
+14. **Essais Cadwork via `CADIA_LAUNCHER`** : ne plus copier/installer un plugin séparé dans
+    `API.x64` pour chaque nouvel essai `P0-*` ou `P3-*`. Le lanceur persistant est installé sous
+    `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.py` (sources synchronisées
+    `phase3/CADIA_TEST_LAUNCHER.py` et `phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py`). Il découvre
+    automatiquement toutes les 2 secondes les fichiers `phase0/P0-*.py` et `phase3/P3-*.py` du
+    dépôt et exécute directement le fichier courant (`runpy`), sans copie ni redémarrage de Cadwork.
+    Toujours garder une barrière `CONFIRMATION = ""` par défaut dans les scripts modifiant ou lisant
+    Cadwork, obtenir l'accord explicite de l'utilisateur avant toute activation ou modification dans
+    `API.x64` (où tout plugin doit respecter `API.x64\<NomDossier>\<NomDossier>.py`, casse comprise),
+    remettre `CONFIRMATION = ""` après l'essai et expliquer chaque manipulation Cadwork en français
+    simple étape par étape.

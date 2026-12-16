@@ -162,7 +162,8 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 
 ## 4. Informations déjà tranchées / à surveiller
 - **Tranché (10/12/2026)** : Gemini en premier fournisseur IA ; 100 % Web/React jusqu'à la Phase 3 incluse puis Tauri 2 en Phase 7 ; gel de la migration de dossiers pendant Phases 0–1 ; nom CadIA validé ; couverture `P0-01` à `P0-12`; commit/push sans trailer de co-auteur.
-- **À surveiller** : vérifications d'antériorités et licences avant diffusion publique ; règles de minimisation des données envoyées à Gemini (`docs/PRIVACY.md`).
+- **Tranché (16/12/2026) — Lanceur d'essais Cadwork (`CADIA_LAUNCHER`)** : le lanceur persistant est installé et validé sous `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.py` (voir `phase3/README.md` et `phase3/rapports/P3-LAUNCHER.md`). Pour tout nouvel essai `P0-XX` ou `P3-XX`, créer/modifier uniquement le script dans `phase0/` ou `phase3/` du dépôt (avec barrière `CONFIRMATION = ""` par défaut) sans installer de nouveau dossier dans `API.x64` ; après accord explicite de l'utilisateur pour activer l'essai, l'utilisateur clique sur `CADIA_LAUNCHER` (*Fenêtre → Plugins utilisateurs*), sélectionne `P3-XX` dans la liste et clique sur `Lancer le test`. Consulter `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.log` pour vérifier l'exécution, puis remettre `CONFIRMATION = ""`.
+- **À surveiller** : vérifications d'antériorités et licences avant diffusion publique ; règles de minimisation des données envoyées à Gemini (`docs/PRIVACY.md`) ; maintenir `phase3/CADIA_TEST_LAUNCHER.py` et `phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py` strictement identiques (vérifié par `tests/test_test_launcher.py`).
 
 ## 5. Format de compte rendu attendu
 1. Fichiers créés / modifiés
