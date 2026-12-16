@@ -1,29 +1,53 @@
 # P3-LAUNCHER — Lanceur persistant P0/P3
 
-- Date : 14/12/2026.
+- Date initiale : 14/12/2026 ; réparation et vérification réelle : 16/12/2026.
 - Cadwork : 2025 build 533 déclaré.
 - Document utilisé : `TestPython.3d`.
-- Copie installée : `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\CADIA_TEST_LAUNCHER.py`.
-- Copie identique au dépôt : vérifiée par SHA-256.
+- Copie installée réparée : `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.py`.
+- Copie identique au dépôt (`phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py` et `phase3/CADIA_TEST_LAUNCHER.py`) : vérifiée par SHA-256 (`8CF9389A3CC29491E01636F504E95DA7DF5D18FC7AD16305382F9917C0730EAD`).
 
-## Résultat
+## Historique (14/12/2026)
 
-- Le lanceur a été lancé une fois dans Cadwork.
-- Cadwork a crashé; aucune fenêtre `CadIA - Lanceur de tests` n'a été observée.
-- La copie installée a ensuite été remplacée par une barrière inactive.
-- Aucun script P0/P3 n'a été lancé depuis une fenêtre.
-- Cadwork a été rouvert; aucune sauvegarde exacte ni message de crash n'a été transmis.
-- La copie P3-LAUNCHER n'est pas considérée comme sûre à relancer.
+- Lors de l'essai initial, la copie avait été placée sous `CADIA_LAUNCHER\CADIA_TEST_LAUNCHER.py` (nom de fichier différent du nom de dossier dans `API.x64`).
+- Cadwork avait crashé au clic sans fenêtre ni message ; la copie avait été suspendue.
 
-## Limites et diagnostic du 16/12/2026
+## Diagnostic et réparation (16/12/2026)
 
-- La cause exacte du crash natif du 14/12/2026 n'a pas de crashdump Cadwork, mais une anomalie structurelle bloquante a été identifiée sur la copie installée :
-  - Dans Cadwork (`API.x64`), le fichier Python d'entrée doit obligatoirement porter le même nom (casse comprise) que son dossier (`API.x64\<NomPlugin>\<NomPlugin>.py`, comme les 24 autres plugins présents dans `E:\cadwork\USERPROFIL_2025\3d\API.x64\`).
-  - Or l'installation du 14/12/2026 plaçait `CADIA_TEST_LAUNCHER.py` dans le dossier `CADIA_LAUNCHER\` (`CADIA_LAUNCHER\CADIA_TEST_LAUNCHER.py`, sans fichier `CADIA_LAUNCHER.py` ni `__pycache__`).
-- Quatre vulnérabilités internes ont également été corrigées dans le dépôt (`phase3/CADIA_TEST_LAUNCHER.py` et copie prête au bon nom `phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py`) :
-  1. Contrôle automatique de la règle `API.x64\<Nom>\<Nom>.py` avant tout chargement (`validate_cadwork_plugin_path`).
-  2. Remplacement de `ttk`/`messagebox`/`StringVar` par des widgets `tkinter` classiques uniquement (`Tk`, `Frame`, `Label`, `Listbox`, `Scrollbar`, `Button`, `Text`) et fermeture propre (`WM_DELETE_WINDOW`, `after_cancel`, `quit`, `finally: destroy`), alignés sur le cycle `P0-08` déjà observé fonctionnel dans Cadwork 2025 build 533.
-  3. Correction de `TeeOutput.write` lorsqu'un flux console embarqué retourne `None` (évite `TypeError: int(None)` au premier `print`) ou lorsque `sys.stdout` vaut `None`.
-  4. Interception de `SystemExit` lors de `runpy.run_path` (évite qu'un `sys.exit()` dans un script appelé ne termine le processus hôte `3D.EXE`) et journalisation synchrone étape par étape dans `CADIA_LAUNCHER.log`, avec un mode `DIAGNOSTIC_SANS_TK` disponible.
-- **Statut d'installation Cadwork** : la copie dans `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\` n'a **pas** été modifiée ni réactivée sans accord explicite de l'utilisateur. Le correctif est vérifié par tests automatisés locaux hors Cadwork, mais reste **non vérifié dans Cadwork 2025 réel**.
-- L'ouverture du lanceur ne valide aucune opération CwAPI3D ni le transport réel.
+- **Cause structurelle identifiée** : dans `API.x64`, Cadwork exige `<NomPlugin>\<NomPlugin>.py` (`CADIA_LAUNCHER\CADIA_LAUNCHER.py`).
+- **Durcissements ajoutés** :
+  1. Contrôle automatique du chemin `API.x64\<Nom>\<Nom>.py` (`validate_cadwork_plugin_path`).
+  2. Widgets `tkinter` classiques uniquement (`Tk`, `Frame`, `Label`, `Listbox`, `Scrollbar`, `Button`, `Text`), sans `ttk`, sans `messagebox` modal Win32 et sans `StringVar`, avec gestionnaire `WM_DELETE_WINDOW` et `after_cancel`.
+  3. `TeeOutput` tolérant `sys.stdout is None` ou un retour `None` de `write()` dans le Python embarqué.
+  4. Interception de `SystemExit` dans `runpy.run_path` pour empêcher un `sys.exit()` de fermer `3D.EXE`.
+  5. Journalisation synchrone étape par étape dans `CADIA_LAUNCHER.log` et mode `DIAGNOSTIC_SANS_TK`.
+
+## Résultat réel dans Cadwork (16/12/2026)
+
+Après accord explicite de l'utilisateur, la vérification s'est déroulée en deux étapes dans Cadwork (`pid=13412`, `tid=2952`) :
+
+1. **Étape A (`DIAGNOSTIC_SANS_TK`)** à `11:49:00` : exécution sans crash en `174 ms`, validation du chemin `API.x64` et découverte de `17` scripts P0/P3.
+2. **Étape B (`FENETRE`)** à `11:50:21` (prise en compte sans redémarrer Cadwork dans le même processus `pid=13412`) :
+   - Import de `tkinter`, création de la fenêtre `CadIA - Lanceur de tests` et entrée dans `mainloop` confirmées à `11:50:22.315`.
+   - Lancement depuis la fenêtre de `D:\Data\VS CODE\CadIA\phase0\P0-01.py` à `11:50:29.431`, terminé sans erreur (`code=0`) à `11:50:29.750` (`319 ms`).
+
+Extrait de `CADIA_LAUNCHER.log` :
+
+```text
+2026-12-16T11:49:00.256+01:00 [pid=13412 tid=2952] ETAPE 1: demarrage script=E:\cadwork\userprofil_2025\3d\api.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.py mode=DIAGNOSTIC_SANS_TK
+2026-12-16T11:49:00.288+01:00 [pid=13412 tid=2952] ETAPE 2: chemin plugin valide
+2026-12-16T11:49:00.300+01:00 [pid=13412 tid=2952] mode DIAGNOSTIC_SANS_TK demarre
+2026-12-16T11:49:00.430+01:00 [pid=13412 tid=2952] mode DIAGNOSTIC_SANS_TK termine (17 tests decouverts)
+2026-12-16T11:50:21.575+01:00 [pid=13412 tid=2952] ETAPE 1: demarrage script=E:\cadwork\userprofil_2025\3d\api.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.py mode=FENETRE
+2026-12-16T11:50:21.596+01:00 [pid=13412 tid=2952] ETAPE 2: chemin plugin valide
+2026-12-16T11:50:21.608+01:00 [pid=13412 tid=2952] ETAPE 3: import tkinter
+2026-12-16T11:50:21.816+01:00 [pid=13412 tid=2952] ETAPE 4: creation fenetre Tk
+2026-12-16T11:50:22.315+01:00 [pid=13412 tid=2952] ETAPE 5: entree mainloop
+2026-12-16T11:50:29.431+01:00 [pid=13412 tid=2952] debut execution script: D:\Data\VS CODE\CadIA\phase0\P0-01.py
+2026-12-16T11:50:29.750+01:00 [pid=13412 tid=2952] fin execution script: D:\Data\VS CODE\CadIA\phase0\P0-01.py (code=0)
+```
+
+## Limites et points non vérifiés
+
+- Au moment du relevé (`11:51:00`), la fenêtre persistante était encore ouverte (`ETAPE 6`/`ETAPE 7` de fermeture non encore consignées dans le journal) et la rotation de la vue 3D pendant l'ouverture n'a pas été décrite séparément par l'utilisateur.
+- Seul `P0-01.py` (inspection d'environnement sans appel CwAPI3D) a été exécuté depuis la fenêtre ; les scripts appelant des contrôleurs CwAPI3D restent soumis à leurs barrières `CONFIRMATION` et à un accord distinct par essai.
+- Le fonctionnement du lanceur de tests ne constitue pas un transport Link/Plugin durable de production.

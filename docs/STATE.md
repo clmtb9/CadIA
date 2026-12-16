@@ -39,17 +39,15 @@ Dernière mise à jour : 16/12/2026.
 - Lanceur Tkinter Phase 3 préparé : [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py)
   découvre P0/P3 toutes les 2 secondes et relance le fichier sélectionné sans recharger Cadwork.
   Son lancement réel dans Cadwork reste soumis à accord distinct.
-- P3-LAUNCHER installé sur TestPython.3d puis lancé une fois dans Cadwork 2025 build 533 le 14/12/2026 :
-  aucune fenêtre observée, Cadwork a crashé, aucun message exact ni sortie disponible.
-  Diagnostic et correctif préparés dans le dépôt le 16/12/2026 : la copie installée violait la règle
-  Cadwork `API.x64\<Nom>\<Nom>.py` (`CADIA_LAUNCHER\CADIA_TEST_LAUNCHER.py` au lieu de
-  `CADIA_LAUNCHER\CADIA_LAUNCHER.py`). Le lanceur a été durci dans
-  [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py) et
-  [CADIA_LAUNCHER.py](../phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py) (contrôle du chemin `API.x64`,
-  widgets `tkinter` classiques sans `ttk`/`messagebox` alignés sur `P0-08`, fermeture propre avec
-  `after_cancel`, `TeeOutput` tolérant un retour `None`, interception de `SystemExit`, journal sur
-  disque et mode `DIAGNOSTIC_SANS_TK`). Vérifié par tests locaux uniquement ; **aucune réinstallation
-  ni relance dans Cadwork sans accord explicite de l'utilisateur**.
+- P3-LAUNCHER réparé et vérifié dans Cadwork 2025 build 533 le 16/12/2026 : après le crash du
+  14/12/2026 causé par `CADIA_LAUNCHER\CADIA_TEST_LAUNCHER.py` (non conforme à la règle
+  `API.x64\<Nom>\<Nom>.py`), l'installation autorisée de
+  `E:\cadwork\USERPROFIL_2025\3d\API.x64\CADIA_LAUNCHER\CADIA_LAUNCHER.py` (identique par SHA-256 à
+  [CADIA_LAUNCHER.py](../phase3/CADIA_LAUNCHER/CADIA_LAUNCHER.py) et
+  [CADIA_TEST_LAUNCHER.py](../phase3/CADIA_TEST_LAUNCHER.py)) a d'abord réussi en mode
+  `DIAGNOSTIC_SANS_TK` (`174 ms`, 17 tests découverts), puis ouvert la fenêtre `CadIA - Lanceur de tests`
+  dans le même processus Cadwork (`pid=13412`) et exécuté `phase0/P0-01.py` (`code=0`, `319 ms`).
+  Voir [P3-LAUNCHER.md](../phase3/rapports/P3-LAUNCHER.md) pour le journal et les réserves.
 
 ### Clôture proposée au 14/12/2026
 
