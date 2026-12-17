@@ -47,7 +47,15 @@ class RealCadwork:
         return str(self._utility_ctrl().get_3d_file_path())
 
     def check_autostart(self, api_name: str) -> int:
-        return int(self._utility_ctrl().api_autostart(str(api_name), -1))
+        uc = self._utility_ctrl()
+        check_fn = getattr(uc, "check_autostart", None)
+        if callable(check_fn):
+            return int(check_fn(str(api_name)))
+        try:
+            return int(uc.api_autostart(str(api_name), -1))
+        except TypeError:
+            # Cadwork 2025 build 533 C++ binding uses unsigned int (rejects -1)
+            return -1
 
     def _attribute_ctrl(self) -> Any:
         if self._ac is None:

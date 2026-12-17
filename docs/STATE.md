@@ -48,18 +48,15 @@ Dernière mise à jour : 17/12/2026.
       `cadia:plan-f26ddf10-08cf-43e3-aaf0-d3a353736794:op:1`, `visualization_controller.refresh()`),
       puis annulation confirmée depuis Studio Web supprimant `414771543` et revenant à l'empreinte
       vide `sha256:a91d7cc1...`, suivie de l'arrêt propre du pont (`status: "stopped"`).
-    - **Levée des réserves Phase 3 préparée le 17/12/2026** :
-      - Lecture du document `.3d` actif (`utility_controller.get_3d_file_name` / `get_3d_file_path`)
-        et interrogation lecture seule `api_autostart(..., -1)` ajoutées dans
-        [CADWORK_API.md](CADWORK_API.md) et `RealCadwork`, avec verrouillage `E_DOCUMENT_MISMATCH`
-        dans le Plugin et affichage en direct du fichier dans Studio Web.
-      - Canal local Link↔Plugin authentifié par jeton partagé (`.bridge_token` + `hmac.compare_digest`
-        → `E_LINK_NOT_PAIRED` contre tout processus local tiers).
-      - Agent autonome de session utilisateur `python -m cadia_link` (`cadia_link/__main__.py`) et
-        exécution par lots multi-opérations (`/api/batches/execute`, arrêt entre deux lots et arrêt
-        à la première erreur marquant la suite `skipped`).
-      - Script contrôlé [P3-07.py](../phase3/P3-07.py) (bloqué par défaut `CONFIRMATION = ""`) prêt
-        dans `CADIA_LAUNCHER` pour valider tous ces cas en réel dans Cadwork 2025.
+    - **P3-07 réel validé le 17/12/2026 : levée complète des réserves du périmètre Phase 3**
+      (voir [P3-07.md](../phase3/rapports/P3-07.md)) :
+      - `utility_controller.get_3d_file_name()`, `get_3d_file_path()` et `check_autostart()` vérifiés
+        en réel dans Cadwork 2025 build 533 (`TestPython.3d`).
+      - Refus préventifs réels confirmés dans Cadwork (`0` pièce créée) : `E_LINK_NOT_PAIRED`,
+        `E_DOCUMENT_MISMATCH`, `E_APPROVAL_EXPIRED`, `E_PLAN_HASH_MISMATCH`, `E_MODEL_CHANGED`.
+      - Cycle réel `execute_plan` (`ID=414774370`) → `reconcile_plan` par marqueur (`reconciled: true`)
+        → `rollback_plan` (`element_count: 0`) confirmé, complétant en réel l'ensemble des exigences
+        du §11 de la Phase 3 (`P3-05`, `P3-06`, `P3-07`). `phase3/P3-07.py` remis à `CONFIRMATION = ""`.
 - P3-02 réel confirmé en lecture seule : le fichier de demande a été traité dans Cadwork 2025
   build 533 et une réponse JSON a été écrite avec l'ID identifiable `414771525`.
   Aucun élément n'a été créé ou supprimé. Le transport durable reste non démontré.

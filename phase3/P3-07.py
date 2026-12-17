@@ -60,7 +60,7 @@ def main() -> None:
     adapter = real_adapter_mod.RealCadwork()
     RESPONSE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Lecture utility_controller (nom du fichier .3d, chemin, interrogation autostart lecture seule)
+    # 1. Lecture utility_controller (nom du fichier .3d, chemin, noms autostart sans modification)
     file_name = adapter.get_3d_file_name()
     file_path = adapter.get_3d_file_path()
     autostart_state = adapter.check_autostart("CADIA_LAUNCHER")
