@@ -149,6 +149,7 @@ pour clore la Phase 1 ; les cases non cochées ci-dessus restent des travaux non
 - [x] Validation réelle dans Cadwork 2025 via `CADIA_LAUNCHER` du parcours Plugin complet (`P3-05` : `SNAPSHOT`, `CREER_MARQUER_IDEMPOTENT`, `ANNULER_MARQUEUR` — voir `phase3/rapports/P3-05.md`).
 - [x] Essai réel de bout en bout depuis Studio Web via le pont temps réel `phase3/P3-06.py` : création, marquage, relecture, `E_ROLLBACK_PARTIAL` sur poutre déplacée et annulation confirmés dans Cadwork 2025 (`phase3/rapports/P3-06.md`).
 - [x] Levée réelle des réserves Phase 3 (`phase3/rapports/P3-07.md`) : lecture du fichier `.3d` actif (`E_DOCUMENT_MISMATCH`), jeton partagé Link↔Plugin (`E_LINK_NOT_PAIRED`), `E_APPROVAL_EXPIRED`, `E_PLAN_HASH_MISMATCH`, `E_MODEL_CHANGED`, réconciliation réelle par marqueur (`reconcile_plan`), lots multi-opérations avec arrêt et CLI `python -m cadia_link`.
+- [x] **Clôture officielle de la Phase 3 (Jalon J3) approuvée par l'utilisateur le 17/12/2026.**
 - [x] P3-01 à P3-04 réels clos (création/relecture unique, transport fichier lecture seule et création, relecture après réouverture) + `P3-LAUNCHER` opérationnel.
 - **Critère** : le scénario nominal et les 8 scénarios d'échec du §11 passent sur Cadwork 2025 réel (interface toujours en mode Web).
 

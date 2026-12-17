@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 17/12/2026.
 
-## Phase actuelle : Phase 2 close avec réserves ; Phase 3 démarrée
+## Phase actuelle : Phase 3 close (Jalon J3 atteint le 17/12/2026) ; en attente de feu vert pour la Phase 4
 
 ### Phase 3 — protocole local au 14/12/2026
 
