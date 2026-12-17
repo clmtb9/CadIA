@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as THREE from "three";
+import { clearStudioDraft, loadStudioDraft, saveStudioDraft } from "./draftStore";
 import "./styles.css";
 
 type ProposedPlan = {
@@ -31,6 +32,31 @@ type BridgeStatus = {
   cadwork_version: string | null;
   document_name?: string | null;
 };
+
+type UserProfile = {
+  user_id: string;
+  email: string | null;
+  display_name: string;
+  authenticated_account: boolean;
+  terms_accepted: boolean;
+  privacy_no_pii_mode: boolean;
+};
+
+type LinkDeviceSummary = {
+  id: string;
+  device_id: string;
+  label: string;
+  cadwork_version: string;
+  active: boolean;
+};
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+}
+
+const DRAFT_KEY = "studio_prompt_v4";
+const AUTH_TOKEN_KEY = "cadia_access_token_v4";
+const TERMS_LOCAL_KEY = "cadia_terms_accepted_v4";
 
 function Preview({ plan }: { plan: ProposedPlan | null }) {
   const host = useRef<HTMLDivElement>(null);
@@ -136,6 +162,100 @@ function App() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [partialRollbackIds, setPartialRollbackIds] = useState<number[]>([]);
 
+  // Phase 4: PWA, IndexedDB draft, multi-user auth, multi-device Link, backups & RGPD
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [draftStatus, setDraftStatus] = useState<string | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(AUTH_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(TERMS_LOCAL_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authName, setAuthName] = useState("Dessinateur");
+  const [devices, setDevices] = useState<LinkDeviceSummary[]>([]);
+  const [newDeviceId, setNewDeviceId] = useState("pc-atelier-1");
+  const [newDeviceLabel, setNewDeviceLabel] = useState("Poste Cadwork 2025");
+  const [pairedTokenNotice, setPairedTokenNotice] = useState<string | null>(null);
+  const [phase4Notice, setPhase4Notice] = useState<string | null>(null);
+  const [confirmProjectDelete, setConfirmProjectDelete] = useState(false);
+
+  function authHeaders(extra?: Record<string, string>): Record<string, string> {
+    const base: Record<string, string> = { ...(extra ?? {}) };
+    if (authToken) {
+      base["Authorization"] = `Bearer ${authToken}`;
+    }
+    return base;
+  }
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+
+    void loadStudioDraft(DRAFT_KEY).then((saved) => {
+      if (saved) {
+        setMessage(saved.message);
+        setWidth(saved.width);
+        setHeight(saved.height);
+        setLength(saved.length);
+        setDraftStatus("Brouillon local restauré (IndexedDB)");
+      }
+    });
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authToken) {
+      setUserProfile(null);
+      return;
+    }
+    void (async () => {
+      try {
+        const meRes = await fetch("/api/auth/me", { headers: authHeaders() });
+        if (!meRes.ok) {
+          setAuthToken(null);
+          window.localStorage.removeItem(AUTH_TOKEN_KEY);
+          return;
+        }
+        const profile = (await meRes.json()) as UserProfile;
+        setUserProfile(profile);
+        if (profile.terms_accepted) setTermsAccepted(true);
+        const devRes = await fetch("/api/link/devices", { headers: authHeaders() });
+        if (devRes.ok) {
+          const devData = await devRes.json();
+          setDevices((devData.devices as LinkDeviceSummary[]) ?? []);
+        }
+      } catch {
+        // Hors ligne : conserve le jeton en attente
+      }
+    })();
+  }, [authToken]);
+
   useEffect(() => {
     let active = true;
     const checkBridge = async () => {
@@ -155,6 +275,226 @@ function App() {
       window.clearInterval(timer);
     };
   }, []);
+
+  function persistDraftFields(
+    nextMessage: string,
+    nextWidth: number,
+    nextHeight: number,
+    nextLength: number
+  ) {
+    void saveStudioDraft(DRAFT_KEY, {
+      message: nextMessage,
+      width: nextWidth,
+      height: nextHeight,
+      length: nextLength,
+      updatedAt: new Date().toISOString(),
+    }).then((ok) => {
+      if (ok) setDraftStatus("Brouillon sauvegardé localement");
+    });
+  }
+
+  function handleMessageChange(value: string) {
+    setMessage(value);
+    persistDraftFields(value, width, height, length);
+  }
+
+  async function acceptTerms() {
+    setTermsAccepted(true);
+    try {
+      window.localStorage.setItem(TERMS_LOCAL_KEY, "true");
+    } catch {
+      // ignore storage quota errors
+    }
+    if (authToken) {
+      try {
+        const res = await fetch("/api/auth/preferences", {
+          method: "PUT",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ accept_terms: true }),
+        });
+        if (res.ok) setUserProfile((await res.json()) as UserProfile);
+      } catch {
+        // ignore offline
+      }
+    }
+  }
+
+  async function triggerPwaInstall() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    setInstallPrompt(null);
+  }
+
+  async function submitAuth(mode: "register" | "login") {
+    setActionError(null);
+    setPhase4Notice(null);
+    try {
+      const endpoint = mode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const body =
+        mode === "register"
+          ? {
+              email: authEmail,
+              password: authPassword,
+              display_name: authName,
+              accept_terms: termsAccepted,
+            }
+          : { email: authEmail, password: authPassword };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail?.message ?? "Authentification refusée");
+      }
+      const token = data.access_token as string;
+      setAuthToken(token);
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+      setUserProfile(data.user as UserProfile);
+      setProjectId(null);
+      setConversationId(null);
+      setPlanId(null);
+      setAuthPassword("");
+      setPhase4Notice(`Connecté : ${(data.user as UserProfile).email}`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Erreur de compte");
+    }
+  }
+
+  async function logoutAccount() {
+    setActionError(null);
+    try {
+      if (authToken) {
+        await fetch("/api/auth/logout", { method: "POST", headers: authHeaders() });
+      }
+    } finally {
+      setAuthToken(null);
+      setUserProfile(null);
+      setDevices([]);
+      setProjectId(null);
+      setConversationId(null);
+      setPlanId(null);
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+      setPhase4Notice("Session déconnectée.");
+    }
+  }
+
+  async function toggleNoPiiMode(enabled: boolean) {
+    if (!authToken) return;
+    try {
+      const res = await fetch("/api/auth/preferences", {
+        method: "PUT",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ privacy_no_pii_mode: enabled }),
+      });
+      if (res.ok) {
+        setUserProfile((await res.json()) as UserProfile);
+      }
+    } catch {
+      setActionError("Mise à jour anti-PII impossible.");
+    }
+  }
+
+  async function refreshDevices() {
+    const res = await fetch("/api/link/devices", { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      setDevices((data.devices as LinkDeviceSummary[]) ?? []);
+    }
+  }
+
+  async function pairNewDevice() {
+    setActionError(null);
+    setPairedTokenNotice(null);
+    try {
+      const res = await fetch("/api/link/pair", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ device_id: newDeviceId, label: newDeviceLabel }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail?.message ?? "Appairage Link refusé");
+      }
+      setPairedTokenNotice(`Appareil ${data.device_id} appairé (jeton émis une seule fois)`);
+      await refreshDevices();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Erreur d'appairage Link");
+    }
+  }
+
+  async function revokeDevice(deviceRecordId: string) {
+    setActionError(null);
+    const res = await fetch(`/api/link/devices/${deviceRecordId}/revoke`, {
+      method: "POST",
+      headers: authHeaders(),
+    });
+    if (res.ok) {
+      setPhase4Notice("Appareil révoqué.");
+      await refreshDevices();
+    }
+  }
+
+  function downloadJsonFile(filename: string, payload: unknown) {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function exportProjectBackup() {
+    setActionError(null);
+    try {
+      const id = await ensureProject();
+      const res = await fetch(`/api/projects/${id}/export`, { headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail?.message ?? "Export impossible");
+      downloadJsonFile(`cadia-backup-${id}.json`, data);
+      setPhase4Notice(`Sauvegarde JSON v${data.schema_version} exportée.`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Erreur d'export JSON");
+    }
+  }
+
+  async function exportDiagnostics() {
+    setActionError(null);
+    try {
+      const res = await fetch("/api/diagnostics/export", { headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok) throw new Error("Diagnostic indisponible");
+      downloadJsonFile("cadia-diagnostic.json", data);
+      setPhase4Notice("Rapport de diagnostic expurgé exporté.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Erreur diagnostic");
+    }
+  }
+
+  async function deleteActiveProject() {
+    if (!projectId) return;
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}?confirm_delete=true`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.detail?.message ?? "Suppression refusée");
+      }
+      setProjectId(null);
+      setConversationId(null);
+      setPlanId(null);
+      setConversationMessages([]);
+      setConfirmProjectDelete(false);
+      setPhase4Notice("Projet et données associées supprimés (RGPD).");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Erreur suppression projet");
+    }
+  }
 
   function activeBeam(): ProposedPlan {
     const base = reply?.proposed_plan ?? DEFAULT_BEAM;
@@ -179,6 +519,10 @@ function App() {
   }
 
   async function send() {
+    if (!isOnline) {
+      setActionError("Mode hors ligne : votre brouillon est conservé localement, reconnectez-vous pour solliciter l'IA.");
+      return;
+    }
     setBusy(true);
     setReply(null);
     setStreamText("");
@@ -189,7 +533,7 @@ function App() {
       setConversationMessages((messages) => [...messages, { role: "user", content: message }]);
       const response = await fetch("/api/chat/stream", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ message, project_id: id, conversation_id: conversation }),
       });
       if (!response.ok) throw new Error(`Erreur API ${response.status}`);
@@ -223,17 +567,22 @@ function App() {
             ]);
             setStreamText("");
             if (chatReply.proposed_plan) {
-              setWidth(chatReply.proposed_plan.width);
-              setHeight(chatReply.proposed_plan.height);
-              setLength(chatReply.proposed_plan.p2.x - chatReply.proposed_plan.p1.x);
+              const nextW = chatReply.proposed_plan.width;
+              const nextH = chatReply.proposed_plan.height;
+              const nextL = chatReply.proposed_plan.p2.x - chatReply.proposed_plan.p1.x;
+              setWidth(nextW);
+              setHeight(nextH);
+              setLength(nextL);
               setPlanStatus(chatReply.plan_status);
+              void clearStudioDraft(DRAFT_KEY);
+              setDraftStatus(null);
             }
           } else if (event === "error") {
             throw new Error(data.message as string);
           }
         }
       }
-      const quotaResponse = await fetch("/api/quota");
+      const quotaResponse = await fetch("/api/quota", { headers: authHeaders() });
       if (quotaResponse.ok) setQuota(await quotaResponse.json());
     } catch (error) {
       setReply({
@@ -252,7 +601,7 @@ function App() {
     if (projectId) return projectId;
     const response = await fetch("/api/projects", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ name: "Projet local", units: "mm" }),
     });
     if (!response.ok) throw new Error("Création du projet impossible");
@@ -265,14 +614,15 @@ function App() {
     if (conversationId) return conversationId;
     const response = await fetch(`/api/projects/${projectIdValue}/conversations`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ title: "Conversation Studio" }),
     });
     if (!response.ok) throw new Error("Création de la conversation impossible");
     const conversation = await response.json();
     setConversationId(conversation.id);
     const historyResponse = await fetch(
-      `/api/projects/${projectIdValue}/conversations/${conversation.id}/messages`
+      `/api/projects/${projectIdValue}/conversations/${conversation.id}/messages`,
+      { headers: authHeaders() }
     );
     if (historyResponse.ok) {
       const history = await historyResponse.json();
@@ -295,7 +645,7 @@ function App() {
       let baseSnapshotHash: string | undefined;
       let expectedDocument: string | undefined;
       if (bridge.connected) {
-        const snapRes = await fetch("/api/cadwork/bridge/snapshot");
+        const snapRes = await fetch("/api/cadwork/bridge/snapshot", { headers: authHeaders() });
         if (snapRes.ok) {
           const snapData = await snapRes.json();
           baseSnapshotHash = snapData.snapshot_hash as string;
@@ -306,7 +656,7 @@ function App() {
       }
       const response = await fetch("/api/plans", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           project_id: id,
           beam,
@@ -330,7 +680,7 @@ function App() {
       const beam = activeBeam();
       const response = await fetch(`/api/plans/${planId}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(beam),
       });
       if (!response.ok) throw new Error("Modification du plan impossible");
@@ -345,10 +695,11 @@ function App() {
     if (!planId) return;
     setActionError(null);
     try {
+      const signer = userProfile?.email ?? "Utilisateur local";
       const response = await fetch(`/api/plans/${planId}/approve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approved_by: "Utilisateur local", signature: "LOCAL_HMAC" }),
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ approved_by: signer, signature: "LOCAL_HMAC" }),
       });
       if (!response.ok) throw new Error("Approbation locale impossible");
       const plan = await response.json();
@@ -362,7 +713,10 @@ function App() {
     if (!planId) return;
     setActionError(null);
     try {
-      const response = await fetch(`/api/plans/${planId}/execute`, { method: "POST" });
+      const response = await fetch(`/api/plans/${planId}/execute`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
       if (!response.ok) {
         const result = await response.json();
         throw new Error(result.detail?.message ?? "Exécution locale refusée");
@@ -383,7 +737,7 @@ function App() {
     try {
       const response = await fetch(`/api/plans/${planId}/execute-cadwork`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ marker_attribute: 2 }),
       });
       const data = await response.json();
@@ -414,7 +768,7 @@ function App() {
     try {
       const response = await fetch(`/api/executions/${executionId}/reconcile-cadwork`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ confirm_readback: true, marker_attribute: 2 }),
       });
       const data = await response.json();
@@ -446,7 +800,7 @@ function App() {
           : `/api/plans/${planId}/rollback`;
       const response = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           confirm_delete: confirmDelete,
           force_modified: forceModified,
@@ -480,13 +834,168 @@ function App() {
         </div>
         <div className="badges">
           <div className="mode">{bridge.connected ? "CADWORK 2025 CONNECTÉ" : "SIMULATION"}</div>
+          {!isOnline && <div className="offline-badge">HORS LIGNE (brouillons seuls)</div>}
           {bridge.connected && bridge.document_name && (
             <div className="mode-sub">Fichier : {bridge.document_name}</div>
           )}
         </div>
+        {installPrompt && (
+          <button className="secondary" onClick={() => void triggerPwaInstall()} type="button">
+            Installer CadIA Studio (PWA)
+          </button>
+        )}
         <p className="disclaimer">
           Contrôle géométrique uniquement — ne constitue pas une validation mécanique ou structurelle.
         </p>
+        {!termsAccepted && (
+          <div className="terms-box">
+            <strong>Conditions d&apos;utilisation :</strong> CadIA est une aide à la modélisation
+            indépendante (non affiliée à l&apos;éditeur de Cadwork). La vérification mécanique et
+            réglementaire reste sous la responsabilité du bureau d&apos;études.
+            <button type="button" onClick={() => void acceptTerms()}>
+              Accepter les conditions
+            </button>
+          </div>
+        )}
+        <details className="phase4-panel">
+          <summary>
+            Compte, Appareils &amp; Sauvegardes{" "}
+            {userProfile?.authenticated_account ? `(${userProfile.email})` : "(mode local)"}
+          </summary>
+          <div className="phase4-section">
+            <h4>Compte utilisateur</h4>
+            {userProfile?.authenticated_account ? (
+              <>
+                <div>Connecté : {userProfile.display_name} ({userProfile.email})</div>
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={userProfile.privacy_no_pii_mode}
+                    onChange={(e) => void toggleNoPiiMode(e.target.checked)}
+                  />
+                  Masquer les données clients identifiantes (anti-PII)
+                </label>
+                <button className="secondary" type="button" onClick={() => void logoutAccount()}>
+                  Se déconnecter
+                </button>
+              </>
+            ) : (
+              <>
+                <input
+                  className="phase4-input"
+                  aria-label="Nom affiché"
+                  placeholder="Nom affiché"
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                />
+                <input
+                  className="phase4-input"
+                  aria-label="E-mail du compte"
+                  type="email"
+                  placeholder="dessinateur@atelier.eu"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                />
+                <input
+                  className="phase4-input"
+                  aria-label="Mot de passe du compte"
+                  type="password"
+                  placeholder="Mot de passe (8+ caractères)"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                />
+                <div className="phase4-row">
+                  <button type="button" onClick={() => void submitAuth("register")}>
+                    Créer un compte
+                  </button>
+                  <button
+                    className="secondary"
+                    type="button"
+                    onClick={() => void submitAuth("login")}
+                  >
+                    Se connecter
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="phase4-section">
+            <h4>Appareils CadIA Link</h4>
+            <input
+              className="phase4-input"
+              aria-label="Identifiant appareil Link"
+              placeholder="pc-atelier-1"
+              value={newDeviceId}
+              onChange={(e) => setNewDeviceId(e.target.value)}
+            />
+            <input
+              className="phase4-input"
+              aria-label="Libellé appareil Link"
+              placeholder="Poste Cadwork 2025"
+              value={newDeviceLabel}
+              onChange={(e) => setNewDeviceLabel(e.target.value)}
+            />
+            <button className="secondary" type="button" onClick={() => void pairNewDevice()}>
+              Appairer cet appareil
+            </button>
+            {pairedTokenNotice && <div className="info-box">{pairedTokenNotice}</div>}
+            {devices.length > 0 && (
+              <ul className="device-list">
+                {devices.map((dev) => (
+                  <li key={dev.id} className="device-item">
+                    <span>
+                      {dev.label} ({dev.device_id}) — {dev.active ? "actif" : "révoqué"}
+                    </span>
+                    {dev.active && (
+                      <button
+                        className="danger-btn"
+                        type="button"
+                        onClick={() => void revokeDevice(dev.id)}
+                      >
+                        Révoquer
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="phase4-section">
+            <h4>Sauvegarde JSON, Diagnostic &amp; RGPD</h4>
+            <div className="phase4-row">
+              <button className="secondary" type="button" onClick={() => void exportProjectBackup()}>
+                Exporter projet JSON
+              </button>
+              <button className="secondary" type="button" onClick={() => void exportDiagnostics()}>
+                Exporter diagnostic
+              </button>
+            </div>
+            {projectId && (
+              <div className="rollback-box">
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={confirmProjectDelete}
+                    onChange={(e) => setConfirmProjectDelete(e.target.checked)}
+                  />
+                  Confirmer la suppression RGPD du projet
+                </label>
+                <button
+                  className="danger-btn"
+                  type="button"
+                  disabled={!confirmProjectDelete}
+                  onClick={() => void deleteActiveProject()}
+                >
+                  Supprimer le projet
+                </button>
+              </div>
+            )}
+            {phase4Notice && <div className="info-box">{phase4Notice}</div>}
+          </div>
+        </details>
+
         {quota && (
           <div className="quota">
             Appels restants : {quota.requests.remaining} · Budget estimé restant :{" "}
@@ -497,8 +1006,9 @@ function App() {
         <textarea
           id="message"
           value={message}
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => handleMessageChange(event.target.value)}
         />
+        {draftStatus && <div className="draft-note">{draftStatus}</div>}
         <button onClick={send} disabled={busy}>
           {busy ? "Analyse…" : "Proposer un plan"}
         </button>
@@ -547,7 +1057,11 @@ function App() {
                     <input
                       type="number"
                       value={width}
-                      onChange={(event) => setWidth(Number(event.target.value))}
+                      onChange={(event) => {
+                        const val = Number(event.target.value);
+                        setWidth(val);
+                        persistDraftFields(message, val, height, length);
+                      }}
                     />
                   </label>
                   <label>
@@ -555,7 +1069,11 @@ function App() {
                     <input
                       type="number"
                       value={height}
-                      onChange={(event) => setHeight(Number(event.target.value))}
+                      onChange={(event) => {
+                        const val = Number(event.target.value);
+                        setHeight(val);
+                        persistDraftFields(message, width, val, length);
+                      }}
                     />
                   </label>
                   <label>
@@ -563,7 +1081,11 @@ function App() {
                     <input
                       type="number"
                       value={length}
-                      onChange={(event) => setLength(Number(event.target.value))}
+                      onChange={(event) => {
+                        const val = Number(event.target.value);
+                        setLength(val);
+                        persistDraftFields(message, width, height, val);
+                      }}
                     />
                   </label>
                 </div>
@@ -655,6 +1177,14 @@ function App() {
       </section>
     </main>
   );
+}
+
+if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Service worker facultatif en développement non-HTTPS hors localhost
+    });
+  });
 }
 
 createRoot(document.getElementById("root")!).render(

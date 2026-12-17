@@ -2,7 +2,41 @@
 
 Dernière mise à jour : 17/12/2026.
 
-## Phase actuelle : Phase 3 close (Jalon J3 atteint le 17/12/2026) ; en attente de feu vert pour la Phase 4
+## Phase actuelle : Phase 4 implémentée en local (en attente de validation utilisateur)
+
+Feu vert Phase 4 donné le 17/12/2026 (périmètre sans frais cloud). Tout est vérifié en local/SIMULATION ;
+**aucun déploiement cloud, aucun hébergeur, aucun nouvel essai Cadwork réel** dans ce lot.
+
+### Phase 4 — réalisé (voir `tests/test_phase4.py`)
+
+- **Comptes** : inscription/connexion/déconnexion (`/api/auth/*`), mot de passe `scrypt`, sessions
+  à jeton haché (expiration 24 h, révocation), quotas par compte, mode strict `CADIA_AUTH_REQUIRED=true`
+  (refuse anonyme et jetons de démo). Migration Alembic `20261217_0005` (montée et descente testées).
+- **Multi-appareils Link** : appairage par compte, liste, rotation et révocation (`/api/link/devices*`),
+  `heartbeat` avec détection de dérive d'horloge (> 60 s), file SQLite locale Link (identité, résultats
+  non acquittés, journal), reconnexion à temporisation croissante (`compute_backoff_seconds`), long-polling
+  HTTPS (`wait_ms` ≤ 2 s), proxy configurable, `correlation_id` de bout en bout.
+- **Confidentialité** : masquage anti-PII avant appel IA, export/import JSON `4.0.0` avec SHA-256,
+  suppression de projet et de compte avec confirmation, purge de conservation, diagnostic expurgé,
+  journal d'audit des approbations.
+- **Studio** : PWA (manifeste, service worker sans cache d'API), brouillons `IndexedDB`, bandeau hors ligne,
+  panneau compte/appareils/sauvegarde, conditions d'utilisation à accepter.
+- Docs : `PRIVACY.md` réécrit, `TERMS.md` provisoire.
+
+### Non vérifié / hors périmètre Phase 4
+
+- Aucun hébergement cloud, TLS réel, PostgreSQL ni WebSocket ; la file de jobs Link reste **en mémoire**
+  côté API (perdue au redémarrage).
+- Le jeton d'appareil Link↔Plugin local reste distinct de l'appairage par compte.
+- Le masquage anti-PII est à base de motifs (un nom propre sans étiquette passe).
+- La purge de conservation est manuelle (pas de tâche planifiée).
+- Pas d'e-mail de vérification, de réinitialisation de mot de passe ni de limitation des tentatives de connexion.
+- Jeton de session conservé dans `localStorage` (exposé en cas de XSS) ; PWA non testée à l'installation réelle.
+- `CONDITIONS` juridiques et contrat de traitement IA non relus (R13, R15).
+- Playwright : 2 tests Chromium passés le 17/12/2026 (parcours poutre + compte/appairage/révocation/brouillon
+  `IndexedDB`). L'installation réelle de la PWA n'est pas testée.
+
+## Phase précédente : Phase 3 close (Jalon J3 atteint le 17/12/2026)
 
 ### Phase 3 — protocole local au 14/12/2026
 
