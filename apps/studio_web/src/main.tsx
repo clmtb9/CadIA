@@ -29,6 +29,7 @@ type BridgeStatus = {
   status: string;
   execution_mode: "CADWORK" | "SIMULATION";
   cadwork_version: string | null;
+  document_name?: string | null;
 };
 
 function Preview({ plan }: { plan: ProposedPlan | null }) {
@@ -292,11 +293,15 @@ function App() {
       const id = await ensureProject();
       const beam = activeBeam();
       let baseSnapshotHash: string | undefined;
+      let expectedDocument: string | undefined;
       if (bridge.connected) {
         const snapRes = await fetch("/api/cadwork/bridge/snapshot");
         if (snapRes.ok) {
           const snapData = await snapRes.json();
           baseSnapshotHash = snapData.snapshot_hash as string;
+          if (typeof snapData.document_name === "string" && snapData.document_name) {
+            expectedDocument = snapData.document_name;
+          }
         }
       }
       const response = await fetch("/api/plans", {
@@ -306,6 +311,7 @@ function App() {
           project_id: id,
           beam,
           base_snapshot_hash: baseSnapshotHash,
+          expected_document: expectedDocument,
         }),
       });
       if (!response.ok) throw new Error("Validation du plan impossible");
@@ -474,7 +480,9 @@ function App() {
         </div>
         <div className="badges">
           <div className="mode">{bridge.connected ? "CADWORK 2025 CONNECTÉ" : "SIMULATION"}</div>
-          {bridge.connected && <div className="mode-sub">SIMULATION disponible</div>}
+          {bridge.connected && bridge.document_name && (
+            <div className="mode-sub">Fichier : {bridge.document_name}</div>
+          )}
         </div>
         <p className="disclaimer">
           Contrôle géométrique uniquement — ne constitue pas une validation mécanique ou structurelle.

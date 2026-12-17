@@ -7,7 +7,11 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from cadia_link.transport import FilePluginTransport, TransportError
+from cadia_link.transport import (
+    FilePluginTransport,
+    TransportError,
+    ensure_shared_bridge_token,
+)
 
 
 SUPPORTED_CADWORK_PREFIXES = ("2025", "unknown")
@@ -170,7 +174,9 @@ class CadIALink:
                 "message": f"Capacité absente sur le Plugin connecté : {required_capability}",
             }
         try:
-            message_id = transport.enqueue(command)
+            token = ensure_shared_bridge_token(transport.directory)
+            authenticated_cmd = {"bridge_token": token, **command}
+            message_id = transport.enqueue(authenticated_cmd)
             response = transport.poll_response(message_id, timeout_seconds=timeout_seconds)
         except TransportError as exc:
             text = str(exc)
@@ -183,3 +189,63 @@ class CadIALink:
         if response.get("status") != "result_unknown" or response.get("error_code") != "E_TIMEOUT":
             transport.acknowledge(message_id)
         return response
+
+    def relay_once(
+        self,
+        transport: FilePluginTransport,
+        timeout_seconds: float = 5.0,
+    ) -> dict[str, Any]:
+        """Pull one queued job from the API, forward it to the local Plugin, and report back."""
+        pulled = self._request("GET", "/api/link/transport/pull", authenticated=True)
+        if pulled.get("status") != "sent":
+            return pulled
+        job_id = str(pulled["job_id"])
+        command = pulled.get("command")
+        if not isinstance(command, dict):
+            return self._request(
+                "POST",
+                "/api/link/transport/result",
+                {
+                    "job_id": job_id,
+                    "status": "failed",
+                    "error_code": "E_PARAM_OUT_OF_RANGE",
+                    "error_detail": "Commande reçue invalide.",
+                    "cadwork_ids": [],
+                },
+                authenticated=True,
+            )
+        plugin_resp = self.send_command_via_transport(
+            transport,
+            command,
+            timeout_seconds=timeout_seconds,
+        )
+        raw_status = str(plugin_resp.get("status", "error"))
+        if raw_status in ("ok", "success", "succeeded", "rolled_back"):
+            mapped_status = "succeeded"
+        elif raw_status == "result_unknown":
+            mapped_status = "result_unknown"
+        else:
+            mapped_status = "failed"
+        raw_ids = plugin_resp.get("cadwork_ids") or plugin_resp.get("deleted_ids") or []
+        ids = [int(item) for item in raw_ids] if isinstance(raw_ids, list) else []
+        report = self._request(
+            "POST",
+            "/api/link/transport/result",
+            {
+                "job_id": job_id,
+                "status": mapped_status,
+                "error_code": (
+                    str(plugin_resp["error_code"])
+                    if plugin_resp.get("error_code") is not None
+                    else None
+                ),
+                "error_detail": (
+                    str(plugin_resp["message"])
+                    if plugin_resp.get("message") is not None
+                    else None
+                ),
+                "cadwork_ids": ids,
+            },
+            authenticated=True,
+        )
+        return {"job_id": job_id, "plugin_status": raw_status, "api_ack": report}

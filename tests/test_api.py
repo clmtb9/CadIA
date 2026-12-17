@@ -21,6 +21,10 @@ def deterministic_core_for_api_tests(monkeypatch):
     fake_cw.elements = {}
     fake_cw._next_id = 1
     fake_cw.execution_log = []
+    cleanup = SessionLocal()
+    cleanup.query(AIUsage).filter(AIUsage.user_id == "user_default").delete()
+    cleanup.commit()
+    cleanup.close()
     monkeypatch.setattr(
         api,
         "cadia_core",

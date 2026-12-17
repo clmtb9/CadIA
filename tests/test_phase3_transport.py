@@ -132,14 +132,21 @@ def test_live_bridge_end_to_end_execute_reconcile_and_rollback(tmp_path, monkeyp
     offline = client.get("/api/cadwork/bridge/status").json()
     assert offline["connected"] is False
 
-    adapter = FakeCadwork()
+    adapter = FakeCadwork(document_name="TestPython.3d")
     executed_markers: set[str] = set()
+    shared_token = p3_06.ensure_bridge_token(tmp_path)
     stop_flag = threading.Event()
 
     def worker():
         while not stop_flag.is_set():
-            p3_06.write_bridge_heartbeat(tmp_path, "listening")
-            p3_06.process_bridge_directory_once(tmp_path, plugin, adapter, executed_markers)
+            p3_06.write_bridge_heartbeat(tmp_path, "listening", adapter)
+            p3_06.process_bridge_directory_once(
+                tmp_path,
+                plugin,
+                adapter,
+                executed_markers,
+                expected_token=shared_token,
+            )
             time.sleep(0.03)
 
     thread = threading.Thread(target=worker, daemon=True)
@@ -150,11 +157,21 @@ def test_live_bridge_end_to_end_execute_reconcile_and_rollback(tmp_path, monkeyp
             if client.get("/api/cadwork/bridge/status").json()["connected"]:
                 break
             time.sleep(0.03)
-        assert client.get("/api/cadwork/bridge/status").json()["connected"] is True
+        status_live = client.get("/api/cadwork/bridge/status").json()
+        assert status_live["connected"] is True
+        assert status_live["document_name"] == "TestPython.3d"
+
+        # Processus tiers non autorisé déposant une requête sans bridge_token -> E_LINK_NOT_PAIRED
+        rogue_transport = FilePluginTransport(tmp_path)
+        rogue_id = rogue_transport.enqueue({"protocol_version": "3.0.0", "action": "read_snapshot"})
+        rogue_resp = rogue_transport.poll_response(rogue_id, timeout_seconds=1.5)
+        rogue_transport.acknowledge(rogue_id)
+        assert rogue_resp["error_code"] == "E_LINK_NOT_PAIRED"
 
         snap = client.get("/api/cadwork/bridge/snapshot")
         assert snap.status_code == 200
         assert snap.json()["element_count"] == 0
+        assert snap.json()["document_name"] == "TestPython.3d"
 
         offset = 300000.0 + (uuid.uuid4().int % 30000) * 10.0
         project = client.post("/api/projects", json={"name": "Pont Live"}).json()
@@ -171,22 +188,49 @@ def test_live_bridge_end_to_end_execute_reconcile_and_rollback(tmp_path, monkeyp
                     "material": "GL24h",
                 },
                 "base_snapshot_hash": snap.json()["snapshot_hash"],
+                "expected_document": "TestPython.3d",
             },
         ).json()
         client.post(f"/api/plans/{plan['id']}/approve", json={"approved_by": "Dessinateur"})
 
-        exec_res = client.post(f"/api/plans/{plan['id']}/execute-cadwork")
+        # Si l'utilisateur bascule sur un autre fichier .3d dans Cadwork -> E_DOCUMENT_MISMATCH
+        adapter.document_name = "ProjetClient.3d"
+        wrong_doc_exec = client.post(f"/api/plans/{plan['id']}/execute-cadwork")
+        assert wrong_doc_exec.status_code == 409
+        assert wrong_doc_exec.json()["detail"]["error_code"] == "E_DOCUMENT_MISMATCH"
+        adapter.document_name = "TestPython.3d"
+
+        # Remet le plan à approved pour l'exécution valide sur le bon fichier
+        plan2 = client.post(
+            "/api/plans",
+            json={
+                "project_id": project["id"],
+                "beam": {
+                    "width": 200.0,
+                    "height": 400.0,
+                    "p1": {"x": offset, "y": 0.0, "z": 0.0},
+                    "p2": {"x": offset + 8000.0, "y": 0.0, "z": 0.0},
+                    "p3": {"x": offset, "y": 200.0, "z": 0.0},
+                    "material": "GL24h",
+                },
+                "base_snapshot_hash": snap.json()["snapshot_hash"],
+                "expected_document": "TestPython.3d",
+            },
+        ).json()
+        client.post(f"/api/plans/{plan2['id']}/approve", json={"approved_by": "Dessinateur"})
+
+        exec_res = client.post(f"/api/plans/{plan2['id']}/execute-cadwork")
         assert exec_res.status_code == 200
         exec_json = exec_res.json()
         assert exec_json["status"] == "succeeded"
         eid = exec_json["cadwork_ids"][0]
-        assert adapter.get_user_attribute(eid, 2) == f"cadia:{plan['id']}:op:1"
+        assert adapter.get_user_attribute(eid, 2) == f"cadia:{plan2['id']}:op:1"
 
         # Déplacement manuel -> rollback refusé avec E_ROLLBACK_PARTIAL
         adapter.elements[eid]["p1"]["y"] = 250.0
         adapter.elements[eid]["p2"]["y"] = 250.0
         partial_rb = client.post(
-            f"/api/plans/{plan['id']}/rollback-cadwork",
+            f"/api/plans/{plan2['id']}/rollback-cadwork",
             json={"confirm_delete": True},
         )
         assert partial_rb.status_code == 409
@@ -195,7 +239,7 @@ def test_live_bridge_end_to_end_execute_reconcile_and_rollback(tmp_path, monkeyp
 
         # Suppression forcée explicite de la pièce déplacée
         forced_rb = client.post(
-            f"/api/plans/{plan['id']}/rollback-cadwork",
+            f"/api/plans/{plan2['id']}/rollback-cadwork",
             json={"confirm_delete": True, "force_modified": True},
         )
         assert forced_rb.status_code == 200

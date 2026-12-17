@@ -16,7 +16,11 @@ from sqlalchemy import func
 
 from contracts.beam import BeamCreateContract
 from cadia_engine.engine import CadIAEngine
-from cadia_link.transport import FilePluginTransport, TransportError
+from cadia_link.transport import (
+    FilePluginTransport,
+    TransportError,
+    ensure_shared_bridge_token,
+)
 from fake_cadwork.adapter import FakeCadwork, PartialSimulationError
 from cadia_api.auth import get_current_user_id
 from cadia_core.core import CadIACore, CoreRequest
@@ -85,6 +89,7 @@ class PlanCreate(BaseModel):
     project_id: str
     beam: BeamCreateContract
     base_snapshot_hash: Optional[str] = None
+    expected_document: Optional[str] = None
     capture_snapshot: bool = False
 
 
@@ -95,6 +100,7 @@ class PlanResponse(BaseModel):
     plan_status: str
     beam: BeamCreateContract
     base_snapshot_hash: Optional[str] = None
+    expected_document: Optional[str] = None
 
 
 class BatchExecutionRequest(BaseModel):
@@ -118,8 +124,17 @@ class RollbackRequest(BaseModel):
 
 class CadworkBridgeExecuteRequest(BaseModel):
     expected_snapshot_hash: Optional[str] = None
+    expected_document: Optional[str] = None
     marker_attribute: int = 2
     timeout_seconds: float = 5.0
+
+
+class MultiOperationBatchRequest(BaseModel):
+    project_id: str
+    operations: list[dict[str, object]]
+    chunk_size: int = 2
+    stop_after_chunk: Optional[int] = None
+    marker_attribute: int = 2
 
 
 class PlanApproval(BaseModel):
@@ -163,6 +178,8 @@ LINK_TOKENS: dict[str, str] = {}
 LINK_HELLO: dict[str, dict[str, object]] = {}
 LINK_TRANSPORT_JOBS: dict[str, dict[str, object]] = {}
 PLAN_BASE_SNAPSHOTS: dict[str, str] = {}
+PLAN_EXPECTED_DOCUMENTS: dict[str, str] = {}
+BATCH_STOP_REQUESTS: set[str] = set()
 
 
 def _load_plugin_module():
@@ -195,9 +212,27 @@ def _read_bridge_status() -> dict[str, object]:
             "cadwork_version": None,
             "updated_at": None,
         }
+    raw_text: str | None = None
+    for _ in range(8):
+        try:
+            raw_text = status_path.read_text(encoding="utf-8")
+            break
+        except PermissionError:
+            import time as _time
+            _time.sleep(0.015)
+        except OSError:
+            break
+    if raw_text is None:
+        return {
+            "connected": False,
+            "status": "offline",
+            "execution_mode": "SIMULATION",
+            "cadwork_version": None,
+            "updated_at": None,
+        }
     try:
-        raw = json.loads(status_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        raw = json.loads(raw_text)
+    except json.JSONDecodeError:
         return {
             "connected": False,
             "status": "offline",
@@ -229,6 +264,8 @@ def _read_bridge_status() -> dict[str, object]:
         "status": "listening" if fresh else "stale",
         "execution_mode": "CADWORK" if fresh else "SIMULATION",
         "cadwork_version": raw.get("cadwork_version"),
+        "document_name": raw.get("document_name"),
+        "token_authenticated": bool(raw.get("token_authenticated", False)),
         "updated_at": updated_raw,
     }
 
@@ -244,9 +281,12 @@ def _send_live_bridge_command(
             "message": "Pont Cadwork hors ligne : lancez P3-06 dans CADIA_LAUNCHER sur Cadwork 2025.",
             "execution_mode": "SIMULATION",
         })
-    transport = FilePluginTransport(_bridge_directory())
+    bridge_dir = _bridge_directory()
+    transport = FilePluginTransport(bridge_dir)
+    bridge_token = ensure_shared_bridge_token(bridge_dir)
+    authenticated_cmd = {"bridge_token": bridge_token, **command}
     try:
-        message_id = transport.enqueue(command)
+        message_id = transport.enqueue(authenticated_cmd)
         response = transport.poll_response(message_id, timeout_seconds=timeout_seconds)
     except TransportError as exc:
         raise HTTPException(status_code=502, detail={
@@ -540,6 +580,8 @@ def create_plan(
         base_snap = str(_plugin_runtime.compute_model_snapshot(fake_cw)["snapshot_hash"])
     if base_snap is not None:
         PLAN_BASE_SNAPSHOTS[plan_id] = base_snap
+    if payload.expected_document:
+        PLAN_EXPECTED_DOCUMENTS[plan_id] = payload.expected_document.strip()
     record = PlanRecord(
         id=plan_id,
         project_id=payload.project_id,
@@ -558,6 +600,7 @@ def create_plan(
         plan_status="validated",
         beam=payload.beam,
         base_snapshot_hash=base_snap,
+        expected_document=PLAN_EXPECTED_DOCUMENTS.get(plan_id),
     )
 
 
@@ -1229,6 +1272,9 @@ def execute_plan_on_live_cadwork(
     }
     if expected_snap is not None:
         plugin_cmd["expected_snapshot_hash"] = expected_snap
+    expected_doc = opts.expected_document or PLAN_EXPECTED_DOCUMENTS.get(plan_id)
+    if expected_doc is not None:
+        plugin_cmd["expected_document"] = expected_doc
 
     response = _send_live_bridge_command(plugin_cmd, timeout_seconds=opts.timeout_seconds)
     resp_status = str(response.get("status", "error"))
@@ -1413,6 +1459,157 @@ def rollback_plan_on_live_cadwork(
         "plan_id": plan_id,
         "deleted_ids": response.get("deleted_ids", []),
         "post_snapshot_hash": response.get("post_snapshot_hash"),
+    }
+
+
+@app.post("/api/batches/{batch_id}/stop")
+def request_batch_stop(batch_id: str, user_id: str = Depends(get_current_user_id)):
+    BATCH_STOP_REQUESTS.add(batch_id)
+    return {
+        "status": "stop_requested",
+        "batch_id": batch_id,
+        "user_id": user_id,
+        "execution_mode": "SIMULATION",
+    }
+
+
+@app.post("/api/batches/execute")
+def execute_chunked_batch(
+    payload: MultiOperationBatchRequest,
+    batch_id: Optional[str] = None,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Execute multiple beam operations in chunks with stop-between-chunks and stop-on-first-error."""
+    project = db.query(Project).filter(
+        Project.id == payload.project_id,
+        Project.user_id == user_id,
+    ).first()
+    if project is None:
+        raise HTTPException(status_code=404, detail={
+            "error_code": "E_ELEMENT_NOT_FOUND",
+            "message": "Projet introuvable.",
+        })
+    if payload.chunk_size < 1 or payload.chunk_size > 100:
+        raise HTTPException(status_code=422, detail={
+            "error_code": "E_PARAM_OUT_OF_RANGE",
+            "message": "chunk_size doit être compris entre 1 et 100.",
+        })
+    if not payload.operations or len(payload.operations) > 500:
+        raise HTTPException(status_code=422, detail={
+            "error_code": "E_PARAM_OUT_OF_RANGE",
+            "message": "Le nombre d'opérations d'un lot doit être compris entre 1 et 500.",
+        })
+
+    active_batch_id = batch_id or f"batch-{uuid.uuid4()}"
+    completed: list[dict[str, object]] = []
+    skipped: list[dict[str, object]] = []
+    failed: dict[str, object] | None = None
+    stopped_between_chunks = False
+
+    total = len(payload.operations)
+    for chunk_index, start in enumerate(range(0, total, payload.chunk_size), start=1):
+        if active_batch_id in BATCH_STOP_REQUESTS or (
+            payload.stop_after_chunk is not None and chunk_index > payload.stop_after_chunk
+        ):
+            stopped_between_chunks = True
+            for rem_idx in range(start, total):
+                skipped.append({
+                    "operation_index": rem_idx + 1,
+                    "status": "skipped",
+                    "reason": "stopped_between_chunks",
+                })
+            break
+
+        chunk = payload.operations[start : start + payload.chunk_size]
+        for offset_in_chunk, raw_op in enumerate(chunk):
+            op_index = start + offset_in_chunk + 1
+            op_id = f"{active_batch_id}:op:{op_index}"
+            marker = f"cadia:{op_id}"
+            try:
+                beam = BeamCreateContract.model_validate(raw_op)
+            except ValueError as exc:
+                failed = {
+                    "operation_index": op_index,
+                    "operation_id": op_id,
+                    "status": "failed",
+                    "error_code": "E_VALIDATION_FAILED",
+                    "message": str(exc),
+                }
+            else:
+                validation = engine.validate_beam(beam)
+                if validation["status"] != "success":
+                    failed = {
+                        "operation_index": op_index,
+                        "operation_id": op_id,
+                        "status": "failed",
+                        "error_code": "E_VALIDATION_FAILED",
+                        "message": validation["message"],
+                    }
+                else:
+                    cmd = {
+                        "protocol_version": "3.0.0",
+                        "action": "execute_plan",
+                        "idempotency_key": op_id,
+                        "marker": marker,
+                        "marker_attribute": payload.marker_attribute,
+                        "plan": {
+                            "plan_id": active_batch_id,
+                            "status": "approved",
+                            "approval": {"signature": "BATCH_APPROVED"},
+                        },
+                        "creation_result": validation,
+                    }
+                    resp = json.loads(
+                        _plugin_runtime.process_command(
+                            json.dumps(cmd, ensure_ascii=False),
+                            adapter=fake_cw,
+                        )
+                    )
+                    if resp.get("status") != "success":
+                        failed = {
+                            "operation_index": op_index,
+                            "operation_id": op_id,
+                            "status": "failed",
+                            "error_code": str(resp.get("error_code", "E_CADWORK_API_ERROR")),
+                            "message": str(resp.get("message", "Échec opération")),
+                        }
+                    else:
+                        _record_beam_once(beam)
+                        completed.append({
+                            "operation_index": op_index,
+                            "operation_id": op_id,
+                            "status": "succeeded",
+                            "cadwork_ids": resp["cadwork_ids"],
+                            "marker": marker,
+                        })
+
+            if failed is not None:
+                for rem_idx in range(op_index, total):
+                    skipped.append({
+                        "operation_index": rem_idx + 1,
+                        "status": "skipped",
+                        "reason": "stopped_on_first_error",
+                    })
+                break
+        if failed is not None:
+            break
+
+    BATCH_STOP_REQUESTS.discard(active_batch_id)
+    if failed is not None:
+        overall = "partially_failed" if completed else "failed"
+    elif stopped_between_chunks:
+        overall = "stopped"
+    else:
+        overall = "succeeded"
+
+    return {
+        "batch_id": active_batch_id,
+        "status": overall,
+        "execution_mode": "SIMULATION",
+        "completed_operations": completed,
+        "failed_operation": failed,
+        "skipped_operations": skipped,
     }
 
 

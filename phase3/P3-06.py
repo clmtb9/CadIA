@@ -15,6 +15,7 @@ import datetime
 import importlib.util
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 from typing import Any
@@ -57,12 +58,35 @@ def _replace_with_windows_retry(src: Path, dst: Path, retries: int = 10) -> None
             time.sleep(0.015)
 
 
-def write_bridge_heartbeat(directory: Path, status: str) -> None:
+def ensure_bridge_token(directory: Path) -> str:
     directory.mkdir(parents=True, exist_ok=True)
+    token_path = directory / ".bridge_token"
+    if token_path.exists():
+        existing = token_path.read_text(encoding="ascii").strip()
+        if len(existing) >= 32:
+            return existing
+    token = secrets.token_urlsafe(32)
+    tmp = directory / f".bridge_token.{os.getpid()}.tmp"
+    tmp.write_text(token, encoding="ascii")
+    _replace_with_windows_retry(tmp, token_path)
+    return token
+
+
+def write_bridge_heartbeat(directory: Path, status: str, adapter: Any = None) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    doc_name: str | None = None
+    doc_fn = getattr(adapter, "get_3d_file_name", None)
+    if callable(doc_fn):
+        try:
+            doc_name = str(doc_fn())
+        except (OSError, RuntimeError, TypeError, ValueError):
+            doc_name = None
     payload = {
         "status": status,
         "execution_mode": "CADWORK",
         "cadwork_version": CADWORK_VERSION_LABEL,
+        "document_name": doc_name,
+        "token_authenticated": True,
         "pid": os.getpid(),
         "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
@@ -80,6 +104,7 @@ def process_bridge_directory_once(
     plugin_module: Any,
     adapter: Any,
     executed_markers: set[str],
+    expected_token: str | None = None,
 ) -> list[tuple[str, str, str]]:
     """Process pending ``*.request.json`` files once on the caller's thread."""
     directory.mkdir(parents=True, exist_ok=True)
@@ -96,7 +121,12 @@ def process_bridge_directory_once(
         except (OSError, json.JSONDecodeError):
             continue
         action = str(parsed_req.get("action", "inconnu")) if isinstance(parsed_req, dict) else "invalide"
-        raw_response = plugin_module.process_command(raw_request, adapter, executed_markers)
+        raw_response = plugin_module.process_command(
+            raw_request,
+            adapter,
+            executed_markers,
+            expected_token=expected_token,
+        )
         parsed_resp = json.loads(raw_response)
         status = str(parsed_resp.get("status", "error"))
         if isinstance(parsed_req, dict):
@@ -130,6 +160,7 @@ class CadworkLiveBridgeWindow:
         self.adapter = adapter
         self.owns_mainloop = owns_mainloop
         self.executed_markers: set[str] = set()
+        self.bridge_token = ensure_bridge_token(self.directory)
         self._poll_after_id: str | None = None
         self._hb_after_id: str | None = None
         self._closed = False
@@ -173,8 +204,8 @@ class CadworkLiveBridgeWindow:
         scroll.pack(side="right", fill="y")
         self.log_text.configure(state="disabled")
 
-        write_bridge_heartbeat(self.directory, "listening")
-        self._append_log("Pont démarré : prêt à recevoir les plans approuvés depuis Studio Web.\n")
+        write_bridge_heartbeat(self.directory, "listening", self.adapter)
+        self._append_log("Pont démarré (canal authentifié par jeton local) : prêt pour Studio Web.\n")
         self._schedule_poll()
         self._schedule_heartbeat()
 
@@ -210,7 +241,7 @@ class CadworkLiveBridgeWindow:
         if self._closed:
             return
         try:
-            write_bridge_heartbeat(self.directory, "listening")
+            write_bridge_heartbeat(self.directory, "listening", self.adapter)
         except OSError:
             pass
         self._schedule_heartbeat()
@@ -224,6 +255,7 @@ class CadworkLiveBridgeWindow:
             self.plugin_module,
             self.adapter,
             self.executed_markers,
+            expected_token=self.bridge_token,
         )
         for message_id, action, status in handled:
             self._processed_count += 1
@@ -250,7 +282,7 @@ class CadworkLiveBridgeWindow:
         self._poll_after_id = None
         self._hb_after_id = None
         try:
-            write_bridge_heartbeat(self.directory, "stopped")
+            write_bridge_heartbeat(self.directory, "stopped", self.adapter)
         except OSError:
             pass
         if self.owns_mainloop:

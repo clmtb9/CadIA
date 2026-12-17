@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import time
 import uuid
 from pathlib import Path
@@ -10,6 +11,23 @@ from typing import Any, Callable, Iterable, Iterator
 
 
 MAX_REQUEST_BYTES = 256 * 1024
+BRIDGE_TOKEN_FILENAME = ".bridge_token"
+
+
+def ensure_shared_bridge_token(directory: str | Path) -> str:
+    """Create or read the shared local secret authenticating Link <-> Plugin files."""
+    target_dir = Path(directory)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    token_path = target_dir / BRIDGE_TOKEN_FILENAME
+    if token_path.exists():
+        existing = token_path.read_text(encoding="ascii").strip()
+        if len(existing) >= 32:
+            return existing
+    token = secrets.token_urlsafe(32)
+    tmp = target_dir / f"{BRIDGE_TOKEN_FILENAME}.tmp"
+    tmp.write_text(token, encoding="ascii")
+    _replace_with_windows_retry(tmp, token_path)
+    return token
 
 
 class TransportError(RuntimeError):

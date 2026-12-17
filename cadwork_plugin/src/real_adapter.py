@@ -20,6 +20,7 @@ class RealCadwork:
         visualization_controller: Any = None,
         attribute_controller: Any = None,
         geometry_controller: Any = None,
+        utility_controller: Any = None,
     ) -> None:
         if cadwork_module is None:
             cadwork_module = import_module("cadwork")
@@ -32,6 +33,21 @@ class RealCadwork:
         self._vc = visualization_controller
         self._ac = attribute_controller
         self._gc = geometry_controller
+        self._uc = utility_controller
+
+    def _utility_ctrl(self) -> Any:
+        if self._uc is None:
+            self._uc = import_module("utility_controller")
+        return self._uc
+
+    def get_3d_file_name(self) -> str:
+        return str(self._utility_ctrl().get_3d_file_name())
+
+    def get_3d_file_path(self) -> str:
+        return str(self._utility_ctrl().get_3d_file_path())
+
+    def check_autostart(self, api_name: str) -> int:
+        return int(self._utility_ctrl().api_autostart(str(api_name), -1))
 
     def _attribute_ctrl(self) -> Any:
         if self._ac is None:

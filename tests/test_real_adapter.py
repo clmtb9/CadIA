@@ -36,7 +36,12 @@ def test_real_adapter_uses_verified_calls_only():
         get_yl=lambda eid: SimpleNamespace(x=0.0, y=1.0, z=0.0),
         get_zl=lambda eid: SimpleNamespace(x=0.0, y=0.0, z=1.0),
     )
-    adapter = real_adapter.RealCadwork(cw, ec, vc, ac, gc)
+    uc = SimpleNamespace(
+        get_3d_file_name=lambda: "TestPython.3d",
+        get_3d_file_path=lambda: r"D:\Data\TestPython.3d",
+        api_autostart=lambda name, opt: calls.append(("autostart", name, opt)) or 0,
+    )
+    adapter = real_adapter.RealCadwork(cw, ec, vc, ac, gc, uc)
 
     def p(x, y, z):
         return {"x": x, "y": y, "z": z}
@@ -72,3 +77,7 @@ def test_real_adapter_uses_verified_calls_only():
     assert calls[3] == ("delete", [7])
     adapter.refresh()
     assert calls[4] == ("refresh",)
+    assert adapter.get_3d_file_name() == "TestPython.3d"
+    assert adapter.get_3d_file_path().endswith("TestPython.3d")
+    assert adapter.check_autostart("CADIA_LAUNCHER") == 0
+    assert calls[5] == ("autostart", "CADIA_LAUNCHER", -1)

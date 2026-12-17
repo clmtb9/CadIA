@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import hmac
 import json
 import math
 import sys
@@ -106,11 +107,24 @@ def compute_model_snapshot(adapter: Any) -> dict[str, Any]:
         separators=(",", ":"),
     ).encode("utf-8")
     digest = hashlib.sha256(canonical).hexdigest()
-    return {
+    result: dict[str, Any] = {
         "snapshot_hash": f"sha256:{digest}",
         "element_count": len(identifiable_ids),
         "identifiable_ids": identifiable_ids,
     }
+    doc_fn = getattr(adapter, "get_3d_file_name", None)
+    if callable(doc_fn):
+        try:
+            result["document_name"] = str(doc_fn())
+        except (OSError, RuntimeError, TypeError, ValueError):
+            result["document_name"] = None
+    path_fn = getattr(adapter, "get_3d_file_path", None)
+    if callable(path_fn):
+        try:
+            result["document_path"] = str(path_fn())
+        except (OSError, RuntimeError, TypeError, ValueError):
+            result["document_path"] = None
+    return result
 
 
 def _validate_beam_parameters(params: Any) -> tuple[bool, str, dict[str, Any]]:
@@ -194,6 +208,38 @@ def find_elements_by_marker(
     return matches
 
 
+def find_elements_by_marker_prefix(
+    adapter: Any,
+    marker_prefix: str,
+    marker_attribute: int,
+) -> list[int]:
+    matches: list[int] = []
+    for eid in adapter.get_all_identifiable_element_ids():
+        val = adapter.get_user_attribute(eid, marker_attribute)
+        if isinstance(val, str) and val.startswith(marker_prefix):
+            matches.append(int(eid))
+    return matches
+
+
+def _check_document_match(command: dict[str, Any], adapter: Any) -> str | None:
+    expected_doc = command.get("expected_document")
+    if expected_doc is None:
+        return None
+    if not isinstance(expected_doc, str) or not expected_doc.strip():
+        return _error("E_PARAM_OUT_OF_RANGE", "expected_document invalide.", adapter)
+    doc_fn = getattr(adapter, "get_3d_file_name", None)
+    if not callable(doc_fn):
+        return None
+    actual_doc = str(doc_fn())
+    if actual_doc.strip().lower() != expected_doc.strip().lower():
+        return _error(
+            "E_DOCUMENT_MISMATCH",
+            f"Document Cadwork ouvert ({actual_doc!r}) différent du document attendu ({expected_doc!r}).",
+            adapter,
+            expected_document=expected_doc,
+            actual_document=actual_doc,
+        )
+    return None
 def _check_approval_expiry(approval: dict[str, Any], adapter: Any) -> str | None:
     expires_raw = approval.get("expires_at")
     if expires_raw is None:
@@ -224,6 +270,7 @@ def process_command(
     command_json_str: str,
     adapter: Any = None,
     executed_markers: Iterable[str] | None = None,
+    expected_token: str | None = None,
 ) -> str:
     if not isinstance(command_json_str, str):
         return _error("E_PARAM_OUT_OF_RANGE", "La commande doit être une chaîne JSON.", adapter)
@@ -236,6 +283,16 @@ def process_command(
         return _error("E_AI_INVALID_OUTPUT", "Commande JSON invalide.", adapter)
     if not isinstance(command, dict):
         return _error("E_PARAM_OUT_OF_RANGE", "La commande JSON doit être un objet.", adapter)
+    if expected_token is not None:
+        provided_token = command.get("bridge_token")
+        if not isinstance(provided_token, str) or not hmac.compare_digest(
+            provided_token, expected_token
+        ):
+            return _error(
+                "E_LINK_NOT_PAIRED",
+                "Jeton partagé Link/Plugin absent ou invalide.",
+                adapter,
+            )
     if command.get("protocol_version") != PROTOCOL_VERSION:
         return _error("E_PLUGIN_PROTOCOL_MISMATCH", "Version du protocole incompatible.", adapter)
 
@@ -346,8 +403,11 @@ def process_command(
                 adapter,
             )
         marker_text = command.get("marker")
+        marker_prefix = command.get("marker_prefix")
         marker_attr = _validate_marker_attribute(command.get("marker_attribute", 2))
-        if not isinstance(marker_text, str) or not marker_text.startswith("cadia:"):
+        has_exact = isinstance(marker_text, str) and marker_text.startswith("cadia:")
+        has_prefix = isinstance(marker_prefix, str) and marker_prefix.startswith("cadia:")
+        if not (has_exact or has_prefix):
             return _error("E_PARAM_OUT_OF_RANGE", "Marqueur CadIA valide requis pour l'annulation.", adapter)
         if marker_attr is None or marker_attr < 1:
             return _error("E_PARAM_OUT_OF_RANGE", "marker_attribute invalide.", adapter)
@@ -358,6 +418,9 @@ def process_command(
                 "message": "Aucun adaptateur Cadwork confirmé n'est installé.",
                 "execution_mode": mode,
             }, ensure_ascii=False)
+        doc_err = _check_document_match(command, adapter)
+        if doc_err is not None:
+            return doc_err
         expected_params = command.get("expected_parameters")
         rollback_expected_geom: dict[str, Any] | None = None
         if expected_params is not None:
@@ -367,7 +430,11 @@ def process_command(
             rollback_expected_geom = parsed_geom
 
         try:
-            matches = find_elements_by_marker(adapter, marker_text, marker_attr)
+            if has_prefix and isinstance(marker_prefix, str):
+                matches = find_elements_by_marker_prefix(adapter, marker_prefix, marker_attr)
+            else:
+                assert isinstance(marker_text, str)
+                matches = find_elements_by_marker(adapter, marker_text, marker_attr)
             if not matches:
                 return _error(
                     "E_ELEMENT_NOT_FOUND",
@@ -496,6 +563,10 @@ def process_command(
             "message": "Aucun adaptateur Cadwork confirmé n'est installé.",
             "execution_mode": mode,
         }, ensure_ascii=False)
+
+    doc_err = _check_document_match(command, adapter)
+    if doc_err is not None:
+        return doc_err
 
     creation_result = command.get("creation_result")
     if not isinstance(creation_result, dict):

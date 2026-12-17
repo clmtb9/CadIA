@@ -19,11 +19,19 @@ class FakeCadwork:
 
     execution_mode = "SIMULATION"
 
-    def __init__(self) -> None:
+    def __init__(self, document_name: str = "TestPython.3d") -> None:
         self.elements: Dict[int, Dict[str, Any]] = {}
         self._next_id: int = 1
         self.selected_ids: List[int] = []
+        self.document_name: str = document_name
+        self.document_path: str = f"D:\\CadIA\\SIMULATION\\{document_name}"
         self.execution_log: List[Dict[str, Any]] = []
+
+    def get_3d_file_name(self) -> str:
+        return self.document_name
+
+    def get_3d_file_path(self) -> str:
+        return self.document_path
 
     def _active_element(self, element_id: int) -> Dict[str, Any]:
         if type(element_id) is not int or element_id <= 0:

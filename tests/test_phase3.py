@@ -498,6 +498,7 @@ def test_section_11_nominal_and_all_eight_failure_scenarios():
         api.cadia_core.provider = DownProvider()  # type: ignore[assignment]
         chat_down = client.post(
             "/api/chat",
+            headers={"Authorization": "Bearer token-user-2"},
             json={"message": "Crée une poutre de 8 mètres, section 200 x 400", "project_id": project["id"]},
         )
         assert chat_down.status_code == 200
@@ -538,3 +539,113 @@ def test_p3_05_script_is_blocked_by_default_and_discovered_by_launcher():
     finally:
         sys.stdout = old_stdout
     assert "BLOQUE" in buf.getvalue()
+
+
+def test_chunked_batch_stop_between_chunks_stop_on_error_and_link_relay(tmp_path):
+    client = TestClient(api.app)
+    project = client.post("/api/projects", json={"name": "Lots Multi-Operations"}).json()
+    base = 600000.0 + (uuid.uuid4().int % 40000) * 10.0
+
+    # 1. Arrêt entre deux lots (chunk_size=2, 3 opérations, stop_after_chunk=1)
+    stopped_batch = client.post(
+        "/api/batches/execute",
+        json={
+            "project_id": project["id"],
+            "chunk_size": 2,
+            "stop_after_chunk": 1,
+            "operations": [
+                _unique_beam(base),
+                _unique_beam(base + 10000.0),
+                _unique_beam(base + 20000.0),
+            ],
+        },
+    )
+    assert stopped_batch.status_code == 200
+    sb_json = stopped_batch.json()
+    assert sb_json["status"] == "stopped"
+    assert len(sb_json["completed_operations"]) == 2
+    assert len(sb_json["skipped_operations"]) == 1
+    assert sb_json["skipped_operations"][0]["reason"] == "stopped_between_chunks"
+
+    # 2. Arrêt à la première erreur (opération 2 invalide -> opération 3 ignorée)
+    bad_op = dict(_unique_beam(base + 40000.0))
+    bad_op["width"] = 0.0
+    err_batch = client.post(
+        "/api/batches/execute",
+        json={
+            "project_id": project["id"],
+            "chunk_size": 2,
+            "operations": [
+                _unique_beam(base + 30000.0),
+                bad_op,
+                _unique_beam(base + 50000.0),
+            ],
+        },
+    )
+    assert err_batch.status_code == 200
+    eb_json = err_batch.json()
+    assert eb_json["status"] == "partially_failed"
+    assert len(eb_json["completed_operations"]) == 1
+    assert eb_json["failed_operation"]["operation_index"] == 2
+    assert eb_json["skipped_operations"] == [
+        {"operation_index": 3, "status": "skipped", "reason": "stopped_on_first_error"}
+    ]
+
+    # 3. Relais CadIALink autonome (pull -> FilePluginTransport + bridge_token -> result)
+    plugin = _load_plugin()
+    transport = FilePluginTransport(tmp_path)
+    link = CadIALink(api_base_url="http://testserver")
+
+    def _local_request(method, path, payload=None, authenticated=False):
+        headers = {"X-CadIA-Link-Token": link.link_token} if authenticated and link.link_token else {}
+        resp = client.request(method, path, json=payload, headers=headers)
+        return resp.json()
+
+    link._request = _local_request  # type: ignore[method-assign]
+    assert link.pair("win-session-agent")["status"] == "paired"
+    assert link.hello(cadwork_version="2025 build 533", embedded_python="3.12.7")["status"] == "connected"
+
+    enq = client.post(
+        "/api/link/transport/enqueue",
+        headers={"X-CadIA-Link-Token": str(link.link_token)},
+        json={
+            "operation_id": "relay-op-1",
+            "idempotency_key": f"relay-{uuid.uuid4()}",
+            "command": {"protocol_version": "3.0.0", "action": "read_snapshot"},
+        },
+    )
+    assert enq.status_code == 200
+
+    fake = FakeCadwork(document_name="TestPython.3d")
+    stop_evt = False
+
+    def _respond_once():
+        for _ in range(40):
+            if stop_evt:
+                break
+            transport.process_pending_with_plugin(plugin.process_command, adapter=fake)
+            import time as _t
+            _t.sleep(0.02)
+
+    import threading as _th
+    worker = _th.Thread(target=_respond_once, daemon=True)
+    worker.start()
+    try:
+        relayed = link.relay_once(transport, timeout_seconds=2.0)
+        assert relayed["plugin_status"] == "ok"
+        assert relayed["api_ack"]["status"] == "acknowledged"
+    finally:
+        stop_evt = True
+        worker.join(timeout=1.0)
+
+    # 4. P3-07 bloqué par défaut et découvert par CADIA_LAUNCHER
+    from phase3.CADIA_TEST_LAUNCHER import discover_tests
+
+    repo_root = Path(__file__).resolve().parents[1]
+    discovered = dict(discover_tests(repo_root))
+    assert "P3-07" in discovered
+    spec7 = importlib.util.spec_from_file_location("p3_07_mod", discovered["P3-07"])
+    assert spec7 is not None and spec7.loader is not None
+    p3_07 = importlib.util.module_from_spec(spec7)
+    spec7.loader.exec_module(p3_07)
+    assert p3_07.CONFIRMATION == ""
